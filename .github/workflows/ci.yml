@@ -14,25 +14,44 @@ concurrency:
 
 jobs:
   test:
-    name: test (python ${{ matrix.python }})
-    runs-on: ubuntu-latest
+    name: test (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.9", "3.12"]
+        include:
+          - name: ubuntu, python 3.12
+            os: ubuntu-latest
+            setup: "3.12"
+            python: python3
+          # The Python that macOS ships (3.9) is the one a hook runs under on a Mac.
+          - name: macos, system python
+            os: macos-latest
+            setup: ""
+            python: /usr/bin/python3
+    env:
+      PY: ${{ matrix.python }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
+        if: matrix.setup != ''
         with:
-          python-version: ${{ matrix.python }}
+          python-version: ${{ matrix.setup }}
+      - name: Python version
+        run: |
+          "$PY" --version
+          "$PY" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else "Python 3.9 or later is required")'
       - name: Guard bundle
-        run: python3 scripts/build_guard_bundle.py --check
+        run: |
+          "$PY" scripts/build_guard_bundle.py --check
       - name: Conformance table
-        run: python3 scripts/dhf_conformance.py check
+        run: |
+          "$PY" scripts/dhf_conformance.py check
       - name: Tests
-        run: python3 -m unittest discover -s tests -v
+        run: |
+          "$PY" -m unittest discover -s tests -v
       - name: Release manifest
         run: |
-          python3 scripts/build_release_manifest.py build --output "$RUNNER_TEMP/manifest.sha256"
-          python3 scripts/build_release_manifest.py verify "$RUNNER_TEMP/manifest.sha256"
+          "$PY" scripts/build_release_manifest.py build --output "$RUNNER_TEMP/manifest.sha256"
+          "$PY" scripts/build_release_manifest.py verify "$RUNNER_TEMP/manifest.sha256"

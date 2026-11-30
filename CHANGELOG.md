@@ -9,6 +9,6 @@ First batch of files, from `bryanzk/MyCodexEnv` at commit `97dd7d3`.
 - Packet and evidence schemas, and the packet validator.
 - `scripts/build_release_manifest.py`: build and verify the sha256 manifest of a
   release.
-- Tests and CI on Python 3.9 and 3.12.
+- Tests, and CI on Ubuntu with Python 3.12 and on macOS with the system Python.
 
 Not yet in: the Codex adapter. `v0.1.0` is tagged after it.
