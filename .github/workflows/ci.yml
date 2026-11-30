@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Guard bundle
+        run: python3 scripts/build_guard_bundle.py --check
+      - name: Conformance table
+        run: python3 scripts/dhf_conformance.py check
+      - name: Tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Release manifest
+        run: |
+          python3 scripts/build_release_manifest.py build --output "$RUNNER_TEMP/manifest.sha256"
+          python3 scripts/build_release_manifest.py verify "$RUNNER_TEMP/manifest.sha256"

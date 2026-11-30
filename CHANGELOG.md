@@ -1,0 +1,14 @@
+# Changelog
+
+## Unreleased
+
+First batch of files, from `bryanzk/MyCodexEnv` at commit `97dd7d3`.
+
+- Specification, host conformance table, and the Claude Code adapter document.
+- Host-neutral Guard core, the Claude Code adapter, and its installer.
+- Packet and evidence schemas, and the packet validator.
+- `scripts/build_release_manifest.py`: build and verify the sha256 manifest of a
+  release.
+- Tests and CI on Python 3.9 and 3.12.
+
+Not yet in: the Codex adapter. `v0.1.0` is tagged after it.
