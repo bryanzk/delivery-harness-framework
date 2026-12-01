@@ -11,36 +11,13 @@ import time
 import unittest
 from pathlib import Path
 
-from _support import ROOT, load_script, require, run, run_with_input, write
+from _support import ROOT, load_script, require, run, run_at_terminal, run_with_input, write
 
 ADAPTER_DIR = ROOT / "dhf" / "adapters" / "claude_code"
 DHF_TASK = ADAPTER_DIR / "bin" / "dhf-task"
 GUARD = ADAPTER_DIR / "dhf_guard.py"
 REPO_INSTALLER = ROOT / "scripts" / "install_claude_code_guard.py"
 USER_INSTALLER = ROOT / "scripts" / "install_claude_code_user.py"
-
-
-def run_at_terminal(command, cwd, env):
-    """Run a command with a pseudo terminal as its input and its error stream, as the owner's terminal gives it."""
-    import pty
-
-    master, slave = pty.openpty()
-    chunks = []
-    try:
-        process = subprocess.Popen(command, cwd=str(cwd), env=env, stdin=slave, stdout=subprocess.PIPE, stderr=slave)
-        out, _ = process.communicate(timeout=60)
-        # Read what the command wrote to the terminal while this side still holds it open.
-        while select.select([master], [], [], 0.05)[0]:
-            data = os.read(master, 4096)
-            if not data:
-                break
-            chunks.append(data)
-    except OSError:
-        pass
-    finally:
-        os.close(slave)
-        os.close(master)
-    return process.returncode, out.decode("utf-8"), b"".join(chunks).decode("utf-8", "replace")
 
 
 @unittest.skipUnless(os.name == "posix", "the owner's command needs a POSIX terminal")
@@ -234,7 +211,7 @@ class ClaudeCodeTaskTest(unittest.TestCase):
         registration = {}
         exec(compile((ADAPTER_DIR / "dhf_registration.py").read_bytes(), "dhf_registration.py", "exec"), registration)
         expected = [str(self.repo / ".claude" / "hooks" / name) for name in registration["REPOSITORY_FILES"]]
-        expected += [str(self.claude_home / "dhf" / "bin" / name) for name in registration["USER_FILES"]]
+        expected += [str(self.claude_home / "dhf" / name) for name in registration["USER_FILES"]]
         self.assertEqual(data["missing_install_targets"], expected)
 
         # The two installers and the list of this module name the same files.

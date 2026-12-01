@@ -37,6 +37,16 @@
   for a content search moved from the Claude Code adapter into the core. The
   Guard receipt counts calls of tools that an adapter does not know
   (`unclassified_calls`).
+- Empower for Claude Code: `dhf-task grant`, `revoke-grant`, and `grant-check`.
+  A grant record holds the group, the targets, the expiry time, and whether it
+  is for one use. `grant-check` exits with 0 when a grant covers the action and
+  writes one audit record. An example of the action register is in
+  `dhf/adapters/claude_code/runtime/`. This leaves an audit trail only; it is
+  not a hard boundary. No host probe receipt yet.
+- Core: `write_grant()`, `revoke_grant()`, and `use_grant()` in
+  `dhf/core/state_records.py`. The Codex adapter does not use them.
+- Specification, section 9: the enforcement point of group authorization is
+  different for each host.
 - Specification, section 8: the profiles other than governed check a shell
   command for the owner's authorization command only.
 - `dhf/core/state_records.py`: a duration takes seconds too (`30s`), so

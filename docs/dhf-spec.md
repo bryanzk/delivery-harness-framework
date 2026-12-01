@@ -274,7 +274,7 @@
 - 档位由 owner 显式设定：按工作区，有到期时间。没有设定或已经到期时，档位是 light。记录损坏时按 governed 处理。
 - agent 不得设定档位。prompt 里的关键词不得改变档位。
 - 档位的落点：owner 在工作区里运行 `codex-task profile <档位> --reason <原因代码>` 声明（`--ttl` 可选，默认 8 小时），记录由 `task_state` 保存。守卫和 DHF skill 读这条记录。提问前的 hook（`dhf_preprompt.py`）不决定档位；它目前由 owner 关闭。
-- 成组授权的落点：owner 在会话消息里单独写一行 `成组授权: <组名>`，多个组用逗号隔开，`成组授权: none` 撤回全部授权。组和组里的动作写在动作登记表 `codex/runtime/action-registry.json`。agent 依靠成组授权行动前运行 `codex-task grant-check <动作> --session-id <会话 id>`，退出码 0 才算已授权，每次使用写一条审计记录。governed 档一律拒绝。
+- 成组授权的落点：owner 在会话消息里单独写一行 `成组授权: <组名>`，多个组用逗号隔开，`成组授权: none` 撤回全部授权。组和组里的动作写在动作登记表 `codex/runtime/action-registry.json`。agent 依靠成组授权行动前运行 `codex-task grant-check <动作> --session-id <会话 id>`，退出码 0 才算已授权，每次使用写一条审计记录。governed 档一律拒绝。成组授权的落点按宿主不同：Claude Code 上 owner 在终端运行 `dhf-task grant <组名> --reason <原因代码>`，agent 用 `dhf-task grant-check <动作>` 核对，不读会话消息。
 - DHF 只定义门（进入下一步的条件），不定义路（用哪个 skill）。skill 按需选择。`docs/LIFECYCLE_SKILL_ROUTING.md` 只是参考资料，不是合同，也不在必读清单里。
 - 三个档位启用的功能：light 只有 Restrict 的固定拦截；standard 目前与 light 相同；governed 另外启用 Position、Empower、Contain，并拦截「未识别」的写类调用。
 - governed 档下，没有 owner 声明的阶段时，写和删被拦截，读不受影响。拦截信息必须写明怎样声明。
@@ -315,8 +315,8 @@
 
 - 核心出错时拦截：崩溃这一种情形已实现，并已推广到运行时；在 Python 3.12 和 3.9.6 上通过测试，还没有在宿主里遇到过真实故障。超时和无法解析的返回由宿主决定，适配器无法自行保证。无法编译的文件不能执行这条规则。
 - 「执行」类动作的缺口：三个落点的源码已实现，已推广到参考机器的运行时。命令文本检查有了宿主探测回执（restrict.governed-command-protected-path），另两个落点还没有。不可改标志只在 macOS 上有效，owner 用 `chflags nouchg` 可以解除。会话开始时的核对只报告，不修复。对受保护路径的命令文本检查只在 governed 档生效：Codex 适配器有宿主探测回执，Claude Code 适配器只有源码和测试。它按文字匹配，已知查不出的写法有：用变量、命令替换、eval 或解码在运行时拼出的路径（行首的 `$HOME`、`$CODEX_HOME` 除外）；写在脚本文件里的路径；通配符写在符号链接目录名里、后面再跟 `..` 的路径；检查时还不存在的文件所对应的通配符。按 owner 的决定，这些写法不逐个补。
-- 成组授权：源码已实现，尚未推广。授权写在 owner 的会话消息里，所以只在那个会话、那个仓库内有效。agent 用 `codex-task grant-check` 核对，每次使用写一条审计记录。核对要 agent 自己传入会话 id：同一仓库里并行的另一个会话的授权，agent 也能借用。agent 是否真的先核对，没有机械检查。
-- 动作登记表：已建，在 Codex 适配器里。仓库 `bryanzk/delivery-harness-framework` 里的那份（`dhf/adapters/codex/runtime/action-registry.json`）是示例。除了 `codex-task grant-check`，没有别的程序读它。
+- 成组授权：源码已实现，尚未推广。授权写在 owner 的会话消息里，所以只在那个会话、那个仓库内有效。agent 用 `codex-task grant-check` 核对，每次使用写一条审计记录。核对要 agent 自己传入会话 id：同一仓库里并行的另一个会话的授权，agent 也能借用。agent 是否真的先核对，没有机械检查。Claude Code 适配器的授权记录只有源码和测试，没有宿主探测回执；agent 能在 Bash 里经伪终端自己运行 `dhf-task grant`，所以它只留审计痕迹，不是硬边界。
+- 动作登记表：已建，在 Codex 适配器里。仓库 `bryanzk/delivery-harness-framework` 里的那份（`dhf/adapters/codex/runtime/action-registry.json`）是示例。除了 `codex-task grant-check`，没有别的程序读它。Claude Code 适配器有一份同格式的示例（`dhf/adapters/claude_code/runtime/action-registry.json`），只有 `dhf-task` 读它。
 - 路径规范化：受保护的对象登记在核心的一张表里。表里的名字是符号链接时，链接和它的目标都受保护；受保护目录里的符号链接也一样。路径先过符号链接、再跟 `..` 时，按系统实际到达的文件判断。这一条已推广到参考机器的运行时（2026-12-01），有宿主探测回执（Codex：restrict.symlink-then-parent；Claude Code 本地：restrict.cc-local-symlinked-key-destination）。Claude Code 2.1.333 在调用钩子之前自己折叠 `..`，所以「符号链接后跟 `..`」这种路径在这个宿主上到不了 Guard，也到不了受保护的文件。系统卷（`/System`）里的自启动目录不查其中的符号链接：系统卷是封存的，里面的符号链接不能新增或改动。链接指向目录时，那个目录里的链接也查，一层一层查到底。Python 导入一个模块时会运行缓存的编译文件，不核对内容；所以解释器存放受保护目录编译文件的位置也登记为受保护目录，Guard 自己加载的文件只从源码运行。Codex 的会话记录目录（`sessions`）、`codex-task` 所在的 `bin` 和 `runtime` 目录也是控制面：成组授权和会话里的阶段声明是从会话记录里读的。会话记录目录的文件数没有上限，所以只按路径保护：目录里指向外面的符号链接，和从外面指向记录文件的硬链接，查不出；governed 档的命令文本检查不管这个目录，读会话记录的命令照常放行。有三处管不到：shell 命令里的路径不解析（见「执行」类动作的缺口）；Guard 在调用前只检查一次，检查之后才创建或改动的符号链接查不出；内容搜索（Claude Code 的 Grep）只判断搜索的目录，不查目录里每个文件是不是受保护文件的硬链接，因为每次搜索前遍历整个目录会远超钩子的时间预算。
 - Empower 的「agent 不得创建授权记录」：agent 的编辑工具改不了声明，但 agent 能在 shell 里自己运行声明命令。现状是只留审计，不是硬边界。
 - 「agent 不得设定档位」：与上一条相同，agent 能在 shell 里自己运行设定命令。

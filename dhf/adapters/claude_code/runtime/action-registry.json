@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "repository": "example",
+  "note": "An example. Replace the actions, the levels, and the enforcement text with those of your repository. `dhf-task grant-check` reads `groups` and `actions`.",
+  "spec": "docs/dhf-spec.md, I-4 (three levels) and I-6 (enforcement points)",
+  "levels": {
+    "0": "No authorization needed.",
+    "1": "Needs the owner's authorization for each action, or a group grant when the action is groupable and the profile is not governed.",
+    "2": "The owner performs it or authorizes it explicitly, one action at a time. Never part of a group."
+  },
+  "group_grant": {
+    "how": "The owner runs `dhf-task grant <group> --reason <code>` in a terminal, in the workspace. `--ttl` sets how long it is valid (default 8h), `--once` makes it valid for one use, `--target` names what it covers (default: the workspace), and `--session-id` binds it to one session. `dhf-task revoke-grant <group> --reason <code>` removes it; the group `all` removes every grant of the workspace.",
+    "scope": "Valid only in the workspace that it was written for, until it expires or is revoked. No session message is read.",
+    "check": "Before acting on a grant, run `dhf-task grant-check <action> [--target <target>] [--session-id <id>]`. Exit 0 means granted; it appends a group_grant_use record to ~/.claude/dhf/task-state/audit.jsonl. Nothing makes a session run the check before it acts.",
+    "governed": "The governed profile allows no group grant."
+  },
+  "groups": {
+    "feature_delivery": {
+      "actions": [
+        "push_feature_branch",
+        "open_pull_request"
+      ],
+      "note": "Pushing a feature branch and opening a pull request may be granted together. Merging into main may not."
+    }
+  },
+  "actions": [
+    {
+      "id": "local_commit",
+      "level": 0,
+      "groupable": false,
+      "enforcement": "not needed"
+    },
+    {
+      "id": "push_feature_branch",
+      "level": 1,
+      "groupable": true,
+      "enforcement": "none",
+      "accepted": "Reversible. In a public repository a pushed commit is visible at once."
+    },
+    {
+      "id": "open_pull_request",
+      "level": 1,
+      "groupable": true,
+      "enforcement": "none",
+      "accepted": "Reversible."
+    },
+    {
+      "id": "merge_to_main",
+      "level": 1,
+      "groupable": false,
+      "enforcement": "branch protection: a required check. Write here when you read the setting back and who can bypass it."
+    },
+    {
+      "id": "push_main_direct",
+      "level": 2,
+      "groupable": false,
+      "enforcement": "branch protection"
+    },
+    {
+      "id": "rewrite_main_history",
+      "level": 2,
+      "groupable": false,
+      "enforcement": "branch protection forbids force pushes"
+    },
+    {
+      "id": "change_workflows",
+      "level": 2,
+      "groupable": false,
+      "enforcement": "none: a pull request runs its own workflow files",
+      "accepted": "Text rule only. Review workflow changes on their own."
+    },
+    {
+      "id": "change_repository_settings",
+      "level": 2,
+      "groupable": false,
+      "enforcement": "only the owner's identity can change protection rules and secrets"
+    },
+    {
+      "id": "publish_private_information",
+      "level": 2,
+      "groupable": false,
+      "enforcement": "none",
+      "accepted": "Text rule only."
+    }
+  ]
+}

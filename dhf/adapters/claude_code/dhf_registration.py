@@ -22,8 +22,8 @@ REPOSITORY_FILES = (
     "dhf_command_rule.py",
     FRAGMENT_NAME,
 )
-# Files of this adapter under dhf/bin/ of the user's configuration directory.
-USER_FILES = ("dhf-task", "dhf_state_records.py", "dhf_registration.py")
+# Files of this adapter under dhf/ of the user's configuration directory.
+USER_FILES = ("bin/dhf-task", "bin/dhf_state_records.py", "bin/dhf_registration.py", "runtime/action-registry.json")
 
 
 def hook_file(hook: Any) -> str:

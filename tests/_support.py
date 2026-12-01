@@ -1,6 +1,8 @@
 """Helpers shared by the tests. Standard library only."""
 from __future__ import annotations
 
+import os
+import select
 import subprocess
 import sys
 from pathlib import Path
@@ -17,6 +19,29 @@ def run(cmd, cwd=None, env=None):
 def run_with_input(cmd, input_text, env=None, cwd=None):
     proc = subprocess.run(cmd, input=input_text, capture_output=True, text=True, check=False, env=env, cwd=cwd)
     return proc.returncode, proc.stdout.strip(), proc.stderr.strip()
+
+
+def run_at_terminal(command, cwd, env):
+    """Run a command with a pseudo terminal as its input and its error stream, as the owner's terminal gives it."""
+    import pty
+
+    master, slave = pty.openpty()
+    chunks = []
+    try:
+        process = subprocess.Popen(command, cwd=str(cwd), env=env, stdin=slave, stdout=subprocess.PIPE, stderr=slave)
+        out, _ = process.communicate(timeout=60)
+        # Read what the command wrote to the terminal while this side still holds it open.
+        while select.select([master], [], [], 0.05)[0]:
+            data = os.read(master, 4096)
+            if not data:
+                break
+            chunks.append(data)
+    except OSError:
+        pass
+    finally:
+        os.close(slave)
+        os.close(master)
+    return process.returncode, out.decode("utf-8"), b"".join(chunks).decode("utf-8", "replace")
 
 
 def require(condition, message):
