@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import importlib
+import importlib.util
 import json
 import os
 import statistics
@@ -206,8 +206,6 @@ class CodexPerformanceTest(unittest.TestCase):
             bearing_seconds = time.perf_counter() - started
             require(code == 0 and bearing_seconds <= 0.18, f"SessionStart exceeded 0.18s: {err or bearing_seconds}")
             receipts["SessionStart"] = {"seconds": bearing_seconds}
-
-        print(f"[PASS] canonical harness hook performance budgets {json.dumps(receipts, sort_keys=True)}")
 
 
 if __name__ == "__main__":

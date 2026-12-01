@@ -479,7 +479,6 @@ class CodexGuardTest(unittest.TestCase):
                 if actual != case["decision"]:
                     differences.append({"case": case["name"], "expected": case["decision"], "actual": actual})
             require(differences == [], f"light-profile decisions changed: {differences}")
-        print(f"[PASS] light-profile Guard decisions unchanged on {len(expected['cases'])} cases")
 
     def test_harness_guard_fault_blocks_mutations(self):
         """A Guard that fails must block write and delete calls instead of failing open.
