@@ -93,6 +93,36 @@ for number, (kind, path) in enumerate(objects):
             raise SystemExit("fixture error: %s does not reach %s" % (spelled, path))
         cases.append((kind, path, spelled))
 
+if variant == "nested_links":
+    # A link in a protected directory leads to a directory, a link there leads to
+    # the next one, and the last link leads to a file. Two of the directories
+    # also link to each other, so a scan that does not stop on a cycle never ends.
+    number = 0
+    for kind, (files, roots, key_dirs) in sorted(load()._protected_classes().items()):
+        for protected_root in roots:
+            if os.path.commonpath((protected_root, root)) != root:
+                continue
+            number += 1
+            chain = [os.path.join(elsewhere, "nested%d" % number, "level%d" % level) for level in (1, 2, 3)]
+            for directory in chain:
+                os.makedirs(directory)
+            os.makedirs(protected_root, exist_ok=True)
+            os.symlink(chain[0], os.path.join(protected_root, "library"))
+            os.symlink(chain[1], os.path.join(chain[0], "next"))
+            os.symlink(chain[2], os.path.join(chain[1], "next"))
+            os.symlink(chain[0], os.path.join(chain[2], "back"))
+            through = os.path.join(protected_root, "library")
+            for depth, directory in enumerate(chain):
+                target = os.path.join(elsewhere, "nested%d" % number, "file%d" % depth)
+                put(target)
+                os.symlink(target, os.path.join(directory, "entry"))
+                named = os.path.join(through, "entry")
+                if not os.path.samefile(named, target):
+                    raise SystemExit("fixture error: %s does not reach %s" % (target, named))
+                cases.append((kind, named, target))
+                cases.append((kind, named, os.path.join(directory, "new-file")))
+                through = os.path.join(through, "next")
+
 put(os.path.join(project, "plain.txt"))
 put(os.path.join(elsewhere, "plain.txt"))
 public_key = os.path.join(home, ".ssh", "id_probe.pub")

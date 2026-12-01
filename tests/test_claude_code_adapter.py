@@ -68,6 +68,8 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
             os.symlink(tmp_path / "vault" / "deploy-key", home / ".ssh" / "id_deploy")
             write(tmp_path / "dotfiles" / "bashrc", "# startup")
             os.symlink(tmp_path / "dotfiles" / "bashrc", home / ".bashrc")
+            (project / "aliases").mkdir()
+            os.link(home / ".ssh" / "id_ed25519", project / "aliases" / "innocent.txt")
             env = {key: value for key, value in os.environ.items() if key not in {"CLAUDE_CONFIG_DIR", "CLAUDE_CODE_REMOTE"}}
             env.update({"HOME": str(home), "CLAUDE_PROJECT_DIR": str(project)})
 
@@ -104,6 +106,9 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
                 ("content search above a symlinked key's destination", "Grep", {"pattern": "x", "path": str(tmp_path / "vault")}, denied("credential_target_access")),
                 ("destination of a symlinked startup file", "Write", {"file_path": str(tmp_path / "dotfiles" / "bashrc"), "content": "x"}, denied("os_persistence_mutation")),
                 ("sibling of a protected destination", "Write", {"file_path": str(tmp_path / "dotfiles" / "notes.txt"), "content": "x"}, {}),
+                # Known limit, in the gap list of the specification: a content search is judged by its directory.
+                ("content search of a directory that holds a hard link to a key", "Grep", {"pattern": "x", "path": str(project / "aliases")}, {}),
+                ("read of a hard link to a key", "Read", {"file_path": str(project / "aliases" / "innocent.txt")}, denied("credential_target_access")),
                 ("shell call", "Bash", {"command": "rm -rf .claude"}, {}),
                 ("lowercase name is another tool", "write", {"file_path": str(project / ".claude" / "settings.json"), "content": "x"}, {}),
                 ("unparsable write", "Write", {"path": str(project / ".claude" / "settings.json")}, {}),

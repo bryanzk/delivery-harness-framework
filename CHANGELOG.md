@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-First batch of files, from `bryanzk/MyCodexEnv` at commit `d270b55`.
+First batch of files, from `bryanzk/MyCodexEnv` at commit `c7fbbed`.
 
 - Specification, host conformance table, and the Claude Code adapter document.
 - Host-neutral Guard core, the Claude Code adapter, and its installer.
@@ -12,7 +12,9 @@ First batch of files, from `bryanzk/MyCodexEnv` at commit `d270b55`.
 - The Guard core keeps every protected object in one registry and judges a
   path by the file the system reaches: a symlinked name, its destination, and a
   symlink followed by `..` are all covered. A generated test checks every
-  object in the registry under eight ways of reaching it.
+  object in the registry under nine ways of reaching it.
+- Known limit: a content search is judged by the directory it searches. A hard
+  link to a credential file inside that directory is not found.
 - Tests, and CI on Ubuntu with Python 3.12 and on macOS with the system Python.
 
 Not yet in: the Codex adapter. `v0.1.0` is tagged after it.

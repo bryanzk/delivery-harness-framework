@@ -13,7 +13,7 @@ DRIVER = Path(__file__).resolve().parent / "guard_spelling_driver.py"
 # When the Codex adapter is in this repository, add ("codex-cli", <its path>) here.
 ADAPTERS = (("claude-code", ROOT / "dhf" / "adapters" / "claude_code" / "dhf_guard.py"),)
 VARIANTS = ("name", "symlink_target", "dangling_symlink_target", "symlinked_parent", "dotdot_after_symlink",
-            "hard_link", "relative", "home_variable")
+            "hard_link", "relative", "home_variable", "nested_links")
 
 
 class GuardRegistryTest(unittest.TestCase):
@@ -24,7 +24,9 @@ class GuardRegistryTest(unittest.TestCase):
         builds, for every object in it, each way of reaching the same file: by
         name, at the destination of a symlinked name (existing or not yet
         created), through a symlinked parent, through a symlink followed by "..",
-        through a hard link, by a relative path, and with ~ or $HOME. The file
+        through a hard link, by a relative path, and with ~ or $HOME. For every
+        protected directory it also builds links that lead to directories that
+        hold more links, three levels deep and with a cycle. The file
         system decides whether a spelling reaches the object; the Guard must block
         it. An object added to the registry is covered without a change here.
         """
@@ -49,7 +51,7 @@ class GuardRegistryTest(unittest.TestCase):
                     require(report["untestable"] == outside_any_home,
                             f"{host}: a registry object outside the user's home needs a decision here; "
                             f"either it belongs under the home or add it to outside_any_home: {report['untestable']}")
-                    require(report["objects"] >= 15 and (report["cases"] >= report["objects"] or variant == "home_variable"),
+                    require(report["objects"] >= 15 and (report["cases"] >= report["objects"] or variant in {"home_variable", "nested_links"}) and report["cases"] >= 6,
                             f"{host}/{variant}: the registry or the fixture is too small to mean anything: {report}")
                     require(report["failures"] == [],
                             f"{host}/{variant}: {len(report['failures'])} protected objects can be reached; "

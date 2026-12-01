@@ -313,9 +313,18 @@ def _resolved_class(kind: str):
             for link in _symlinks_under(directory, deep=False)
             if _private_key_name(os.path.basename(link))
         ]
-        for link in links:
-            target = os.path.realpath(link)
-            (real_roots if os.path.isdir(target) else real_files).append(target)
+        # A destination that is a directory is a protected root under a second
+        # name, so the symlinks inside it count too. `seen` stops a cycle.
+        seen = set(real_roots)
+        while links:
+            target = os.path.realpath(links.pop())
+            if not os.path.isdir(target):
+                real_files.append(target)
+            elif target not in seen:
+                seen.add(target)
+                real_roots.append(target)
+                if not _within(target, "/System"):
+                    links.extend(_symlinks_under(target, deep=True))
         found = _RESOLVED[kind] = (tuple(real_files), tuple(real_roots), tuple(os.path.realpath(path) for path in key_dirs))
     return found
 

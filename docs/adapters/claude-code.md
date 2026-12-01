@@ -88,6 +88,10 @@ The core keeps these objects in one registry. When a protected name is a
 symlink, its destination is protected too, and a path that goes through a
 symlink and then `..` is judged by the file the system reaches.
 
+Known limit: a content search (Grep) is judged by the directory it searches.
+A hard link to a credential file inside that directory is not found. Read,
+Write, and Edit of the hard link are denied.
+
 Not protected: `CLAUDE.md`, `.claude/skills/`, `.claude/agents/`. They change in
 ordinary work and stay under written rules and review.
 

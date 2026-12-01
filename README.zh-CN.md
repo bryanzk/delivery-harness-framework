@@ -74,7 +74,7 @@ python3 scripts/build_release_manifest.py build            # 每个受 Git 跟�
 
 ## 文件从哪里来
 
-本仓库是 [`bryanzk/MyCodexEnv`](https://github.com/bryanzk/MyCodexEnv) 在提交 `d270b55` 的一份干净拷贝，不带 Git 历史。
+本仓库是 [`bryanzk/MyCodexEnv`](https://github.com/bryanzk/MyCodexEnv) 在提交 `c7fbbed` 的一份干净拷贝，不带 Git 历史。
 
 逐字拷贝（sha256 与来源一致）：
 
@@ -86,7 +86,7 @@ python3 scripts/build_release_manifest.py build            # 每个受 Git 跟�
 有改动：
 
 - `docs/dhf-conformance.json`，只有两处改动。回执一条没有改。
-  1. `supporting` 里的 `source` 路径。会放进本仓库的文件，写它在本仓库的路径。留在来源仓库的文件，写成 `bryanzk/MyCodexEnv@d270b55:<路径>`。
+  1. `supporting` 里的 `source` 路径。会放进本仓库的文件，写它在本仓库的路径。留在来源仓库的文件，写成 `bryanzk/MyCodexEnv@c7fbbed:<路径>`。
   2. 一条格子备注，`cells.claude-code-project.restrict.note`：原文「a thread of the … Project」写了一个内部项目的名字，现在是「a thread of a claude.ai Project」。
 - `docs/dhf-spec.md`：第 1 到 10 节没有改。文件头里讲公开站页面的那一行改了。「规范与现状的差距」去掉了票号，更新了一处路径。「已确认」一节删掉了：它唯一的一条指向公开站的页面。
 - `docs/adapters/claude-code.md`（来源是 `docs/dhf-claude-code-adapter.md`）：状态按一致性表重写。
