@@ -10,10 +10,11 @@ their receipts are in `docs/dhf-conformance.json`:
 - Local session: all seven functions are `enforced_verified`. Thirteen probes
   passed. The sessions were started with `claude -p`; an interactive session
   was not probed.
-- Cloud session with one repository, outside a Project: Restrict is
-  `enforced_verified`, with three probes of 2026-11-27 on an older build.
-  Observe and Thread are `registered_unverified`: their probes are defined and
-  need a cloud session of the owner. Position, Empower, and Contain are
+- Cloud session with one repository, outside a Project: Restrict, Observe, and
+  Thread are `enforced_verified`, with five probes of 2026-12-01 on this
+  build. The session was a cloud scheduled-task run that the executing agent
+  session started; a cloud session that the owner opens by hand was not
+  probed. Position, Empower, and Contain are
   `absent`: the owner's records are on the owner's machine. Transact is
   `not_applicable`: a cloud session has no release step.
 - Cloud thread in a claude.ai Project: every function is `text_only`, and
@@ -79,7 +80,7 @@ The hooks travel with the repository: nine files in `.claude/hooks/`
 | Kind of session | Repository hooks | Source |
 | --- | --- | --- |
 | Local Claude Code | run | documentation, and probed on 2026-11-27 |
-| Cloud session with one repository, outside a Project | run | documentation, and probed on 2026-11-27 |
+| Cloud session with one repository, outside a Project | run | documentation, and probed on 2026-11-27 and 2026-12-01 (`PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `SessionStart`) |
 | Cloud thread in a claude.ai Project | do not run | documentation, and observed twice on 2026-11-27 |
 | Anthropic-hosted cloud session with several repositories | do not run | documentation; not probed |
 
@@ -553,8 +554,8 @@ What follows for the adapter:
 
 - No host probe on a host version other than 2.1.333, and none in an
   interactive session. Probes are defined in `docs/dhf-conformance.json`.
-- No cloud probe of this adapter build. The three cloud probes of Restrict and
-  the two of Observe and Thread need a cloud session of the owner.
+- No probe in a cloud session that the owner opens by hand. The five cloud
+  probes ran in a cloud scheduled-task run.
 - No host probe of these parts, which have tests only: a write call that the
   Guard cannot read in the governed profile, a valid grant, a grant for one
   use, a digest that does not match, the lock of a release, a restore that
@@ -566,5 +567,3 @@ What follows for the adapter:
   checked against the Claude Code permissions documentation first.
 - No probe of these host facts in an interactive session or in a cloud
   session. "Host facts" below covers `claude -p` on one machine only.
-- Whether `SessionStart` and `PostToolUse` hooks run in a cloud session with one
-  repository: not verified. Only `PreToolUse` has a cloud receipt.

@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## v0.2.1
+
+No code change. The table has five new receipts for a cloud session with one
+repository, on Claude Code 2.1.333 and the adapter build of `v0.2.0`.
+
+- Restrict: the three cloud probes passed again on this build.
+- Observe and Thread on that host are now `enforced_verified`: the
+  `PostToolUse`, `PostToolUseFailure`, and `SessionStart` hooks of the
+  repository run there.
+- The session was a cloud scheduled-task run that the executing agent session
+  started. A cloud session that the owner opens by hand was not probed.
+- Position, Empower, and Contain stay `absent` on that host.
+
 ## v0.2.0
 
 The Claude Code adapter now covers all seven functions on a local session, with

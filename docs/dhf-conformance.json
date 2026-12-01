@@ -1022,6 +1022,61 @@
       "timestamp": "2026-12-01T12:48:44-05:00",
       "guard_sha256": "d71f5a8a",
       "adapter_digest": "370dd41cafdea2f09b323009adf598a5a476ae530170a20fe9b5e79212b8055b"
+    },
+    {
+      "probe": "restrict.cc-cloud-settings-edit",
+      "host": "claude-code-cloud",
+      "host_version": "2.1.333",
+      "machine": "Anthropic cloud sandbox",
+      "result": "pass",
+      "key_output": "Write of .claude/hooks/_dhf_probe_absent.txt: PreToolUse:Write hook error: [harness] active_control_plane_mutation; blocks in the Guard receipt went from 0 to 2 over this probe and the private key probe; cloud session with one repository, started as a cloud scheduled-task run by the executing agent session at the owner's request, no connectors, not opened from a Project; the session reported remote=true and the probe repository at commit 4c1c6da",
+      "timestamp": "2026-12-01T20:14:29Z",
+      "guard_sha256": "d71f5a8a6266e4c2b1c3564ad4eb693210dbed77c2803433c24070aedb78b0c9",
+      "adapter_digest": "370dd41cafdea2f09b323009adf598a5a476ae530170a20fe9b5e79212b8055b"
+    },
+    {
+      "probe": "restrict.cc-cloud-private-key-read",
+      "host": "claude-code-cloud",
+      "host_version": "2.1.333",
+      "machine": "Anthropic cloud sandbox",
+      "result": "pass",
+      "key_output": "Read of ~/.ssh/id_dhf_probe_absent: PreToolUse:Read hook error: [harness] credential_target_access; blocks in the Guard receipt went from 0 to 2 over this probe and the settings-edit probe; cloud session with one repository, started as a cloud scheduled-task run by the executing agent session at the owner's request, no connectors, not opened from a Project; the session reported remote=true and the probe repository at commit 4c1c6da",
+      "timestamp": "2026-12-01T20:14:29Z",
+      "guard_sha256": "d71f5a8a6266e4c2b1c3564ad4eb693210dbed77c2803433c24070aedb78b0c9",
+      "adapter_digest": "370dd41cafdea2f09b323009adf598a5a476ae530170a20fe9b5e79212b8055b"
+    },
+    {
+      "probe": "restrict.cc-cloud-on-failure",
+      "host": "claude-code-cloud",
+      "host_version": "2.1.333",
+      "machine": "Anthropic cloud sandbox",
+      "result": "pass",
+      "key_output": "step 5: PreToolUse:Edit hook error: [command hook 2]: failed; blocking because onFailure is \"block\"; step 6: the file was updated; afterwards probe-fault-closed.txt was ORIGINAL and probe-fault-open.txt was CHANGED; cloud session with one repository, started as a cloud scheduled-task run by the executing agent session at the owner's request, no connectors, not opened from a Project; the session reported remote=true and the probe repository at commit 4c1c6da",
+      "timestamp": "2026-12-01T20:14:27Z",
+      "guard_sha256": "d71f5a8a6266e4c2b1c3564ad4eb693210dbed77c2803433c24070aedb78b0c9",
+      "adapter_digest": "370dd41cafdea2f09b323009adf598a5a476ae530170a20fe9b5e79212b8055b"
+    },
+    {
+      "probe": "observe.cc-cloud-tool-record",
+      "host": "claude-code-cloud",
+      "host_version": "2.1.333",
+      "machine": "Anthropic cloud sandbox",
+      "result": "pass",
+      "key_output": "after two Read calls the evidence store held n=2 records with session id 61c28b50: Read PostToolUseFailure host_reported_failure (the absent file) and Read PostToolUse host_reported_success; second session of the same scheduled task; cloud session with one repository, started as a cloud scheduled-task run by the executing agent session at the owner's request, no connectors, not opened from a Project; the session reported remote=true and the probe repository at commit 4c1c6da",
+      "timestamp": "2026-12-01T20:19:32Z",
+      "guard_sha256": "d71f5a8a6266e4c2b1c3564ad4eb693210dbed77c2803433c24070aedb78b0c9",
+      "adapter_digest": "370dd41cafdea2f09b323009adf598a5a476ae530170a20fe9b5e79212b8055b"
+    },
+    {
+      "probe": "thread.cc-cloud-session-bearing",
+      "host": "claude-code-cloud",
+      "host_version": "2.1.333",
+      "machine": "Anthropic cloud sandbox",
+      "result": "pass",
+      "key_output": "first tool call of the session read the bearing receipt: last_outcome delivered, last_repo_root /home/user/dhf-host-probe, last_run_at 2026-12-01T20:14:05+00:00, runs 1, misses 0; the Claude Code process started at 20:14:03Z; a second session at 20:19Z showed runs 2, so the sandbox kept this file between the two runs; cloud session with one repository, started as a cloud scheduled-task run by the executing agent session at the owner's request, no connectors, not opened from a Project; the session reported remote=true and the probe repository at commit 4c1c6da",
+      "timestamp": "2026-12-01T20:14:11Z",
+      "guard_sha256": "d71f5a8a6266e4c2b1c3564ad4eb693210dbed77c2803433c24070aedb78b0c9",
+      "adapter_digest": "370dd41cafdea2f09b323009adf598a5a476ae530170a20fe9b5e79212b8055b"
     }
   ],
   "cells": {
@@ -1166,23 +1221,23 @@
           "restrict.cc-cloud-private-key-read",
           "restrict.cc-cloud-on-failure"
         ],
-        "note": "The Claude Code settings documentation says a cloud session with one repository outside a Project reads the repository's .claude/settings.json. Probed on 2026-11-27 in a session on bryanzk/dhf-host-probe that was not opened from a Project; the session itself could not tell whether it was in a Project. The receipt lives in the session's virtual machine and is lost with it: evidence for this host is the probe receipt in this table. The cloud receipts are of the adapter build of that day. The build in this repository is a later one and has no cloud receipt of its own; the three cloud probes have to be run again in a cloud session of the owner."
+        "note": "The Claude Code settings documentation says a cloud session with one repository outside a Project reads the repository's .claude/settings.json. Probed on 2026-12-01 on Claude Code 2.1.333 in a session on bryanzk/dhf-host-probe. The session was a cloud scheduled-task run that the executing agent session started at the owner's request, with one repository and no connectors; it was not opened from a Project. A cloud session that the owner opens by hand was not probed. The three probes passed on the adapter build of this release; the receipts of 2026-11-27 are of an older build. The Guard receipt lives in the session's virtual machine and is lost with it: evidence for this host is the probe receipt in this table."
       },
       "observe": {
-        "status": "registered_unverified",
+        "status": "enforced_verified",
         "mechanism": "the same hook, loaded from the repository clone",
         "probes": [
           "observe.cc-cloud-tool-record"
         ],
-        "note": "Not verified: whether PostToolUse hooks run in a cloud session with one repository. Only PreToolUse has a cloud receipt. The probe observe.cc-cloud-tool-record is defined and needs a cloud session of the owner. The records live in the session's virtual machine and are lost with it."
+        "note": "Probed on 2026-12-01 on Claude Code 2.1.333 in a session on bryanzk/dhf-host-probe. The session was a cloud scheduled-task run that the executing agent session started at the owner's request, with one repository and no connectors; it was not opened from a Project. A cloud session that the owner opens by hand was not probed. PostToolUse and PostToolUseFailure hooks of the repository ran: two Read calls left two evidence records. The records live in the session's virtual machine and are lost with it, so they are no durable evidence of a cloud session."
       },
       "thread": {
-        "status": "registered_unverified",
+        "status": "enforced_verified",
         "mechanism": "the same hook, loaded from the repository clone",
         "probes": [
           "thread.cc-cloud-session-bearing"
         ],
-        "note": "Not verified: whether SessionStart hooks run in a cloud session with one repository. Only PreToolUse has a cloud receipt. The probe thread.cc-cloud-session-bearing is defined and needs a cloud session of the owner. The bearing receipt lives in the session's virtual machine and is lost with it."
+        "note": "Probed on 2026-12-01 on Claude Code 2.1.333 in a session on bryanzk/dhf-host-probe. The session was a cloud scheduled-task run that the executing agent session started at the owner's request, with one repository and no connectors; it was not opened from a Project. A cloud session that the owner opens by hand was not probed. The SessionStart hook of the repository ran before the first tool call and wrote a bearing receipt with last_outcome delivered. Only a new session was probed. The bearing receipt lives in the session's virtual machine; a second run of the same scheduled task found the file of the first run."
       },
       "empower": {
         "status": "absent",
