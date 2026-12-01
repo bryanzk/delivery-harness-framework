@@ -141,6 +141,13 @@ class CodexRegistrationTest(unittest.TestCase):
             code, out, err = run([sys.executable, str(HOOK_REGISTRATION), "compare",
                                   "--template", str(HOOKS_FRAGMENT), "--config", str(home / "config.toml")])
             require(code == 1, "a runtime registration that differs from the fragment must fail the comparison")
+            guard_group = '[[hooks.PreToolUse]]\nmatcher = "*"\n'
+            require(guard_group in fragment, "test fixture must find the matcher of the Guard in the fragment")
+            write(home / "config.toml", base + "\n" + fragment.replace(guard_group, '[[hooks.PreToolUse]]\nmatcher = "never_matches"\n'))
+            code, out, err = run([sys.executable, str(HOOK_REGISTRATION), "compare",
+                                  "--template", str(HOOKS_FRAGMENT), "--config", str(home / "config.toml")])
+            require(code == 1 and "never_matches" in err,
+                    f"a Guard that stays registered with a matcher that never fires must fail the comparison: {err or out}")
             write(home / "hooks.json", json.dumps({"hooks": {"PreToolUse": [{"hooks": [{"type": "command", "command": guard}]}]}}))
             code, out, err = run([sys.executable, str(HOOK_REGISTRATION), "no-managed", "--hooks-json", str(home / "hooks.json")])
             require(code == 1 and "harness_guard.py" in err,

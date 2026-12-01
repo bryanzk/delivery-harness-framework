@@ -154,7 +154,13 @@ class CodexPerformanceTest(unittest.TestCase):
                 require(receipt["median_overhead_ratio"] <= 0.75,
                         f"{name} median overhead exceeded 0.75 of the empty hook; the Guard itself got slower, a slow machine does not change this ratio: {receipt}")
                 require(receipt["p95_overhead_ratio"] <= 1.5, f"{name} p95 overhead exceeded 1.5 of the empty hook: {receipt}")
-                require(receipt["in_process_p95_seconds"] <= 0.001, f"{name} in-process p95 exceeded 0.001s: {receipt}")
+                # The decision alone, without process start-up. It is judged against the
+                # empty hook of the same run for the same reason: a fixed 0.001s failed on
+                # a slow macOS runner (0.00105s, empty hook 35 ms) with an unchanged Guard.
+                # Measured ratio: 0.012 on a desktop Mac, 0.030 on that runner.
+                receipt["in_process_p95_ratio"] = receipt["in_process_p95_seconds"] / receipt["empty_median_seconds"]
+                require(receipt["in_process_p95_ratio"] <= 0.10,
+                        f"{name} in-process p95 exceeded 0.10 of the empty hook: the decision itself got slower: {receipt}")
                 # The absolute worst of 1000 in-process samples is dominated by whatever
                 # single scheduler or GC pause the host happens to take during the loop
                 # (0.2s has been observed on an idle 2-vCPU box); the budget therefore
