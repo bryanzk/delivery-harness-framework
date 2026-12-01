@@ -448,9 +448,15 @@ def _write_grants(path: Path, workspace: Path, grants: dict) -> None:
     atomic_json(path, {"schema_version": 1, "workspace": str(workspace), "grants": grants})
 
 
-def _grant_state(record: dict, now: datetime) -> str:
-    """"" for a record that is in effect, else GRANT_INVALID or GRANT_EXPIRED."""
+def _grant_state(group: str, record: dict, now: datetime) -> str:
+    """"" for a record that is in effect, else GRANT_INVALID or GRANT_EXPIRED.
+
+    Every field that a use or its caller reads is checked here, so a damaged
+    record is refused before anything is spent or audited.
+    """
     try:
+        if record["group"] != group:
+            return "GRANT_INVALID"
         expires = datetime.fromisoformat(str(record["expires_at"]).replace("Z", "+00:00"))
         targets = record["targets"]
         if expires.tzinfo is None or not isinstance(targets, list) or not targets or any(not isinstance(item, str) or not item for item in targets):
@@ -594,7 +600,7 @@ def use_grant(state_dir: Path, cwd: str, registry: dict, action_id: str, target:
         refusal = "NO_GRANT"
         for group in covering:
             record = grants[group]
-            state = _grant_state(record, now)
+            state = _grant_state(group, record, now)
             if state:
                 refusal = state
                 continue
