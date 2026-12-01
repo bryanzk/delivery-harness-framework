@@ -23,7 +23,8 @@ path under `~/.codex/`.
 | --- | --- | --- |
 | `hooks/harness_guard.py` | `PreToolUse` | The Guard. Carries a verbatim copy of the core (`scripts/build_guard_bundle.py`) |
 | `hooks/guard_command_rule.py` | none | A copy of `dhf/core/command_rule.py`. The Guard loads it in the governed profile only |
-| `hooks/task_state.py` | none | Reads and writes the profile and phase declarations of a workspace |
+| `hooks/state_records.py` | none | A copy of `dhf/core/state_records.py`: the rules and the formats of the profile, phase, and grant records |
+| `hooks/task_state.py` | none | Where those records live under `~/.codex/`, and how the owner's messages are read from a session record |
 | `hooks/harness_observer.py` | `PostToolUse` | Writes one evidence record for each tool call |
 | `hooks/session_bearing.py` | `SessionStart` | Gives a new session the state of the workspace |
 | `hooks/compaction_recorder.py` | `SessionStart`, `PostCompact` | Counts the compactions that the host reports for each session |

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `dhf/core/state_records.py`: the rules and the formats of the profile, phase,
+  and group grant records are now in the core. The Codex adapter runs a
+  verbatim copy (`hooks/state_records.py`). The command line of `codex-task`,
+  its output, and the records on disk are the same as before. An installed
+  Codex adapter needs the new file: install from
+  `runtime/harness-guard-targets.json`.
+
 ## v0.1.0
 
 The first release. The files come from `bryanzk/MyCodexEnv` at commit `05deed7`.

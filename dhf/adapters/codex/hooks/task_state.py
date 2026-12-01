@@ -1,38 +1,53 @@
 #!/usr/bin/env python3
+"""The owner's declarations as the Codex host supplies them.
+
+The rules and the record formats are in the core (`dhf/core/state_records.py`).
+A verbatim copy of that file is next to this one, and it is run from source.
+This file holds what only this host has: where the records live under the
+Codex home, and how to read the owner's messages from a session record.
+"""
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import re
-from datetime import datetime, timezone
+import types
 from pathlib import Path
 from typing import Any
 
+
+def _load_core() -> types.ModuleType:
+    """Run the core copy from its source, never from a bytecode cache."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "state_records.py")
+    with open(path, "rb") as handle:
+        source = handle.read()
+    module = types.ModuleType("dhf_state_records")
+    module.__file__ = path
+    exec(compile(source, path, "exec"), module.__dict__)
+    return module
+
+
+_core = _load_core()
 
 SCAN_LINE_LIMIT = 50
 MARKER_PATTERN = re.compile(
     r"^\s*(?:任务模式|task-mode)\s*[:：]\s*([A-Za-z-]+)\s*$",
     flags=re.IGNORECASE,
 )
-DECLARABLE_PHASES = {
-    "planning": "planning",
-    "plan": "planning",
-    "development": "development",
-    "implementation": "development",
-    "review": "review",
-    "validation": "validation",
-    "handoff": "handoff",
-    "report-only": "review",
-}
-UUID_PATTERN = re.compile(
-    r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
-    flags=re.IGNORECASE,
-)
+DECLARABLE_PHASES = _core.DECLARABLE_PHASES
+UUID_PATTERN = _core.UUID_PATTERN
+PROFILES = _core.PROFILES
+workspace_key = _core.workspace_key
+_git_root_from_cwd = _core.git_root_from_cwd
+_canonical_cwd = _core.canonical_cwd
 
 
 def _codex_home() -> Path:
     return Path(os.environ.get("CODEX_HOME", str(Path.home() / ".codex"))).expanduser()
+
+
+def state_dir() -> Path:
+    return _codex_home() / "task-state"
 
 
 def _sessions_root() -> Path:
@@ -218,32 +233,6 @@ def _find_root_transcript(session_id: str) -> Path | None:
     return matches[0] if len(matches) == 1 else None
 
 
-def _git_root_from_cwd(raw_cwd: Any) -> Path | None:
-    if not isinstance(raw_cwd, str) or not raw_cwd.strip():
-        return None
-    try:
-        cwd = Path(raw_cwd).expanduser().resolve(strict=False)
-    except (OSError, RuntimeError, ValueError):
-        return None
-    for candidate in (cwd, *cwd.parents):
-        marker = candidate / ".git"
-        try:
-            if marker.exists() or marker.is_symlink():
-                return candidate
-        except OSError:
-            return None
-    return None
-
-
-def _canonical_cwd(raw_cwd: Any) -> Path | None:
-    if not isinstance(raw_cwd, str) or not raw_cwd.strip():
-        return None
-    try:
-        return Path(raw_cwd).expanduser().resolve(strict=False)
-    except (OSError, RuntimeError, ValueError):
-        return None
-
-
 def _resolve_transcript(
     transcript: Path,
     session_id: str,
@@ -291,74 +280,20 @@ def _resolve_transcript(
     return phase, "INHERITED" if inherited else reason
 
 
-def workspace_key(raw_cwd: Any) -> Path | None:
-    return _git_root_from_cwd(raw_cwd) or _canonical_cwd(raw_cwd)
-
-
 def declaration_path(raw_cwd: Any) -> Path | None:
-    key = workspace_key(raw_cwd)
-    if key is None:
-        return None
-    digest = hashlib.sha256(str(key).encode("utf-8")).hexdigest()
-    return _codex_home() / "task-state" / f"{digest}.json"
-
-
-PROFILES = ("light", "standard", "governed")
+    return _core.declaration_path(state_dir(), raw_cwd)
 
 
 def profile_path(raw_cwd: Any) -> Path | None:
-    key = workspace_key(raw_cwd)
-    if key is None:
-        return None
-    digest = hashlib.sha256(str(key).encode("utf-8")).hexdigest()
-    return _codex_home() / "task-state" / "profiles" / f"{digest}.json"
+    return _core.profile_path(state_dir(), raw_cwd)
 
 
 def resolve_profile(raw_cwd: Any) -> tuple[str, str]:
-    """Return the governance profile the owner declared for this workspace.
-
-    No declaration, or an expired one, is `light`. A declaration that cannot be
-    read is `governed`: a damaged record must not lower the profile.
-    """
-    path = profile_path(raw_cwd)
-    if path is None:
-        return "light", "NO_WORKSPACE"
-    if not path.is_file():
-        return "light", "NO_PROFILE"
-    try:
-        record = json.loads(path.read_text(encoding="utf-8"))
-        expires = datetime.fromisoformat(str(record["expires_at"]).replace("Z", "+00:00"))
-        profile = record["profile"]
-        if expires.tzinfo is None or profile not in PROFILES:
-            return "governed", "PROFILE_INVALID"
-        if datetime.now(timezone.utc) >= expires:
-            return "light", "PROFILE_EXPIRED"
-        return profile, "OWNER_DECLARED"
-    except (OSError, ValueError, TypeError, KeyError):
-        return "governed", "PROFILE_INVALID"
+    return _core.resolve_profile(state_dir(), raw_cwd)
 
 
 def resolve_self_declared(raw_cwd: Any, policy: dict[str, Any]) -> tuple[str | None, str]:
-    try:
-        path = declaration_path(raw_cwd)
-        if path is None:
-            return None, "NO_WORKSPACE"
-        if not path.is_file():
-            return None, "NO_DECLARATION"
-        record = json.loads(path.read_text(encoding="utf-8"))
-        expires_raw = record.get("expires_at") if isinstance(record, dict) else None
-        if not isinstance(expires_raw, str):
-            return None, "DECLARATION_INVALID"
-        expires = datetime.fromisoformat(expires_raw.replace("Z", "+00:00"))
-        if expires.tzinfo is None or datetime.now(timezone.utc) >= expires:
-            return None, "DECLARATION_EXPIRED" if expires.tzinfo is not None else "DECLARATION_INVALID"
-        phase = record.get("phase")
-        phases = policy.get("phases")
-        if not isinstance(phase, str) or not isinstance(phases, dict) or phase not in phases:
-            return None, "DECLARATION_INVALID"
-        return phase, "SELF_DECLARED"
-    except (OSError, ValueError, TypeError, json.JSONDecodeError):
-        return None, "DECLARATION_INVALID"
+    return _core.resolve_self_declared(state_dir(), raw_cwd, policy)
 
 
 def resolve_declared_phase(payload: dict[str, Any], policy: dict[str, Any]) -> tuple[str | None, str]:
@@ -380,14 +315,6 @@ def resolve_declared_phase(payload: dict[str, Any], policy: dict[str, Any]) -> t
         return phase, reason
     except Exception:
         return None, "TRANSCRIPT_INVALID"
-
-
-GROUP_GRANT_PATTERN = re.compile(
-    r"^\s*(?:成组授权|group-grant)\s*[:：]\s*(.+?)\s*$",
-    flags=re.IGNORECASE,
-)
-GROUP_NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
-GROUP_GRANT_NONE = {"none", "无"}
 
 
 def _read_all_events(path: Path) -> tuple[list[dict[str, Any]] | None, str | None]:
@@ -456,17 +383,4 @@ def resolve_group_grants(session_id: Any, raw_cwd: Any) -> tuple[set[str] | None
             return None, "ROOT_REPO_MISMATCH"
     elif _canonical_cwd(meta.get("cwd")) is None or _canonical_cwd(meta.get("cwd")) != _canonical_cwd(raw_cwd):
         return None, "ROOT_WORKSPACE_MISMATCH"
-    granted: set[str] | None = None
-    for text in _owner_texts(events):
-        for line in text.splitlines():
-            match = GROUP_GRANT_PATTERN.fullmatch(line)
-            if match is None:
-                continue
-            names = {name.strip().lower() for name in re.split(r"[,，\s]+", match.group(1)) if name.strip()}
-            if names & GROUP_GRANT_NONE:
-                granted = set()
-            elif names and all(GROUP_NAME_PATTERN.fullmatch(name) for name in names):
-                granted = names
-    if granted is None:
-        return set(), "NO_GROUP_GRANT"
-    return granted, "GROUP_GRANTED" if granted else "GROUP_GRANT_WITHDRAWN"
+    return _core.groups_from_owner_texts(_owner_texts(events))

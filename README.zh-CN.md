@@ -49,7 +49,7 @@ python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-versio
 | `docs/dhf-conformance.json` | 宿主一致性表：格子、探针、回执 |
 | `docs/adapters/codex.md` | Codex 适配器：有哪些文件，怎么安装，不覆盖什么（英文） |
 | `docs/adapters/claude-code.md` | Claude Code 适配器：覆盖什么，不覆盖什么（英文） |
-| `dhf/core/` | 不依赖宿主的 Guard 核心，和 governed 档的 shell 规则 |
+| `dhf/core/` | 不依赖宿主的 Guard 核心、governed 档的 shell 规则，和 owner 声明的记录 |
 | `dhf/adapters/codex/` | Codex 适配器：hook、`codex-task`、运行时文件和 hook 登记 |
 | `dhf/adapters/claude_code/` | Claude Code 适配器和它的 hook 登记 |
 | `schemas/` | DHF packet 和证据记录的 JSON schema |
