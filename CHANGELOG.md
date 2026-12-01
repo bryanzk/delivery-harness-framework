@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-First batch of files, from `bryanzk/MyCodexEnv` at commit `c7fbbed`.
+First batch of files, from `bryanzk/MyCodexEnv` at commit `abdfc3c`.
 
 - Specification, host conformance table, and the Claude Code adapter document.
 - Host-neutral Guard core, the Claude Code adapter, and its installer.

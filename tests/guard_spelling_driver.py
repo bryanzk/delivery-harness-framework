@@ -121,6 +121,13 @@ if variant == "nested_links":
                     raise SystemExit("fixture error: %s does not reach %s" % (target, named))
                 cases.append((kind, named, target))
                 cases.append((kind, named, os.path.join(directory, "new-file")))
+                # A hard link to the file a link leads to, and to an ordinary file of the linked directory.
+                member = os.path.join(directory, "member")
+                put(member)
+                for count, original in enumerate((target, member)):
+                    alias = os.path.join(elsewhere, "nested%d" % number, "alias%d-%d" % (depth, count))
+                    os.link(original, alias)
+                    cases.append((kind, original, alias))
                 through = os.path.join(through, "next")
 
 put(os.path.join(project, "plain.txt"))

@@ -352,6 +352,13 @@ def _is_protected(kind: str, path: str, *, resolved: bool = False, inode: bool =
         return True
     if not inode:
         return False
+    if resolved:
+        # A hard link can lead to a file that is protected only under a resolved
+        # name, for example a file in a directory that a protected link leads to.
+        real_files, real_roots, real_key_dirs = _resolved_class(kind)
+        files = tuple(dict.fromkeys(files + real_files))
+        roots = tuple(dict.fromkeys(roots + real_roots))
+        key_dirs = tuple(dict.fromkeys(key_dirs + real_key_dirs))
     return _hardlink_matches(
         path,
         exact=files,

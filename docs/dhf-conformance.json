@@ -871,7 +871,7 @@
   "supporting": [
     {
       "id": "plan-governor",
-      "source": "bryanzk/MyCodexEnv@c7fbbed:scripts/plan_governor.py",
+      "source": "bryanzk/MyCodexEnv@abdfc3c:scripts/plan_governor.py",
       "state": "shadow",
       "host": "codex-cli",
       "note": "Runs in shadow mode only; production_status is no_go. It needs an ask that a hook can enforce, and the host does not offer one.",
@@ -887,7 +887,7 @@
     },
     {
       "id": "prompt-dispatcher",
-      "source": "bryanzk/MyCodexEnv@c7fbbed:codex/hooks/dhf_preprompt.py",
+      "source": "bryanzk/MyCodexEnv@abdfc3c:codex/hooks/dhf_preprompt.py",
       "state": "disabled_by_owner",
       "host": "codex-cli",
       "note": "Advisory wording only; the owner turned it off on the reference machine.",

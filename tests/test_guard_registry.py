@@ -26,7 +26,8 @@ class GuardRegistryTest(unittest.TestCase):
         created), through a symlinked parent, through a symlink followed by "..",
         through a hard link, by a relative path, and with ~ or $HOME. For every
         protected directory it also builds links that lead to directories that
-        hold more links, three levels deep and with a cycle. The file
+        hold more links, three levels deep and with a cycle, and hard links to
+        the files at every level. The file
         system decides whether a spelling reaches the object; the Guard must block
         it. An object added to the registry is covered without a change here.
         """
