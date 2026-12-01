@@ -36,11 +36,25 @@ class CoreBearingTest(unittest.TestCase):
 
     def test_adapter_copy_is_the_core_file(self):
         bundle = load_script("build_guard_bundle")
-        copies = dict(bundle.MODULE_COPIES)
         source = Path("dhf/core/bearing.py")
-        require(source in copies, "scripts/build_guard_bundle.py must list dhf/core/bearing.py in MODULE_COPIES")
-        self.assertEqual((ROOT / copies[source]).read_bytes(), (ROOT / source).read_bytes(),
-                         "run: python3 scripts/build_guard_bundle.py --write")
+        copies = [copy for origin, copy in bundle.MODULE_COPIES if origin == source]
+        require(len(copies) == 2, f"each adapter that gives a bearing carries one copy of the core file: {copies}")
+        for copy in copies:
+            self.assertEqual((ROOT / copy).read_bytes(), (ROOT / source).read_bytes(),
+                             "run: python3 scripts/build_guard_bundle.py --write")
+
+    def test_value_limit_and_missing_helper_record(self):
+        self.assertEqual(bearing.one_line("a" * 50, 10), "a" * 10)
+        self.assertEqual(bearing.one_line("a" * 50), "a" * 50)
+        self.assertEqual(bearing.one_line(["x" * 8, "y" * 8], 10), "x" * 8 + "; ")
+        text = bearing.render_context({"phase": "p" * 40, "blockers": "one\ntwo"}, 12)
+        self.assertEqual(text.splitlines()[1], "- phase=" + "p" * 12)
+        self.assertEqual(text.splitlines()[-1], "- blockers=one two")
+        # A repository without the helper leaves a trace only when the adapter asks for it.
+        self.assertIsNone(bearing.run(str(self.repo), self.receipts))
+        self.assertFalse(self.receipt.exists())
+        self.assertIsNone(bearing.run(str(self.repo), self.receipts, record_missing_helper=True))
+        self.assertEqual(self._receipt()["last_outcome"], "no_recover_helper")
 
     def test_the_four_items_of_the_specification_are_always_present(self):
         """Phase, confirmed facts, blockers, next safe task: each has a line, and a missing one is unknown."""

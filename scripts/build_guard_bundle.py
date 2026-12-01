@@ -27,6 +27,7 @@ MODULE_COPIES = (
     (Path("dhf/core/evidence_records.py"), Path("dhf/adapters/codex/hooks/evidence_records.py")),
     (Path("dhf/core/evidence_records.py"), Path("dhf/adapters/claude_code/dhf_evidence_records.py")),
     (Path("dhf/core/bearing.py"), Path("dhf/adapters/codex/hooks/bearing.py")),
+    (Path("dhf/core/bearing.py"), Path("dhf/adapters/claude_code/dhf_bearing_core.py")),
 )
 BODY_MARKER = "# --- core body:"
 BEGIN_MARKER = "# --- BEGIN DHF GUARD CORE "

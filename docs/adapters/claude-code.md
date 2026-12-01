@@ -27,8 +27,8 @@ with a symlink followed by `..` therefore reaches neither the Guard nor the
 protected file on this host, and no probe uses one.
 
 Contract: `docs/dhf-spec.md`, sections 7 to 9. The adapter covers Restrict in
-the default profile, with host probe receipts, and Observe, with no host probe
-receipt yet. Position, Empower, Contain, Thread, and Transact have no Claude
+the default profile, with host probe receipts, and Observe and Thread, with no
+host probe receipt yet. Position, Empower, Contain, and Transact have no Claude
 Code adapter.
 
 ## Files
@@ -40,14 +40,18 @@ Code adapter.
 | `dhf/adapters/claude_code/dhf_observer.py` | Observe: writes one evidence record for each tool call that ran |
 | `dhf/core/evidence_records.py` | Host-neutral fields and limits of an evidence record |
 | `dhf/adapters/claude_code/dhf_evidence_records.py` | A verbatim copy of that core file (`scripts/build_guard_bundle.py`). The observer runs it from source |
-| `dhf/adapters/claude_code/settings.fragment.json` | The registrations: two for `PreToolUse`, one for `PostToolUse`, one for `PostToolUseFailure` |
-| `scripts/install_claude_code_guard.py` | Copies the three hook files into a repository and merges the registrations |
+| `dhf/adapters/claude_code/dhf_bearing.py` | Thread: gives a starting session the state of the workspace, and checks the registrations |
+| `dhf/core/bearing.py` | Host-neutral rules of the session bearing |
+| `dhf/adapters/claude_code/dhf_bearing_core.py` | A verbatim copy of that core file. The bearing hook runs it from source |
+| `dhf/adapters/claude_code/settings.fragment.json` | The registrations: two for `PreToolUse`, one each for `PostToolUse`, `PostToolUseFailure`, and `SessionStart` |
+| `scripts/install_claude_code_guard.py` | Copies the hook files and a copy of the registrations into a repository, and merges the registrations |
 
 ## Where the Guard runs
 
-The hooks travel with the repository: `.claude/hooks/dhf_guard.py`,
-`.claude/hooks/dhf_observer.py`, and `.claude/hooks/dhf_evidence_records.py`,
-plus four entries in `.claude/settings.json`.
+The hooks travel with the repository: six files in `.claude/hooks/`
+(`dhf_guard.py`, `dhf_observer.py`, `dhf_evidence_records.py`, `dhf_bearing.py`,
+`dhf_bearing_core.py`, and `dhf_settings.fragment.json`), plus five entries in
+`.claude/settings.json`.
 
 | Kind of session | Repository hooks | Source |
 | --- | --- | --- |
@@ -160,6 +164,43 @@ registration with one `Bash` command, and `disableAllHooks` turns the hook off;
 no record shows either. In a cloud session the records are lost with the
 virtual machine.
 
+## Thread
+
+`dhf_bearing.py` runs on `SessionStart`, for every source: `startup`, `resume`,
+`clear`, `compact`, and `fork`. Its registration has no matcher. The bearing
+does not depend on the host's own session restore.
+
+- It runs the recovery helper of the workspace, `scripts/harness_recover.py`,
+  and gives the session one line for each of these items, as
+  `hookSpecificOutput.additionalContext`: `phase`, `next_safe_task`,
+  `boundary_verdict`, `dirty_status`, `confirmed_facts`, and `blockers`. An item
+  that the helper does not give is `unknown`.
+- The answer of the helper is data. Only those six keys are read. Each value
+  becomes one line of at most 1,000 characters, so a value cannot add a line.
+  The whole text has at most 10,000 characters. The text holds no grant and no
+  profile.
+- The helper and the hook are both files of the repository, with the same
+  level of trust. A person who can change one can change the other.
+- Time budget: the helper gets 2 seconds. The registration gives the hook 10.
+  A helper that is too slow, fails, or prints something that is not a JSON
+  object gives no text.
+- Receipt: `~/.claude/dhf/bearing-receipt.json` has the last outcome, the
+  elapsed time, the repository, and a count of each outcome. This repository
+  has no recovery helper; a workspace without one gives no text, and the
+  receipt says `no_recover_helper`.
+- Registration check: the installed hook compares `.claude/settings.json` with
+  `dhf_settings.fragment.json` next to it. For each registration of this
+  adapter that is missing, the text has one line, for example
+  `- registration_missing=PostToolUse matcher=* hook=dhf_observer.py`. With
+  `disableAllHooks` in that file the line is
+  `- registration=disabled_by_owner (disableAllHooks)`. The hook reports. It
+  repairs nothing.
+
+Limits: the bearing hook has no host probe receipt yet. The check cannot run
+when its own registration is missing or when the host has turned every hook
+off; then no hook runs and nothing is reported. A setting from
+`--settings` or from another settings file is not read.
+
 ## Install
 
 ```
@@ -168,10 +209,10 @@ python3 scripts/install_claude_code_guard.py --repo <path> --write  # apply
 ```
 
 `--write` keeps every setting and hook that other tools registered and replaces
-only the entries that run `.claude/hooks/dhf_guard.py` or
-`.claude/hooks/dhf_observer.py`. A repository's
+only the entries that run `.claude/hooks/dhf_guard.py`,
+`.claude/hooks/dhf_observer.py`, or `.claude/hooks/dhf_bearing.py`. A repository's
 `.claude/settings.json` is a control file: run `--write` only with the owner's
-authorization for that repository, and commit the four files so cloud sessions
+authorization for that repository, and commit the seven files so cloud sessions
 get them.
 
 ## Host facts
@@ -217,8 +258,8 @@ What follows for the adapter:
   than 2.1.332. Probes are defined in `docs/dhf-conformance.json`
   (`restrict.cc-local-*`, `restrict.cc-cloud-*`) and in `PROBE.md` of the
   private probe repository `bryanzk/dhf-host-probe`.
-- No host probe of Observe. The observer is tested with the stdin samples of
-  "Host facts" only; it is not installed in any repository.
+- No host probe of Observe or Thread. Both hooks are tested with the stdin
+  samples of "Host facts" only; they are not installed in any repository.
 - No `permissions.deny` rules as a second layer. The rule syntax has to be
   checked against the Claude Code permissions documentation first.
 - No probe of these host facts in an interactive session or in a cloud

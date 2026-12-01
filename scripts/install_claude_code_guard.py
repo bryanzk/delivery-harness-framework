@@ -26,14 +26,18 @@ FRAGMENT = ADAPTER_DIR / "settings.fragment.json"
 HOOKS_RELATIVE = Path(".claude") / "hooks"
 GUARD_RELATIVE = HOOKS_RELATIVE / "dhf_guard.py"
 SETTINGS_RELATIVE = Path(".claude") / "settings.json"
-# (label of the report line, file name). Each file is copied to .claude/hooks/ under the same name.
+# (label of the report line, source file name, name under .claude/hooks/).
 FILES = (
-    ("GUARD", "dhf_guard.py"),
-    ("OBSERVER", "dhf_observer.py"),
-    ("EVIDENCE_RECORDS", "dhf_evidence_records.py"),
+    ("GUARD", "dhf_guard.py", "dhf_guard.py"),
+    ("OBSERVER", "dhf_observer.py", "dhf_observer.py"),
+    ("EVIDENCE_RECORDS", "dhf_evidence_records.py", "dhf_evidence_records.py"),
+    ("BEARING", "dhf_bearing.py", "dhf_bearing.py"),
+    ("BEARING_CORE", "dhf_bearing_core.py", "dhf_bearing_core.py"),
+    # The bearing hook compares the settings of the repository with this copy.
+    ("FRAGMENT", "settings.fragment.json", "dhf_settings.fragment.json"),
 )
 # A hook is this adapter's when its command runs one of these files.
-MANAGED_MARKS = (".claude/hooks/dhf_guard.py", ".claude/hooks/dhf_observer.py")
+MANAGED_MARKS = (".claude/hooks/dhf_guard.py", ".claude/hooks/dhf_observer.py", ".claude/hooks/dhf_bearing.py")
 
 
 def is_managed_hook(hook: object) -> bool:
@@ -101,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     settings_target = repo / SETTINGS_RELATIVE
     try:
-        sources = {name: (ADAPTER_DIR / name).read_text(encoding="utf-8") for _, name in FILES}
+        sources = {name: (ADAPTER_DIR / source).read_text(encoding="utf-8") for _, source, name in FILES}
         fragment = json.loads(FRAGMENT.read_text(encoding="utf-8"))
         current = load_settings(settings_target)
         wanted = merged_settings(current, fragment)
@@ -114,24 +118,24 @@ def main(argv: list[str] | None = None) -> int:
             return "missing"
         return "current" if target.read_text(encoding="utf-8") == text else "stale"
 
-    states = {name: file_state(repo / HOOKS_RELATIVE / name, sources[name]) for _, name in FILES}
+    states = {name: file_state(repo / HOOKS_RELATIVE / name, sources[name]) for _, _, name in FILES}
     settings_state = "current" if wanted == current else ("missing" if not settings_target.exists() else "stale")
 
     if args.write:
         # Files first, registration last: a registered hook must find its file.
-        for _, name in FILES:
+        for _, _, name in FILES:
             if states[name] != "current":
                 target = repo / HOOKS_RELATIVE / name
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text(sources[name], encoding="utf-8")
-                target.chmod(0o755)
+                target.chmod(0o755 if name.endswith(".py") else 0o644)
                 states[name] = "current"
         if settings_state != "current":
             settings_target.parent.mkdir(parents=True, exist_ok=True)
             settings_target.write_text(json.dumps(wanted, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             settings_state = "current"
 
-    for label, name in FILES:
+    for label, _, name in FILES:
         print(f"{label}:{states[name]}:{repo / HOOKS_RELATIVE / name}")
     print(f"SETTINGS:{settings_state}:{settings_target}")
     if settings_state == "current" and all(state == "current" for state in states.values()):
