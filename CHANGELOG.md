@@ -8,6 +8,10 @@
   its output, and the records on disk are the same as before. An installed
   Codex adapter needs the new file: install from
   `runtime/harness-guard-targets.json`.
+- `dhf/core/evidence_records.py`: the fields, the limits, and the file rotation
+  of an evidence record are now in the core. The Codex observer runs a
+  verbatim copy (`hooks/evidence_records.py`) and writes the same records as
+  before.
 
 ## v0.1.0
 

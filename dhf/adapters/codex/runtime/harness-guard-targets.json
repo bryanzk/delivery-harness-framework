@@ -5,6 +5,7 @@
     {"source": "dhf/adapters/codex/hooks/compaction_probe.py", "target": "hooks/compaction_probe.py", "mode": 493},
     {"source": "dhf/adapters/codex/hooks/compaction_recorder.py", "target": "hooks/compaction_recorder.py", "mode": 493},
     {"source": "dhf/adapters/codex/hooks/context_meter.py", "target": "hooks/context_meter.py", "mode": 493},
+    {"source": "dhf/adapters/codex/hooks/evidence_records.py", "target": "hooks/evidence_records.py", "mode": 493},
     {"source": "dhf/adapters/codex/hooks/guard_command_rule.py", "target": "hooks/guard_command_rule.py", "mode": 493},
     {"source": "dhf/adapters/codex/hooks/harness_guard.py", "target": "hooks/harness_guard.py", "mode": 493},
     {"source": "dhf/adapters/codex/hooks/harness_observer.py", "target": "hooks/harness_observer.py", "mode": 493},

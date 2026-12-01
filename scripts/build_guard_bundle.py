@@ -24,6 +24,7 @@ ADAPTERS = (
 MODULE_COPIES = (
     (Path("dhf/core/command_rule.py"), Path("dhf/adapters/codex/hooks/guard_command_rule.py")),
     (Path("dhf/core/state_records.py"), Path("dhf/adapters/codex/hooks/state_records.py")),
+    (Path("dhf/core/evidence_records.py"), Path("dhf/adapters/codex/hooks/evidence_records.py")),
 )
 BODY_MARKER = "# --- core body:"
 BEGIN_MARKER = "# --- BEGIN DHF GUARD CORE "
