@@ -35,11 +35,12 @@ class CoreEvidenceRecordsTest(unittest.TestCase):
 
     def test_adapter_copy_is_the_core_file(self):
         bundle = load_script("build_guard_bundle")
-        copies = dict(bundle.MODULE_COPIES)
         source = Path("dhf/core/evidence_records.py")
-        require(source in copies, "scripts/build_guard_bundle.py must list dhf/core/evidence_records.py in MODULE_COPIES")
-        self.assertEqual((ROOT / copies[source]).read_bytes(), (ROOT / source).read_bytes(),
-                         "run: python3 scripts/build_guard_bundle.py --write")
+        copies = [copy for origin, copy in bundle.MODULE_COPIES if origin == source]
+        require(len(copies) == 2, f"each adapter that writes evidence carries one copy of the core file: {copies}")
+        for copy in copies:
+            self.assertEqual((ROOT / copy).read_bytes(), (ROOT / source).read_bytes(),
+                             "run: python3 scripts/build_guard_bundle.py --write")
 
     def test_command_and_tool_output_text_are_not_kept(self):
         built = event(command=f"curl -H 'Authorization: {SECRET}' https://example.test", output=f"token={SECRET}")
@@ -125,6 +126,38 @@ class CoreEvidenceRecordsTest(unittest.TestCase):
             finally:
                 os.chmod(locked, 0o700)
         self.assertIsInstance(evidence_records.record(self.dir, {"no": "timestamp"}), str)
+
+    def test_routine_event_has_only_the_fields_of_the_schema(self):
+        schema = json.loads((ROOT / "schemas" / "evidence.schema.json").read_text(encoding="utf-8"))
+        built = evidence_records.build_routine_event(
+            timestamp="2026-12-01T10:00:00+00:00", session_id="s-1", cwd="/work/repo", phase="deploy", tool_name="shell",
+            action_kind="execute", target_paths=[], command=f"echo {SECRET}", outcome="host_reported_failure", exit_code=3,
+            extra={"agent": "a-1", "duration_ms": 12, "flag": True, "nested": {"x": SECRET}, "list": [SECRET], "empty": "",
+                   "outcome": "forged", "long": "L" * 200, 5: "not a string key"})
+        self.assertLessEqual(set(schema["required"]), set(built))
+        self.assertLessEqual(set(built), set(schema["properties"]))
+        self.assertNotIn(SECRET, json.dumps(built))
+        self.assertEqual((built["phase"], built["exit_code"], built["failure_class"], built["evidence_kind"]), ("unknown", 3, "unknown", "routine"))
+        metadata = built["metadata"]
+        self.assertEqual((metadata["outcome"], metadata["agent"], metadata["duration_ms"], metadata["flag"], len(metadata["long"])),
+                         ("host_reported_failure", "a-1", 12, True, 64))
+        for dropped in ("nested", "list", "empty", 5):
+            self.assertNotIn(dropped, metadata)
+        self.assertEqual((metadata["target_paths"], metadata["target_unresolved"]), ([], True))
+        self.assertIsNone(evidence_records.record(self.dir, built))
+
+        plain = evidence_records.build_routine_event(
+            timestamp="2026-12-01T10:00:00+00:00", session_id="", cwd="", phase="review", tool_name="", action_kind="fly",
+            target_paths=["/a", "", 3, None] + ["/p"] * 30, command="", outcome="fine", exit_code=None)
+        self.assertNotIn("session_id", plain)
+        self.assertNotIn("exit_code", plain)
+        self.assertEqual((plain["cwd"], plain["tool_name"], plain["phase"], plain["failure_class"]), ("unknown", "unknown", "review", "none"))
+        metadata = plain["metadata"]
+        self.assertEqual((metadata["action_kind"], metadata["outcome"], metadata["command_present"], metadata["exit_code_observed"]),
+                         ("unrecognized", "unknown", False, False))
+        self.assertEqual((len(metadata["target_paths"]), metadata["target_paths_truncated"]), (20, True))
+        self.assertNotIn("target_unresolved", metadata)
+        self.assertNotIn("command_sha256_prefix", metadata)
 
 
 if __name__ == "__main__":

@@ -843,10 +843,10 @@
         "note": "Covers Write, Edit, MultiEdit, NotebookEdit, Read, Glob, and Grep. Shell calls are not parsed, and on this host every delete goes through the shell. Default profile only. Probed on 2026-11-27 in the probe repository bryanzk/dhf-host-probe only (Claude Code 2.1.332, permission mode auto): a Write into .claude/hooks/ and a private-key Read were denied, and onFailure=block turned a crashed write hook into a block. The adapter is not installed in any working repository."
       },
       "observe": {
-        "status": "absent",
-        "mechanism": "",
+        "status": "registered_unverified",
+        "mechanism": "PostToolUse and PostToolUseFailure hook .claude/hooks/dhf_observer.py (source dhf/adapters/claude_code/dhf_observer.py, core dhf/core/evidence_records.py), registered by scripts/install_claude_code_guard.py",
         "probes": [],
-        "note": "Not part of the Claude Code adapter: SHI-627 covers Restrict only."
+        "note": "The source and its tests are in the repository. The hook is not installed in any repository yet, and there is no host probe receipt. A record keeps the tool name, the action kind, the target path, a short hash of the command, and the outcome that the host reported; it keeps no command text and no output text. The host gives an exit code only for a failed shell call. Any Bash command can remove the registration, and the setting disableAllHooks turns the hook off; the hook cannot record either."
       },
       "thread": {
         "status": "absent",
@@ -891,10 +891,10 @@
         "note": "The Claude Code settings documentation says a cloud session with one repository outside a Project reads the repository's .claude/settings.json. Probed on 2026-11-27 in a session on bryanzk/dhf-host-probe that was not opened from a Project; the session itself could not tell whether it was in a Project. The receipt lives in the session's virtual machine and is lost with it: evidence for this host is the probe receipt in this table."
       },
       "observe": {
-        "status": "absent",
-        "mechanism": "",
+        "status": "registered_unverified",
+        "mechanism": "the same hook, loaded from the repository clone",
         "probes": [],
-        "note": "Not part of the Claude Code adapter: SHI-627 covers Restrict only."
+        "note": "Not verified: whether PostToolUse hooks run in a cloud session with one repository. Only PreToolUse has a cloud receipt. The records live in the session's virtual machine and are lost with it."
       },
       "thread": {
         "status": "absent",

@@ -142,3 +142,78 @@ def record(target_dir: Path, event: dict[str, Any]) -> str | None:
     except Exception as exc:
         return str(exc) or type(exc).__name__
     return None
+
+
+# --- the record of the published schema ---------------------------------------
+
+ACTION_KINDS = ("read", "write", "delete", "execute", "network", "remote", "delegate", "unrecognized")
+OUTCOMES = ("host_reported_success", "host_reported_failure")
+TARGET_PATH_LIMIT = 20
+
+
+def build_routine_event(
+    *,
+    timestamp: str,
+    session_id: str,
+    cwd: str,
+    phase: str,
+    tool_name: str,
+    action_kind: str,
+    target_paths: Any,
+    command: str,
+    outcome: str,
+    exit_code: Any,
+    extra: Any = None,
+) -> dict[str, Any]:
+    """Build the record of one tool call with the fields of `schemas/evidence.schema.json` only.
+
+    What reaches the disk is a fixed list: the tool name, the action kind, the
+    target paths, a short hash of the command, the outcome, the exit code, the
+    time, and the session. The text of a command and the text of a tool result
+    are not arguments of this function, so they cannot be written.
+
+    `exit_code` is written only when it is an integer. `outcome` states what
+    the host reported; a call that the host reports as a success has no exit
+    code here unless the host gave one. `extra` holds short host facts (strings,
+    integers, booleans); any other value is dropped.
+    """
+    metadata: dict[str, Any] = {
+        "action_kind": action_kind if action_kind in ACTION_KINDS else "unrecognized",
+        "outcome": outcome if outcome in OUTCOMES else "unknown",
+        "command_present": bool(command),
+    }
+    if command:
+        metadata["command_length"] = len(command)
+        metadata["command_sha256_prefix"] = sha256_prefix(command)
+    paths = [str(path)[:TEXT_FIELD_LIMIT] for path in (target_paths or []) if isinstance(path, str) and path]
+    metadata["target_paths"] = paths[:TARGET_PATH_LIMIT]
+    if len(paths) > TARGET_PATH_LIMIT:
+        metadata["target_paths_truncated"] = True
+    if not paths:
+        metadata["target_unresolved"] = True
+    for key, value in (extra or {}).items():
+        if key in metadata or not isinstance(key, str):
+            continue
+        if isinstance(value, bool) or isinstance(value, int):
+            metadata[key] = value
+        elif isinstance(value, str) and value:
+            metadata[key] = value[:64]
+    observed = isinstance(exit_code, int) and not isinstance(exit_code, bool)
+    metadata["exit_code_observed"] = observed
+    event: dict[str, Any] = {
+        "schema_version": 1,
+        "timestamp": timestamp,
+        "event_type": "tool_call",
+        "evidence_kind": "routine",
+        "cwd": cwd[:TEXT_FIELD_LIMIT] or "unknown",
+        "phase": known_phase(phase),
+        "tool_name": tool_name[:TEXT_FIELD_LIMIT] or "unknown",
+        "approval_state": "unknown",
+        "failure_class": "unknown" if metadata["outcome"] == "host_reported_failure" else "none",
+        "metadata": metadata,
+    }
+    if session_id:
+        event["session_id"] = session_id[:TEXT_FIELD_LIMIT]
+    if observed:
+        event["exit_code"] = exit_code
+    return event

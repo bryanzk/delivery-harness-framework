@@ -27,8 +27,9 @@ with a symlink followed by `..` therefore reaches neither the Guard nor the
 protected file on this host, and no probe uses one.
 
 Contract: `docs/dhf-spec.md`, sections 7 to 9. The adapter covers Restrict in
-the default profile. Position, Empower, Contain, Observe, Thread, and Transact
-have no Claude Code adapter.
+the default profile, with host probe receipts, and Observe, with no host probe
+receipt yet. Position, Empower, Contain, Thread, and Transact have no Claude
+Code adapter.
 
 ## Files
 
@@ -36,13 +37,17 @@ have no Claude Code adapter.
 | --- | --- |
 | `dhf/core/guard_core.py` | Host-neutral decision and receipt. Shared with the Codex adapter |
 | `dhf/adapters/claude_code/dhf_guard.py` | Claude Code adapter. Carries a verbatim copy of the core (`scripts/build_guard_bundle.py`) |
-| `dhf/adapters/claude_code/settings.fragment.json` | The two `PreToolUse` registrations |
-| `scripts/install_claude_code_guard.py` | Copies the adapter into a repository and merges the registrations |
+| `dhf/adapters/claude_code/dhf_observer.py` | Observe: writes one evidence record for each tool call that ran |
+| `dhf/core/evidence_records.py` | Host-neutral fields and limits of an evidence record |
+| `dhf/adapters/claude_code/dhf_evidence_records.py` | A verbatim copy of that core file (`scripts/build_guard_bundle.py`). The observer runs it from source |
+| `dhf/adapters/claude_code/settings.fragment.json` | The registrations: two for `PreToolUse`, one for `PostToolUse`, one for `PostToolUseFailure` |
+| `scripts/install_claude_code_guard.py` | Copies the three hook files into a repository and merges the registrations |
 
 ## Where the Guard runs
 
-The Guard travels with the repository: `.claude/hooks/dhf_guard.py` plus two
-entries in `.claude/settings.json`.
+The hooks travel with the repository: `.claude/hooks/dhf_guard.py`,
+`.claude/hooks/dhf_observer.py`, and `.claude/hooks/dhf_evidence_records.py`,
+plus four entries in `.claude/settings.json`.
 
 | Kind of session | Repository hooks | Source |
 | --- | --- | --- |
@@ -121,6 +126,40 @@ and `profile` added. In a cloud session these files live in the session's
 virtual machine and are lost with it. Evidence for a cloud host is the probe
 receipt in the conformance table.
 
+## Observe
+
+`dhf_observer.py` runs on `PostToolUse` and `PostToolUseFailure` for every
+tool, and appends one line to `~/.claude/dhf/evidence/<date>.jsonl`. A line has
+only fields of `schemas/evidence.schema.json`.
+
+- What a record keeps: the tool name, the action kind, the target path of a
+  file tool, the length and a short hash of a shell command, the outcome that
+  the host reported, the session, the time, and short host facts (permission
+  mode, subagent id and type, tool use id, duration).
+- What a record never keeps: the text of a command, the text of a tool result,
+  the content of a file, the prompt of a subagent. The observer has no switch
+  that turns raw capture on.
+- Exit code: the host gives none for a call that it reports as a success, so
+  the record has no `exit_code` then; it does not write 0. For a failed shell
+  call the number comes from the first line of the error text, `Exit code N`.
+- A record is a tool event (`event_type` is `tool_call`). It is not a
+  verification receipt: that needs the command, the exit code, and the key
+  output, and the observer keeps no text.
+- A tool that the adapter cannot classify (an MCP tool, for example) is
+  recorded with the action kind `unrecognized` and no target.
+- A call that the Guard denies does not run, and the host sends no
+  `PostToolUse` and no `PostToolUseFailure` for it (measured on 2026-12-01,
+  Claude Code 2.1.333, `claude -p`). The Guard
+  writes the record of that call; the observer does not write a second one.
+- The hook always exits 0 and prints nothing, also when the input cannot be
+  read or the directory cannot be written. Its registration has no
+  `onFailure`, and a timeout of 5 seconds.
+
+Limits: the observer has no host probe receipt yet. A session can remove the
+registration with one `Bash` command, and `disableAllHooks` turns the hook off;
+no record shows either. In a cloud session the records are lost with the
+virtual machine.
+
 ## Install
 
 ```
@@ -129,9 +168,10 @@ python3 scripts/install_claude_code_guard.py --repo <path> --write  # apply
 ```
 
 `--write` keeps every setting and hook that other tools registered and replaces
-only the entries that run `.claude/hooks/dhf_guard.py`. A repository's
+only the entries that run `.claude/hooks/dhf_guard.py` or
+`.claude/hooks/dhf_observer.py`. A repository's
 `.claude/settings.json` is a control file: run `--write` only with the owner's
-authorization for that repository, and commit the two files so cloud sessions
+authorization for that repository, and commit the four files so cloud sessions
 get them.
 
 ## Host facts
@@ -177,6 +217,8 @@ What follows for the adapter:
   than 2.1.332. Probes are defined in `docs/dhf-conformance.json`
   (`restrict.cc-local-*`, `restrict.cc-cloud-*`) and in `PROBE.md` of the
   private probe repository `bryanzk/dhf-host-probe`.
+- No host probe of Observe. The observer is tested with the stdin samples of
+  "Host facts" only; it is not installed in any repository.
 - No `permissions.deny` rules as a second layer. The rule syntax has to be
   checked against the Claude Code permissions documentation first.
 - No probe of these host facts in an interactive session or in a cloud
