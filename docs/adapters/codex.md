@@ -25,6 +25,7 @@ path under `~/.codex/`.
 | `hooks/guard_command_rule.py` | none | A copy of `dhf/core/command_rule.py`. The Guard loads it in the governed profile only |
 | `hooks/state_records.py` | none | A copy of `dhf/core/state_records.py`: the rules and the formats of the profile, phase, and grant records |
 | `hooks/task_state.py` | none | Where those records live under `~/.codex/`, and how the owner's messages are read from a session record |
+| `hooks/evidence_records.py` | none | A copy of `dhf/core/evidence_records.py`: the fields, the limits, and the file rotation of an evidence record |
 | `hooks/harness_observer.py` | `PostToolUse` | Writes one evidence record for each tool call |
 | `hooks/session_bearing.py` | `SessionStart` | Gives a new session the state of the workspace |
 | `hooks/compaction_recorder.py` | `SessionStart`, `PostCompact` | Counts the compactions that the host reports for each session |

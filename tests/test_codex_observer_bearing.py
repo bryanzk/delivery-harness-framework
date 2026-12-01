@@ -23,6 +23,7 @@ class CodexObserverBearingTest(unittest.TestCase):
             hooks = tmp_path / "hooks"
             hooks.mkdir()
             shutil.copy2(HARNESS_OBSERVER, hooks / "harness_observer.py")
+            shutil.copy2(HARNESS_OBSERVER.parent / "evidence_records.py", hooks / "evidence_records.py")
             shutil.copy2(SESSION_BEARING, hooks / "session_bearing.py")
             write(hooks / "harness_guard.py", "raise SystemExit('guard import is forbidden')\n")
 

@@ -10,11 +10,21 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-COMMAND_HEAD_LIMIT = 200
-KEY_OUTPUT_LIMIT = 500
+
+def _load_core():
+    """Run the core copy next to this file from its source, never from a bytecode cache."""
+    import types
+
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "evidence_records.py")
+    with open(path, "rb") as handle:
+        source = handle.read()
+    module = types.ModuleType("dhf_evidence_records")
+    module.__file__ = path
+    exec(compile(source, path, "exec"), module.__dict__)
+    return module
+
+
 TEXT_FIELD_LIMIT = 500
-MAX_RECORD_BYTES = 8 * 1024
-MAX_FILE_BYTES = 32 * 1024 * 1024
 DIRECTORY_MODE = 0o700
 FILE_MODE = 0o600
 
@@ -64,50 +74,11 @@ def fallback_phase(payload: dict[str, Any]) -> str:
         or os.environ.get("CODEX_HARNESS_PHASE")
         or "unknown"
     )
-    allowed = {"research", "requirements", "planning", "development", "validation", "review", "ship", "handoff"}
-    return value if value in allowed else "unknown"
+    return value
 
 
-def sha256_prefix(value: str) -> str:
-    return hashlib.sha256(value.encode("utf-8")).hexdigest()[:12]
-
-
-def serialize_event(event: dict[str, Any]) -> str:
-    serialized = json.dumps(event, ensure_ascii=False, sort_keys=True)
-    if len(serialized.encode("utf-8")) <= MAX_RECORD_BYTES:
-        return serialized
-
-    shortened = {
-        key: value[:64] if isinstance(value, str) else value
-        for key, value in event.items()
-    }
-    shortened["truncated"] = True
-    serialized = json.dumps(shortened, ensure_ascii=False, sort_keys=True)
-    if len(serialized.encode("utf-8")) > MAX_RECORD_BYTES:
-        raise ValueError("evidence record exceeds hard limit after truncation")
-    return serialized
-
-
-def writable_target(target_dir: Path, date: str, record_size: int) -> Path:
-    sequence = 0
-    while True:
-        suffix = "" if sequence == 0 else f".{sequence}"
-        target = target_dir / f"{date}{suffix}.jsonl"
-        if not target.exists() or target.stat().st_size + record_size <= MAX_FILE_BYTES:
-            return target
-        sequence += 1
-
-
-def append_event(event: dict[str, Any]) -> None:
-    target_dir = Path(os.environ.get("CODEX_HARNESS_EVIDENCE_DIR", str(codex_home() / "harness" / "evidence"))).expanduser()
-    target_dir.mkdir(parents=True, mode=DIRECTORY_MODE, exist_ok=True)
-    target_dir.chmod(DIRECTORY_MODE)
-    record = serialize_event(event) + "\n"
-    target = writable_target(target_dir, str(event["timestamp"])[:10], len(record.encode("utf-8")))
-    descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_APPEND, FILE_MODE)
-    os.fchmod(descriptor, FILE_MODE)
-    with os.fdopen(descriptor, "a", encoding="utf-8") as handle:
-        handle.write(record)
+def evidence_dir() -> Path:
+    return Path(os.environ.get("CODEX_HARNESS_EVIDENCE_DIR", str(codex_home() / "harness" / "evidence"))).expanduser()
 
 
 def refresh_loaded_receipt(payload: dict[str, Any]) -> None:
@@ -174,45 +145,22 @@ def observed_output(payload: dict[str, Any]) -> tuple[str, str, bool]:
         return str(response), "tool_response", False
 
 
-def build_event(payload: dict[str, Any]) -> dict[str, Any]:
-    timestamp = now_iso()
-    cwd = cwd_text(payload)
+def build_event(core, payload: dict[str, Any]) -> dict[str, Any]:
     command = command_text(payload) or ""
     output, output_source, keep_output_text = observed_output(payload)
-    raw_capture = os.environ.get("CODEX_HARNESS_EVIDENCE_RAW") == "1"
-    phase = fallback_phase(payload)
-    event = {
-        "schema_version": 1,
-        "timestamp": timestamp,
-        "session_id": str(payload.get("session_id") or os.environ.get("CODEX_SESSION_ID") or "")[:TEXT_FIELD_LIMIT],
-        "event_type": "tool_call",
-        "cwd": cwd[:TEXT_FIELD_LIMIT],
-        "phase": phase[:TEXT_FIELD_LIMIT],
-        "tool_name": str(payload.get("tool_name") or payload.get("tool") or payload.get("name") or "unknown")[:TEXT_FIELD_LIMIT],
-        "command_present": bool(command),
-        "command_length": len(command),
-        "command_sha256_prefix": sha256_prefix(command),
-        "raw_capture": raw_capture,
-        "key_output": output[:KEY_OUTPUT_LIMIT] if keep_output_text else "",
-        "output_length": len(output),
-        "output_sha256_prefix": sha256_prefix(output),
-        "output_source": output_source,
-        "approval_state": "unknown",
-        "failure_class": "none",
-        "phase_trace": {"authoritative": False, "source": "payload_or_environment"},
-    }
-    # The exit status is recorded only when the payload carries one. A host
-    # that passes just the output text gives no status, and writing 0 for it
-    # would record a success nobody observed.
-    exit_code = payload.get("exit_code")
-    event["exit_code_observed"] = isinstance(exit_code, int) and not isinstance(exit_code, bool)
-    if event["exit_code_observed"]:
-        event["exit_code"] = exit_code
-    if raw_capture:
-        event["command_head"] = command[:COMMAND_HEAD_LIMIT]
-    if len(command.encode("utf-8")) > MAX_RECORD_BYTES or (keep_output_text and len(output) > KEY_OUTPUT_LIMIT):
-        event["truncated"] = True
-    return event
+    return core.build_tool_event(
+        timestamp=now_iso(),
+        session_id=str(payload.get("session_id") or os.environ.get("CODEX_SESSION_ID") or ""),
+        cwd=cwd_text(payload),
+        phase=core.known_phase(fallback_phase(payload)),
+        tool_name=str(payload.get("tool_name") or payload.get("tool") or payload.get("name") or "unknown"),
+        command=command,
+        output=output,
+        output_source=output_source,
+        keep_output_text=keep_output_text,
+        exit_code=payload.get("exit_code"),
+        raw_capture=os.environ.get("CODEX_HARNESS_EVIDENCE_RAW") == "1",
+    )
 
 
 def main() -> int:
@@ -222,7 +170,10 @@ def main() -> int:
     except Exception as exc:  # Loaded evidence is best-effort; sync fails closed later.
         print(f"[harness_observer] loaded receipt warning: {exc}", file=sys.stderr)
     try:
-        append_event(build_event(payload))
+        core = _load_core()
+        failure = core.record(evidence_dir(), build_event(core, payload))
+        if failure is not None:
+            print(f"[harness_observer] warning: {failure}", file=sys.stderr)
     except Exception as exc:  # Observer must not block the originating tool call.
         print(f"[harness_observer] warning: {exc}", file=sys.stderr)
     print("{}")
