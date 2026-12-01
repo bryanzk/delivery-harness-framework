@@ -182,7 +182,7 @@ class ClaudeCodeBearingTest(unittest.TestCase):
         # One registration is deleted: one line names it. Nothing is repaired.
         settings = json.loads(complete)
         del settings["hooks"]["PostToolUse"]
-        settings["hooks"]["PreToolUse"] = settings["hooks"]["PreToolUse"][:1]
+        settings["hooks"]["PreToolUse"] = [group for group in settings["hooks"]["PreToolUse"] if group["matcher"] != "Read|Glob|Grep"]
         broken = json.dumps(settings)
         write(settings_path, broken)
         text = self.context(self.start(script=installed))
@@ -206,7 +206,7 @@ class ClaudeCodeBearingTest(unittest.TestCase):
         write(settings_path, "{ not json")
         self.assertEqual(self.context(self.start(script=installed)).splitlines()[1:], ["- registration=unreadable (.claude/settings.json)"])
         settings_path.unlink()
-        self.assertEqual(len(self.context(self.start(script=installed)).splitlines()), 1 + 5, "no settings file: every registration is missing")
+        self.assertEqual(len(self.context(self.start(script=installed)).splitlines()), 1 + 7, "no settings file: every registration is missing")
 
         # A hook of another tool in the same group does not hide or cause a report.
         settings = json.loads(complete)

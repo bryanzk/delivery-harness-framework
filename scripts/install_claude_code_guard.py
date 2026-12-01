@@ -34,6 +34,9 @@ FILES = (
     ("BEARING", "dhf_bearing.py", "dhf_bearing.py"),
     ("BEARING_CORE", "dhf_bearing_core.py", "dhf_bearing_core.py"),
     ("REGISTRATION", "dhf_registration.py", "dhf_registration.py"),
+    # The Guard runs these two in the governed profile.
+    ("STATE_RECORDS", "dhf_state_records.py", "dhf_state_records.py"),
+    ("COMMAND_RULE", "dhf_command_rule.py", "dhf_command_rule.py"),
     # The bearing hook compares the settings of the repository with this copy.
     ("FRAGMENT", "settings.fragment.json", "dhf_settings.fragment.json"),
 )

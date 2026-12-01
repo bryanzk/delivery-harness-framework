@@ -69,7 +69,7 @@ Limits of the evidence:
   `bryanzk/dhf-host-probe` for Claude Code 2.1.332. No receipt was taken from
   an installation made from this repository.
 - All seven functions have receipts on one host only (Codex CLI, one machine).
-  On Claude Code, Restrict has an adapter with probe receipts. Observe and Thread have an adapter with no probe receipt yet. Position has the owner's command only; no hook reads its records yet.
+  On Claude Code, Restrict has an adapter with probe receipts. Observe and Thread have an adapter with no probe receipt yet. Position, Contain, and the governed part of Restrict have source and tests, and no probe receipt yet.
 - The receipts name the adapter build that was probed. The adapters in this
   repository are later builds that pass the tests here and have no host
   receipt of their own. See `docs/adapters/claude-code.md` and
