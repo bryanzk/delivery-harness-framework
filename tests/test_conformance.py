@@ -42,7 +42,8 @@ class ConformanceTest(unittest.TestCase):
         require(any("belongs to another cell" in error for error in dhf_conformance.validate(foreign)),
                 "one host's probe receipt must not verify another host's cell")
 
-        now = dt.datetime(2026, 11, 27, tzinfo=dt.timezone.utc)
+        # The newest receipt of the host fixes "now", so a new receipt does not date this test.
+        now = max(dhf_conformance.parse_time(receipt["timestamp"]) for receipt in data["receipts"] if receipt["host"] == "codex-cli")
         current = dhf_conformance.cell_view(data, "codex-cli", "restrict", "0.172.0", now)
         require(current["evidence"] == "current" and current["evidence_version"] == "0.172.0", f"fresh receipt must read as current: {current}")
         upgraded = dhf_conformance.cell_view(data, "codex-cli", "restrict", "9.9.9", now)
@@ -60,7 +61,7 @@ class ConformanceTest(unittest.TestCase):
                 and "restrict.control-plane-delete" not in one_rerun["evidence"],
                 f"rerunning one probe must not hide stale evidence for another: {one_rerun}")
         missing_after_upgrade = dhf_conformance.missing_host_receipts(partial, "codex-cli", "9.9.9")
-        require([item for item in missing_after_upgrade if item.startswith("restrict ")] == ["restrict (run: restrict.control-plane-update, restrict.governed-command-protected-path)"],
+        require([item for item in missing_after_upgrade if item.startswith("restrict ")] == ["restrict (run: restrict.control-plane-update, restrict.governed-command-protected-path, restrict.symlink-then-parent)"],
                 "the version rule must require every host probe of an enforced cell on the installed version")
         require(any(item.startswith("position ") for item in missing_after_upgrade),
                 "the version rule must cover every enforced cell of the host, not only Restrict")

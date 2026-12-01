@@ -45,7 +45,10 @@ class GuardRegistryTest(unittest.TestCase):
                     home.mkdir()
                     (root / "project").mkdir()
                     env = {key: value for key, value in os.environ.items() if key not in {"CLAUDE_CONFIG_DIR", "CLAUDE_CODE_REMOTE"}}
-                    env.update({"HOME": str(home), "CLAUDE_PROJECT_DIR": str(root / "project"), "PYTHONDONTWRITEBYTECODE": "1"})
+                    env.update({"HOME": str(home), "CLAUDE_PROJECT_DIR": str(root / "project"), "PYTHONDONTWRITEBYTECODE": "1",
+                                # Python keeps compiled files of a control root under this prefix: the
+                                # Guard must put that second tree into the registry.
+                                "PYTHONPYCACHEPREFIX": str(root / "bytecode")})
                     code, out, err = run([sys.executable, str(DRIVER), host, str(guard_path), variant, str(root)], env=env)
                     require(code == 0, f"spelling driver failed for {host}/{variant}: {err or out}")
                     report = json.loads(out)
@@ -54,6 +57,8 @@ class GuardRegistryTest(unittest.TestCase):
                             f"either it belongs under the home or add it to outside_any_home: {report['untestable']}")
                     require(report["objects"] >= 15 and (report["cases"] >= report["objects"] or variant in {"home_variable", "nested_links"}) and report["cases"] >= 6,
                             f"{host}/{variant}: the registry or the fixture is too small to mean anything: {report}")
+                    require(report["bytecode_objects"] >= 1,
+                            f"{host}: the place where Python caches the compiled files of a control root must be in the registry: {report}")
                     require(report["failures"] == [],
                             f"{host}/{variant}: {len(report['failures'])} protected objects can be reached; "
                             "protect objects only through _protected_classes() in dhf/core/guard_core.py:\n  "

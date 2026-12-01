@@ -115,7 +115,7 @@ Codex adapter. They do not work until it is in this repository.
 
 This repository is a clean copy, without Git history, of files from
 [`bryanzk/MyCodexEnv`](https://github.com/bryanzk/MyCodexEnv) at commit
-`abdfc3c`.
+`ef3ab56`.
 
 Copied byte for byte (the sha256 is the same as in the source):
 
@@ -130,7 +130,7 @@ Changed:
 - `docs/dhf-conformance.json`, two changes only. No receipt was changed.
   1. The `source` paths in `supporting`. A file that will be in this repository
      has its path here. A file that stays in the source repository is written
-     as `bryanzk/MyCodexEnv@abdfc3c:<path>`.
+     as `bryanzk/MyCodexEnv@ef3ab56:<path>`.
   2. One cell note, `cells.claude-code-project.restrict.note`: "a thread of the
      … Project", which named an internal project, is now "a thread of a
      claude.ai Project".

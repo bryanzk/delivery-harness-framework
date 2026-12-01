@@ -155,4 +155,6 @@ for spelled in (public_key, public_target):
     got = reason(guard, "read", spelled)
     if got:
         failures.append("public key read of %s: got %r, expected no block" % (spelled, got))
-json.dump({"objects": len(objects), "cases": len(cases), "untestable": sorted(untestable), "failures": failures}, sys.stdout)
+bytecode = [path for kind, path in objects if os.path.commonpath((path, os.path.join(root, "bytecode"))) == os.path.join(root, "bytecode")]
+json.dump({"objects": len(objects), "cases": len(cases), "untestable": sorted(untestable), "failures": failures,
+           "bytecode_objects": len(bytecode)}, sys.stdout)

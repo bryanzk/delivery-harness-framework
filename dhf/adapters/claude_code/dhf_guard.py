@@ -120,12 +120,43 @@ def _resolved_too(paths) -> tuple[str, ...]:
     return tuple(result)
 
 
+def _bytecode_roots(roots) -> tuple[str, ...]:
+    """Where this interpreter keeps the compiled form of the files in `roots`.
+
+    Python runs a cached compiled file in place of an imported source file and
+    checks only the source's size and time. Without a cache prefix the cache is
+    a __pycache__ directory inside the root. With one (the macOS system Python
+    sets it) the cache is a second tree outside the root, so that tree is a
+    control root too: a hook that imports a module would otherwise run code
+    from a place nothing protects.
+    """
+    import sys
+
+    prefix = getattr(sys, "pycache_prefix", None)
+    if not prefix:
+        return ()
+    return tuple(os.path.join(prefix, os.path.splitdrive(root)[1].lstrip(os.sep)) for root in roots)
+
+
+def _load_source(name: str, path: str):
+    """Run a companion file from its source, never from a bytecode cache."""
+    import types
+
+    with open(path, "rb") as handle:
+        source = handle.read()
+    module = types.ModuleType(name)
+    module.__file__ = path
+    exec(compile(source, path, "exec"), module.__dict__)
+    return module
+
+
 def configure(*, path_variables=(), root_aliases=(), credential_files=(), control_files=(), control_roots=(), command_rule_file="") -> None:
+    control_roots = _resolved_too(control_roots)
     _PROFILE["path_variables"] = tuple(path_variables)
     _PROFILE["root_aliases"] = tuple(root_aliases)
     _PROFILE["credential_files"] = _resolved_too(credential_files)
     _PROFILE["control_files"] = _resolved_too(control_files)
-    _PROFILE["control_roots"] = _resolved_too(control_roots)
+    _PROFILE["control_roots"] = control_roots + tuple(root for root in _bytecode_roots(control_roots) if root not in control_roots)
     _PROFILE["command_rule_file"] = command_rule_file
     _RESOLVED.clear()
 
@@ -441,12 +472,7 @@ def decide_command(command, governance=None, base: str | None = None) -> str:
         return ""
     path = _PROFILE["command_rule_file"]
     try:
-        import importlib.util
-
-        spec = importlib.util.spec_from_file_location("dhf_command_rule", path)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        hit = module.command_names_protected_path(command, base, globals())
+        hit = _load_source("dhf_command_rule", path).command_names_protected_path(command, base, globals())
     except Exception:
         return "governed_command_rule_unavailable"
     return "governed_command_names_protected_path" if hit else ""
