@@ -65,9 +65,10 @@ Limits of the evidence:
   an installation made from this repository.
 - All seven functions have receipts on one host only (Codex CLI, one machine).
   On Claude Code, only Restrict has an adapter.
-- The Claude Code receipts name the adapter build that was probed. The adapter
-  in this repository is a later build that passes the tests here and has no
-  host receipt of its own. See `docs/adapters/claude-code.md`.
+- The receipts name the adapter build that was probed. The adapters in this
+  repository are later builds that pass the tests here and have no host
+  receipt of their own. See `docs/adapters/claude-code.md` and
+  `docs/adapters/codex.md`.
 - Evidence becomes stale 30 days after the receipt, and when the host version
   changes.
 - The section "Gaps between the specification and the current state"
@@ -119,7 +120,7 @@ only the owner of the machine installs into it.
 
 This repository is a clean copy, without Git history, of files from
 [`bryanzk/MyCodexEnv`](https://github.com/bryanzk/MyCodexEnv) at commit
-`ef3ab56`.
+`05deed7`.
 
 Copied byte for byte (the sha256 is the same as in the source):
 

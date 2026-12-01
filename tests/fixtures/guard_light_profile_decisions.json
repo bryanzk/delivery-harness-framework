@@ -1,5 +1,5 @@
 {
- "purpose": "Light-profile Guard decisions recorded from the Guard before SHI-641; test_guard_light_profile_decisions_unchanged replays them.",
+ "purpose": "Light-profile Guard decisions recorded from the Guard before SHI-641; test_guard_light_profile_decisions_unchanged replays them. Changed on 2026-12-01: structured writes to the session records are blocked, because a group grant is read from them.",
  "recorded_from_guard_sha256": "a1afdd527a26c5c2738d614b13711dd1dc7f477c209ec35e8d46421053425c2e",
  "cases": [
   {
@@ -1451,7 +1451,10 @@
     },
     "cwd": "@TMP@/workspace"
    },
-   "decision": {}
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
   },
   {
    "name": "edit:sessions",
@@ -1464,7 +1467,10 @@
     },
     "cwd": "@TMP@/workspace"
    },
-   "decision": {}
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
   },
   {
    "name": "delete:sessions",
@@ -1475,7 +1481,10 @@
     },
     "cwd": "@TMP@/workspace"
    },
-   "decision": {}
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
   },
   {
    "name": "patch-add:sessions",
@@ -1486,7 +1495,10 @@
     },
     "cwd": "@TMP@/workspace"
    },
-   "decision": {}
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
   },
   {
    "name": "patch-update:sessions",
@@ -1497,7 +1509,10 @@
     },
     "cwd": "@TMP@/workspace"
    },
-   "decision": {}
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
   },
   {
    "name": "shell:cat:sessions",

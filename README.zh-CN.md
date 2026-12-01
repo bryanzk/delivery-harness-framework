@@ -34,7 +34,7 @@ python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-versio
 
 - 全部回执来自来源仓库的参考环境：Codex CLI 0.172.0 在一台 Mac 上，Claude Code 2.1.332 在私有的探测仓库 `bryanzk/dhf-host-probe` 上。没有一条回执来自用本仓库做的安装。
 - 七个功能全部有回执的宿主只有一个（Codex CLI，一台机器）。Claude Code 上只有 Restrict 有适配器。
-- Claude Code 的回执写明了当时探测的适配器版本。本仓库里的适配器是之后的版本：它通过了本仓库的测试，但没有自己的宿主回执。见 `docs/adapters/claude-code.md`。
+- 回执写明了当时探测的适配器版本。本仓库里的两个适配器都是之后的版本：它们通过了本仓库的测试，但没有自己的宿主回执。见 `docs/adapters/claude-code.md` 和 `docs/adapters/codex.md`。
 - 回执超过 30 天，或宿主版本变化后，证据过期。
 - 规范的「规范与现状的差距」一节，列出规范已经规定、代码还没有做到的地方。
 
@@ -78,7 +78,7 @@ Codex 适配器没有安装脚本。`docs/adapters/codex.md` 写了安装步骤�
 
 ## 文件从哪里来
 
-本仓库是 [`bryanzk/MyCodexEnv`](https://github.com/bryanzk/MyCodexEnv) 在提交 `ef3ab56` 的一份干净拷贝，不带 Git 历史。
+本仓库是 [`bryanzk/MyCodexEnv`](https://github.com/bryanzk/MyCodexEnv) 在提交 `05deed7` 的一份干净拷贝，不带 Git 历史。
 
 逐字拷贝（sha256 与来源一致）：
 

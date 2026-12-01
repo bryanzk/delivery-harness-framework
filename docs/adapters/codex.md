@@ -1,11 +1,15 @@
 # DHF adapter for Codex CLI
 
-Status: the adapter is in the repository and tested. It is the adapter that
-all seven functions were probed with: the receipts in
-`docs/dhf-conformance.json` for the host `codex-cli` come from one machine with
-Codex CLI 0.172.0, where the files were installed from the source repository
-`bryanzk/MyCodexEnv`. No receipt comes from an installation made from this
-repository.
+Status: the adapter is in the repository and tested. All seven functions were
+probed with this adapter: the receipts in `docs/dhf-conformance.json` for the
+host `codex-cli` come from one machine with Codex CLI 0.172.0, where the files
+were installed from the source repository `bryanzk/MyCodexEnv`. No receipt
+comes from an installation made from this repository.
+
+The receipts name the Guard build that was probed (`guard_sha256`). The Guard
+in this repository is a later build: it also protects `bin`, `runtime` and the
+session records (`sessions`) under the Codex home. It passes the tests here
+and has no host receipt of its own.
 
 Contract: `docs/dhf-spec.md` (English: `docs/dhf-spec.en.md`).
 `docs/dhf-conformance.json` holds the current state of every cell.

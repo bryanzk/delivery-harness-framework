@@ -2,7 +2,7 @@
 
 ## v0.1.0
 
-The first release. The files come from `bryanzk/MyCodexEnv` at commit `ef3ab56`.
+The first release. The files come from `bryanzk/MyCodexEnv` at commit `05deed7`.
 
 - The Codex adapter, under `dhf/adapters/codex/`: the Guard, the observer, the
   session bearing hook, the compaction hooks, the registration check,

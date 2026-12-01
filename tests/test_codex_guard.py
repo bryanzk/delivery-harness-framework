@@ -109,6 +109,60 @@ class CodexGuardTest(unittest.TestCase):
             require(run({"tool_name": "write", "tool_input": {"path": str(HOOKS_FRAGMENT), "content": "x"}}) == {},
                     "the source template is not the runtime control plane")
 
+    def test_harness_guard_protects_task_program_and_session_records(self):
+        """The program the owner declares with, the runtime files, and the session records that carry a grant are control plane."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp).resolve()
+            env = _harness_guard_test_env(tmp_path)
+            codex_home = Path(env["CODEX_HOME"])
+            repo = tmp_path / "workspace"
+            repo.mkdir()
+            program = codex_home / "bin" / "codex-task"
+            record = codex_home / "sessions" / "2026" / "12" / "01" / "rollout-fixture.jsonl"
+            schema = codex_home / "runtime" / "dhf-packet.schema.json"
+            for path in (program, record, schema):
+                write(path, "fixture\n")
+            (repo / "records").symlink_to(codex_home / "sessions")
+
+            def run(payload):
+                payload.setdefault("cwd", str(repo))
+                return _run_harness_guard(payload, env)
+
+            def patch(verb, path):
+                body = ["*** Begin Patch", f"*** {verb} File: {path}"]
+                body += {"Add": ["+x"], "Update": ["@@", "+x"], "Delete": []}[verb]
+                return {"tool_name": "apply_patch", "tool_input": {"patch": "\n".join(body + ["*** End Patch"])}}
+
+            blocked = {"decision": "block", "reason": "[harness] active_control_plane_mutation"}
+            new_record = record.with_name("rollout-forged.jsonl")
+            for payload in (
+                {"tool_name": "write", "tool_input": {"path": str(program), "content": "x"}},
+                patch("Update", program), patch("Delete", program),
+                {"tool_name": "write", "tool_input": {"path": str(schema), "content": "x"}},
+                {"tool_name": "write", "tool_input": {"path": str(record), "content": "x"}},
+                {"tool_name": "write", "tool_input": {"path": str(new_record), "content": "x"}},
+                patch("Add", new_record), patch("Update", record), patch("Delete", record),
+                {"tool_name": "write", "tool_input": {"path": "$" + "CODEX_HOME/sessions/2026/12/01/rollout-forged.jsonl", "content": "x"}},
+                {"tool_name": "write", "tool_input": {"path": str(repo / "records" / "2026" / "12" / "01" / "rollout-forged.jsonl"), "content": "x"}},
+                {"tool_name": "write", "tool_input": {"path": "records/../sessions/rollout-forged.jsonl", "content": "x"}},
+            ):
+                require(run(payload) == blocked, f"a write to the task program, a runtime file, or a session record must be blocked: {payload}")
+            alias = repo / "alias-codex-task"
+            os.link(program, alias)
+            require(run({"tool_name": "write", "tool_input": {"path": str(alias), "content": "x"}}) == blocked,
+                    "a hard link to the task program must be blocked")
+            for path in (program, record, schema):
+                require(run({"tool_name": "read_file", "tool_input": {"path": str(path)}}) == {}, f"reading {path.name} must stay allowed")
+            require(run({"tool_name": "write", "tool_input": {"path": str(repo / "sessions" / "notes.jsonl"), "content": "x"}}) == {},
+                    "a workspace directory named sessions must stay allowed")
+            # Known limit, pinned so that a change is seen: the session records are a
+            # tree (_protected_trees), so a hard link to a record is not found. Making
+            # the link needs a shell, and the shell is outside the Guard in this profile.
+            record_alias = repo / "alias-record.jsonl"
+            os.link(record, record_alias)
+            require(run({"tool_name": "write", "tool_input": {"path": str(record_alias), "content": "x"}}) == {},
+                    "a hard link to a session record is a documented limit; when the Guard starts to block it, remove the limit from docs/dhf-spec.md")
+
     def test_harness_guard_symlinked_protected_paths(self):
         """A protected name that is a symlink protects the link and its destination."""
         with tempfile.TemporaryDirectory() as tmp:
