@@ -249,6 +249,12 @@ class ClaudeCodeTaskTest(unittest.TestCase):
             require(code == 0 and "claude code user files installed and current" in out, f"user installer --write failed: {out} {err}")
         installed = self.claude_home / "dhf" / "bin" / "dhf-task"
         self.assertEqual(installed.stat().st_mode & 0o777, 0o755)
+        # A copy with the right content that cannot be executed is stale, and --write repairs it.
+        installed.chmod(0o644)
+        code, out, err = run([sys.executable, str(USER_INSTALLER), "--claude-home", str(self.claude_home)], cwd=ROOT)
+        require(code == 1 and "DHF_TASK:stale" in out, f"a dhf-task that cannot be executed must be reported: {out} {err}")
+        code, out, err = run([sys.executable, str(USER_INSTALLER), "--claude-home", str(self.claude_home), "--write"], cwd=ROOT)
+        require(code == 0 and installed.stat().st_mode & 0o777 == 0o755, f"--write must repair the mode: {out} {err}")
         self.assertFalse((self.claude_home / "settings.json").exists(), "the user installer does not touch settings.json")
         code, out, err = run([sys.executable, str(REPO_INSTALLER), "--repo", str(self.repo), "--write"], cwd=ROOT)
         require(code == 0, f"repository installer --write failed: {out} {err}")
