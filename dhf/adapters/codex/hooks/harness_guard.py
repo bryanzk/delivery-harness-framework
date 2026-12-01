@@ -81,6 +81,7 @@ _PROFILE = {
     "control_roots": (),  # directories of the harness control plane
     "control_trees": (),  # large directories of the control plane: protected by path only, see _protected_trees()
     "command_rule_file": "",  # the command-rule module next to the adapter (governed shell check)
+    "owner_commands": (),  # ((command name, (subcommands that change a record of the owner, ...)), ...)
 }
 _RESOLVED: dict = {}  # per process: the registry, and per class what its names resolve to; see _resolved_class()
 
@@ -130,7 +131,7 @@ def _load_source(name: str, path: str):
     return module
 
 
-def configure(*, path_variables=(), root_aliases=(), credential_files=(), control_files=(), control_roots=(), control_trees=(), command_rule_file="") -> None:
+def configure(*, path_variables=(), root_aliases=(), credential_files=(), control_files=(), control_roots=(), control_trees=(), command_rule_file="", owner_commands=()) -> None:
     control_roots = _resolved_too(control_roots)
     _PROFILE["control_trees"] = _resolved_too(control_trees)
     _PROFILE["path_variables"] = tuple(path_variables)
@@ -139,6 +140,7 @@ def configure(*, path_variables=(), root_aliases=(), credential_files=(), contro
     _PROFILE["control_files"] = _resolved_too(control_files)
     _PROFILE["control_roots"] = control_roots + tuple(root for root in _bytecode_roots(control_roots) if root not in control_roots)
     _PROFILE["command_rule_file"] = command_rule_file
+    _PROFILE["owner_commands"] = tuple((name, tuple(subcommands)) for name, subcommands in owner_commands)
     _RESOLVED.clear()
 
 
@@ -415,8 +417,10 @@ def _is_persistence_target(path: str, *, check_inode: bool = False) -> bool:
 def decide(touches, governance=None) -> str:
     """Return the reason code that blocks these touches, or "" to let them through.
 
-    A touch is (kind, (lexical, entry, referent)) with kind "read", "write" or
-    "delete" and the three identities produced by _target_identity().
+    A touch is (kind, (lexical, entry, referent)) with kind "read", "write",
+    "delete" or "search" and the three identities produced by _target_identity().
+    A "search" prints lines of every file under its root, so it is blocked when
+    the root is a credential location or contains one.
 
     `governance` is None in the default profile. In the governed profile the
     adapter passes {"write_authorized": bool, "phase": str or None,
@@ -425,6 +429,9 @@ def decide(touches, governance=None) -> str:
     Empower) and a target inside the declared roots (Contain). Reads are never
     affected.
     """
+    for touch, identity in touches:
+        if touch == "search" and any(_within(anchor, root) for root in set(identity) for anchor in _protected_locations("credential")):
+            return "credential_target_access"
     # Each target is judged by what it resolves to and by the name it is
     # reached through, against the protected names and what they resolve to.
     for kind, reason_code, referent_touches in (
@@ -451,6 +458,97 @@ def decide(touches, governance=None) -> str:
     return ""
 
 
+def boundary_verdict(identity, write_roots) -> str:
+    """Contain: where a target is. One of "protected", "inside", "outside".
+
+    `identity` is the result of _target_identity(). `write_roots` are the real
+    paths of the allowed write set. The target is judged by what it resolves
+    to, so a link inside the roots that leads out of them is "outside".
+    """
+    _, entry, referent = identity
+    for kind in ("credential", "control_plane", "persistence"):
+        if (_is_protected(kind, referent, resolved=True, inode=True) or _in_tree(kind, referent)
+                or _is_protected(kind, entry, resolved=True) or _in_tree(kind, entry)):
+            return "protected"
+    return "inside" if any(_within(referent, root) for root in write_roots) else "outside"
+
+
+def _unquoted(command: str) -> str:
+    """The text of a shell command as the shell joins it: quotes and escapes removed.
+
+    Adjacent quoted pieces become one word, as in the shell. A command separator
+    or a word boundary (a redirection, a parenthesis) that was quoted or escaped
+    becomes a NUL character, so it does not end a command or a word and is not
+    part of a name.
+    """
+    out = []
+    quote = ""
+    index = 0
+    while index < len(command):
+        char = command[index]
+        index += 1
+        literal = None
+        if quote == "'":
+            if char == "'":
+                quote = ""
+            else:
+                literal = char
+        elif char == "\\" and index < len(command) and (not quote or command[index] in '$`"\\\n'):
+            if command[index] != "\n":  # a backslash and a line end: the shell joins the two lines
+                literal = command[index]
+            index += 1
+        elif char == quote:
+            quote = ""
+        elif not quote and char in "'\"":
+            quote = char
+        elif quote:
+            literal = char
+        else:
+            out.append(char)
+        if literal is not None:
+            out.append("\0" if literal in ";|&\n<>()" else literal)
+    return "".join(out)
+
+
+def _owner_command_write(command) -> bool:
+    """True when the text of a shell command runs an owner command with a subcommand that changes a record.
+
+    Text only. After each place where the command name stands as a word, the
+    rest of that simple command is read: a word that is one of the subcommands,
+    or a first argument that the shell fills in at run time, is a match. A
+    command that only mentions the words matches too.
+    """
+    if not _PROFILE["owner_commands"]:
+        return False
+    if isinstance(command, (list, tuple)):
+        command = " ".join(str(part) for part in command)
+    if not isinstance(command, str):
+        return False
+    command = _unquoted(command)
+    for name, subcommands in _PROFILE["owner_commands"]:
+        start = 0
+        while True:
+            index = command.find(name, start)
+            if index < 0:
+                break
+            start = index + len(name)
+            before = command[index - 1] if index else " "
+            after = command[start] if start < len(command) else " "
+            if before.isalnum() or before in "_-." or after.isalnum() or after in "_-.":
+                continue  # part of a longer word
+            rest = command[start:]
+            end = min([rest.find(mark) for mark in ";|&\n" if mark in rest] or [len(rest)])
+            words = rest[:end].split()
+            # The shell ends a word at a redirection, a parenthesis, and a backquote.
+            pieces = "".join(" " if char in "<>()`" else char for char in rest[:end]).split()
+            if any(piece in subcommands for piece in pieces):
+                return True
+            first = next((word for word in words if not word.startswith("-")), None)
+            if first is not None and ("$" in first or "`" in first):
+                return True
+    return False
+
+
 def _protected_path(path: str, *, check_inode: bool = False) -> bool:
     return (
         _is_credential_target(path, check_inode=check_inode)
@@ -462,13 +560,19 @@ def _protected_path(path: str, *, check_inode: bool = False) -> bool:
 def decide_command(command, governance=None, base: str | None = None) -> str:
     """Return the reason code that blocks a shell command, or "" to let it through.
 
-    The default profile never parses shell commands. In the governed profile a
+    In every profile, a command that runs an owner command with a subcommand
+    that changes a record is blocked (configure(owner_commands=...)): such a
+    record is the owner's statement, and a session must not make it.
+
+    Apart from that the default profile never parses shell commands. In the governed profile a
     command whose text names a protected path is blocked (docs/dhf-spec.md,
     section 8, governed profile). The text matching lives in the command-rule
     module next to the adapter and is loaded only here, so a call outside the
     governed profile does not pay for compiling it. When that module cannot be
     loaded the command is blocked: a governed check that cannot run fails closed.
     """
+    if _owner_command_write(command):
+        return "owner_command_from_session"
     if governance is None:
         return ""
     path = _PROFILE["command_rule_file"]
@@ -564,6 +668,7 @@ def record(
     diagnostic=None,
     extra=None,
     evidence=None,
+    unclassified=False,
 ):
     """Leave a host-independent trace that the Guard ran.
 
@@ -572,6 +677,8 @@ def record(
     guard_sha256 are the authoritative liveness fields. `extra` adds the
     adapter's own receipt fields, `diagnostic` describes an unrecognized call's
     shape, and `evidence` (directory, cwd, session, phase) is given for a block.
+    `unrecognized` is a call of a known write tool that the adapter could not
+    read. `unclassified` is a call of a tool that the adapter does not know.
     """
     timestamp = _now_iso()
     os.makedirs(receipt_dir, mode=RECEIPT_DIRECTORY_MODE, exist_ok=True)
@@ -606,6 +713,10 @@ def record(
             "last_unrecognized": previous.get("last_unrecognized")
             if isinstance(previous.get("last_unrecognized"), dict)
             else None,
+            "unclassified_calls": counter("unclassified_calls") + (1 if unclassified else 0),
+            "last_unclassified_tool": _receipt_text(raw_tool) if unclassified else (
+                previous.get("last_unclassified_tool") if isinstance(previous.get("last_unclassified_tool"), str) else None
+            ),
         }
     )
     if unrecognized:

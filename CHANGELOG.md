@@ -26,6 +26,19 @@
 - Position for Claude Code, the owner's side: `dhf-task` (`profile`, `declare`,
   `revoke`, `status`) and `scripts/install_claude_code_user.py`. The commands
   that change a record run only at a terminal. No hook reads the records yet.
+- Claude Code Guard, governed profile: a write needs a declared phase and a
+  target inside the workspace, the temp directories, or `extra_write_roots` of
+  `~/.claude/dhf/runtime/harness-scope.json`; a shell command whose text names a
+  protected path is blocked; a write call that cannot be read is blocked. Two
+  more `PreToolUse` registrations: `Bash`, and every other tool.
+- Claude Code Guard, every profile: a shell command that runs `dhf-task`
+  `profile`, `declare`, `revoke`, or `grant` is blocked.
+- Core: `boundary_verdict()` answers protected, inside, or outside. The rule
+  for a content search moved from the Claude Code adapter into the core. The
+  Guard receipt counts calls of tools that an adapter does not know
+  (`unclassified_calls`).
+- Specification, section 8: the profiles other than governed check a shell
+  command for the owner's authorization command only.
 - `dhf/core/state_records.py`: a duration takes seconds too (`30s`), so
   `codex-task --ttl` accepts it as well.
 - `dhf/core/bearing.py`: `run()` takes a length limit for each item and can

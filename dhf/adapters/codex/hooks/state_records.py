@@ -35,6 +35,8 @@ UUID_PATTERN = re.compile(
     r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
     flags=re.IGNORECASE,
 )
+# A write or a delete in the governed profile needs one of these phases.
+WRITE_PHASES = frozenset({"development"})
 DEFAULT_TTL = timedelta(hours=8)
 MAX_TTL = timedelta(hours=24)
 TTL_PATTERN = re.compile(r"^(\d+)([hms])$")
@@ -149,6 +151,15 @@ def resolve_self_declared(state_dir: Path, raw_cwd: Any, policy: dict[str, Any])
         return phase, "SELF_DECLARED"
     except (OSError, ValueError, TypeError, json.JSONDecodeError):
         return None, "DECLARATION_INVALID"
+
+
+def declared_phase(state_dir: Path, raw_cwd: Any) -> tuple[str | None, str]:
+    """The phase that the owner declared for this workspace, for a host that has no phase policy file."""
+    return resolve_self_declared(state_dir, raw_cwd, {"phases": {phase: {} for phase in set(DECLARABLE_PHASES.values())}})
+
+
+def phase_permits_write(phase: Any) -> bool:
+    return isinstance(phase, str) and phase in WRITE_PHASES
 
 
 def declaration_status(state_dir: Path, raw_cwd: Any) -> tuple[Any, str]:

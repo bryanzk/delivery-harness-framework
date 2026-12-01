@@ -19,14 +19,16 @@ import time
 # or that times out, is covered by "onFailure": "block" on its registration.
 _MUTATION_TOOL_NAMES = ("Write", "Edit", "MultiEdit", "NotebookEdit")
 _FAULT = {"payload": None}
+_HINTS: dict = {}  # reason code -> what the owner can do; filled by the adapter part below
 
 
 def deny(reason_code: str) -> dict[str, object]:
+    hint = _HINTS.get(reason_code)
     return {
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
             "permissionDecision": "deny",
-            "permissionDecisionReason": f"[harness] {reason_code}",
+            "permissionDecisionReason": f"[harness] {reason_code}" + (f" ({hint})" if hint else ""),
         }
     }
 
@@ -102,6 +104,7 @@ _PROFILE = {
     "control_roots": (),  # directories of the harness control plane
     "control_trees": (),  # large directories of the control plane: protected by path only, see _protected_trees()
     "command_rule_file": "",  # the command-rule module next to the adapter (governed shell check)
+    "owner_commands": (),  # ((command name, (subcommands that change a record of the owner, ...)), ...)
 }
 _RESOLVED: dict = {}  # per process: the registry, and per class what its names resolve to; see _resolved_class()
 
@@ -151,7 +154,7 @@ def _load_source(name: str, path: str):
     return module
 
 
-def configure(*, path_variables=(), root_aliases=(), credential_files=(), control_files=(), control_roots=(), control_trees=(), command_rule_file="") -> None:
+def configure(*, path_variables=(), root_aliases=(), credential_files=(), control_files=(), control_roots=(), control_trees=(), command_rule_file="", owner_commands=()) -> None:
     control_roots = _resolved_too(control_roots)
     _PROFILE["control_trees"] = _resolved_too(control_trees)
     _PROFILE["path_variables"] = tuple(path_variables)
@@ -160,6 +163,7 @@ def configure(*, path_variables=(), root_aliases=(), credential_files=(), contro
     _PROFILE["control_files"] = _resolved_too(control_files)
     _PROFILE["control_roots"] = control_roots + tuple(root for root in _bytecode_roots(control_roots) if root not in control_roots)
     _PROFILE["command_rule_file"] = command_rule_file
+    _PROFILE["owner_commands"] = tuple((name, tuple(subcommands)) for name, subcommands in owner_commands)
     _RESOLVED.clear()
 
 
@@ -436,8 +440,10 @@ def _is_persistence_target(path: str, *, check_inode: bool = False) -> bool:
 def decide(touches, governance=None) -> str:
     """Return the reason code that blocks these touches, or "" to let them through.
 
-    A touch is (kind, (lexical, entry, referent)) with kind "read", "write" or
-    "delete" and the three identities produced by _target_identity().
+    A touch is (kind, (lexical, entry, referent)) with kind "read", "write",
+    "delete" or "search" and the three identities produced by _target_identity().
+    A "search" prints lines of every file under its root, so it is blocked when
+    the root is a credential location or contains one.
 
     `governance` is None in the default profile. In the governed profile the
     adapter passes {"write_authorized": bool, "phase": str or None,
@@ -446,6 +452,9 @@ def decide(touches, governance=None) -> str:
     Empower) and a target inside the declared roots (Contain). Reads are never
     affected.
     """
+    for touch, identity in touches:
+        if touch == "search" and any(_within(anchor, root) for root in set(identity) for anchor in _protected_locations("credential")):
+            return "credential_target_access"
     # Each target is judged by what it resolves to and by the name it is
     # reached through, against the protected names and what they resolve to.
     for kind, reason_code, referent_touches in (
@@ -472,6 +481,97 @@ def decide(touches, governance=None) -> str:
     return ""
 
 
+def boundary_verdict(identity, write_roots) -> str:
+    """Contain: where a target is. One of "protected", "inside", "outside".
+
+    `identity` is the result of _target_identity(). `write_roots` are the real
+    paths of the allowed write set. The target is judged by what it resolves
+    to, so a link inside the roots that leads out of them is "outside".
+    """
+    _, entry, referent = identity
+    for kind in ("credential", "control_plane", "persistence"):
+        if (_is_protected(kind, referent, resolved=True, inode=True) or _in_tree(kind, referent)
+                or _is_protected(kind, entry, resolved=True) or _in_tree(kind, entry)):
+            return "protected"
+    return "inside" if any(_within(referent, root) for root in write_roots) else "outside"
+
+
+def _unquoted(command: str) -> str:
+    """The text of a shell command as the shell joins it: quotes and escapes removed.
+
+    Adjacent quoted pieces become one word, as in the shell. A command separator
+    or a word boundary (a redirection, a parenthesis) that was quoted or escaped
+    becomes a NUL character, so it does not end a command or a word and is not
+    part of a name.
+    """
+    out = []
+    quote = ""
+    index = 0
+    while index < len(command):
+        char = command[index]
+        index += 1
+        literal = None
+        if quote == "'":
+            if char == "'":
+                quote = ""
+            else:
+                literal = char
+        elif char == "\\" and index < len(command) and (not quote or command[index] in '$`"\\\n'):
+            if command[index] != "\n":  # a backslash and a line end: the shell joins the two lines
+                literal = command[index]
+            index += 1
+        elif char == quote:
+            quote = ""
+        elif not quote and char in "'\"":
+            quote = char
+        elif quote:
+            literal = char
+        else:
+            out.append(char)
+        if literal is not None:
+            out.append("\0" if literal in ";|&\n<>()" else literal)
+    return "".join(out)
+
+
+def _owner_command_write(command) -> bool:
+    """True when the text of a shell command runs an owner command with a subcommand that changes a record.
+
+    Text only. After each place where the command name stands as a word, the
+    rest of that simple command is read: a word that is one of the subcommands,
+    or a first argument that the shell fills in at run time, is a match. A
+    command that only mentions the words matches too.
+    """
+    if not _PROFILE["owner_commands"]:
+        return False
+    if isinstance(command, (list, tuple)):
+        command = " ".join(str(part) for part in command)
+    if not isinstance(command, str):
+        return False
+    command = _unquoted(command)
+    for name, subcommands in _PROFILE["owner_commands"]:
+        start = 0
+        while True:
+            index = command.find(name, start)
+            if index < 0:
+                break
+            start = index + len(name)
+            before = command[index - 1] if index else " "
+            after = command[start] if start < len(command) else " "
+            if before.isalnum() or before in "_-." or after.isalnum() or after in "_-.":
+                continue  # part of a longer word
+            rest = command[start:]
+            end = min([rest.find(mark) for mark in ";|&\n" if mark in rest] or [len(rest)])
+            words = rest[:end].split()
+            # The shell ends a word at a redirection, a parenthesis, and a backquote.
+            pieces = "".join(" " if char in "<>()`" else char for char in rest[:end]).split()
+            if any(piece in subcommands for piece in pieces):
+                return True
+            first = next((word for word in words if not word.startswith("-")), None)
+            if first is not None and ("$" in first or "`" in first):
+                return True
+    return False
+
+
 def _protected_path(path: str, *, check_inode: bool = False) -> bool:
     return (
         _is_credential_target(path, check_inode=check_inode)
@@ -483,13 +583,19 @@ def _protected_path(path: str, *, check_inode: bool = False) -> bool:
 def decide_command(command, governance=None, base: str | None = None) -> str:
     """Return the reason code that blocks a shell command, or "" to let it through.
 
-    The default profile never parses shell commands. In the governed profile a
+    In every profile, a command that runs an owner command with a subcommand
+    that changes a record is blocked (configure(owner_commands=...)): such a
+    record is the owner's statement, and a session must not make it.
+
+    Apart from that the default profile never parses shell commands. In the governed profile a
     command whose text names a protected path is blocked (docs/dhf-spec.md,
     section 8, governed profile). The text matching lives in the command-rule
     module next to the adapter and is loaded only here, so a call outside the
     governed profile does not pay for compiling it. When that module cannot be
     loaded the command is blocked: a governed check that cannot run fails closed.
     """
+    if _owner_command_write(command):
+        return "owner_command_from_session"
     if governance is None:
         return ""
     path = _PROFILE["command_rule_file"]
@@ -585,6 +691,7 @@ def record(
     diagnostic=None,
     extra=None,
     evidence=None,
+    unclassified=False,
 ):
     """Leave a host-independent trace that the Guard ran.
 
@@ -593,6 +700,8 @@ def record(
     guard_sha256 are the authoritative liveness fields. `extra` adds the
     adapter's own receipt fields, `diagnostic` describes an unrecognized call's
     shape, and `evidence` (directory, cwd, session, phase) is given for a block.
+    `unrecognized` is a call of a known write tool that the adapter could not
+    read. `unclassified` is a call of a tool that the adapter does not know.
     """
     timestamp = _now_iso()
     os.makedirs(receipt_dir, mode=RECEIPT_DIRECTORY_MODE, exist_ok=True)
@@ -627,6 +736,10 @@ def record(
             "last_unrecognized": previous.get("last_unrecognized")
             if isinstance(previous.get("last_unrecognized"), dict)
             else None,
+            "unclassified_calls": counter("unclassified_calls") + (1 if unclassified else 0),
+            "last_unclassified_tool": _receipt_text(raw_tool) if unclassified else (
+                previous.get("last_unclassified_tool") if isinstance(previous.get("last_unclassified_tool"), str) else None
+            ),
         }
     )
     if unrecognized:
@@ -641,14 +754,38 @@ def record(
 
 # Claude Code adapter: translate a Claude Code PreToolUse payload into touches
 # for the core and the core's reason code into Claude Code's hook response.
-# Tool names are case-sensitive in this host. Shell calls (Bash) are not parsed:
-# write targets inside a command are a known gap (docs/dhf-spec.md, section 8).
+# Tool names are case-sensitive in this host. This part holds names and places
+# of this host. The rules are in the core.
 READ_TOOLS = {"Read", "Glob", "Grep"}
 MUTATION_TOOLS = set(_MUTATION_TOOL_NAMES)
+SHELL_TOOLS = {"Bash"}
+# Tools of this host that write no local file through a call that the Guard can
+# read: nothing to judge. A tool with the prefix mcp__ belongs to a server.
+# Every other name is a tool that the adapter does not know: it is counted.
+UNJUDGED_TOOLS = {
+    "Agent", "Task", "Skill", "ToolSearch", "TodoWrite", "WebFetch", "WebSearch",
+    "AskUserQuestion", "ExitPlanMode", "BashOutput", "KillShell",
+}
+# The owner's command, and its subcommands that change a record of the owner.
+OWNER_COMMANDS = (("dhf-task", ("profile", "declare", "revoke", "grant")),)
+_HERE = os.path.dirname(os.path.abspath(__file__))
 _CLAUDE_HOME_INPUT = os.path.expanduser(os.environ.get("CLAUDE_CONFIG_DIR", os.path.join(_HOME_INPUT, ".claude")))
 _CLAUDE_HOME = os.path.realpath(_CLAUDE_HOME_INPUT)
 _RECEIPT_DIR = os.path.join(_CLAUDE_HOME_INPUT, "dhf")
-_STATE = {"project": None}
+_STATE_DIR = os.path.join(_RECEIPT_DIR, "task-state")
+_PROFILE_DIR = os.path.join(_STATE_DIR, "profiles")
+_SCOPE_FILE = os.path.join(_RECEIPT_DIR, "runtime", "harness-scope.json")
+_DECLARE = "the owner runs in a terminal: ~/.claude/dhf/bin/dhf-task declare development --reason <CODE>"
+_HINTS.update({
+    "governed_write_without_phase": f"the governed profile needs a declared phase before a write; {_DECLARE}",
+    "governed_phase_forbids_write": f"the declared phase does not permit writes; {_DECLARE}",
+    "governed_write_outside_workspace": "the target is outside this workspace, the temp directories, and extra_write_roots in ~/.claude/dhf/runtime/harness-scope.json",
+    "governed_unrecognized_mutation": "the governed profile blocks a write call that it cannot read; the target is not resolved",
+    "governed_command_names_protected_path": "the governed profile blocks a shell command whose text names a credential, control-plane, or OS persistence path, also a read-only one; the owner runs such a command in a terminal",
+    "governed_command_rule_unavailable": "dhf_command_rule.py next to the Guard could not be loaded, so the governed profile blocks shell commands; the owner installs the adapter again",
+    "owner_command_from_session": "dhf-task profile, declare, revoke, and grant state the owner's decision; the owner runs them in a terminal. This rule does not block dhf-task status",
+})
+_STATE = {"project": None, "profile": "light", "phase": None, "scope": "absent", "extra_write_roots": ()}
 
 
 def load_payload() -> dict[str, object]:
@@ -675,23 +812,52 @@ def project_dir(payload: dict[str, object]) -> str | None:
     return os.path.expanduser(raw) if isinstance(raw, str) and raw.strip() else None
 
 
+def load_scope() -> tuple[tuple[str, ...], tuple[str, ...], str]:
+    """The owner's boundary declaration: (protected roots, extra write roots, state).
+
+    The state is "absent", "declared", or "invalid". A declaration that cannot
+    be read gives no root at all.
+    """
+    try:
+        with open(_SCOPE_FILE, encoding="utf-8") as handle:
+            scope = json.load(handle)
+    except FileNotFoundError:
+        return (), (), "absent"
+    except (OSError, ValueError):
+        return (), (), "invalid"
+    if not isinstance(scope, dict):
+        return (), (), "invalid"
+    lists = []
+    for key in ("protected_roots", "extra_write_roots"):
+        value = scope.get(key, [])
+        if not isinstance(value, list) or any(not isinstance(item, str) or not item.strip() for item in value):
+            return (), (), "invalid"
+        lists.append(tuple(path for path in (_lexical_path(item) for item in value) if path))
+    return lists[0], lists[1], "declared"
+
+
 def configure_host(payload: dict[str, object]) -> None:
     """Protected locations on this host (owner decision 2026-11-26, SHI-627).
 
     Protected: the settings files that register hooks, the hook directories, and
-    this adapter's receipt directory, for the user and for the project.
+    this adapter's directory with the owner's command, records, and boundary
+    declaration, for the user and for the project. The owner adds roots with
+    protected_roots in the boundary declaration.
     Not protected: CLAUDE.md, .claude/skills, .claude/agents. They change in
     ordinary work and stay under written rules and review.
     """
     project_input = project_dir(payload)
     _STATE["project"] = project_input
+    protected_roots, extra_write_roots, scope_state = load_scope()
+    _STATE["scope"] = scope_state
+    _STATE["extra_write_roots"] = extra_write_roots
     path_variables = [("CLAUDE_CONFIG_DIR", _CLAUDE_HOME)]
     root_aliases = [(_CLAUDE_HOME_INPUT, _CLAUDE_HOME)]
     control_files = [
         os.path.join(_CLAUDE_HOME, "settings.json"),
         os.path.join(_CLAUDE_HOME, "settings.local.json"),
     ]
-    control_roots = [os.path.join(_CLAUDE_HOME, "hooks"), os.path.join(_CLAUDE_HOME, "dhf")]
+    control_roots = [os.path.join(_CLAUDE_HOME, "hooks"), os.path.join(_CLAUDE_HOME, "dhf"), *protected_roots]
     if project_input:
         project = os.path.realpath(project_input)
         path_variables.append(("CLAUDE_PROJECT_DIR", project))
@@ -710,6 +876,9 @@ def configure_host(payload: dict[str, object]) -> None:
         credential_files=(os.path.join(_CLAUDE_HOME, ".credentials.json"),),
         control_files=tuple(control_files),
         control_roots=tuple(control_roots),
+        # Loaded only for shell calls in the governed profile.
+        command_rule_file=os.path.join(_HERE, "dhf_command_rule.py"),
+        owner_commands=OWNER_COMMANDS,
     )
 
 
@@ -737,6 +906,9 @@ def structured_action(payload: dict[str, object]) -> list[tuple[str, tuple[str, 
             return None
         if isinstance(path, str) and path:
             raw_touches.append(("read", path))
+        if name == "Grep":
+            # A content search prints lines of every file under its root.
+            raw_touches.append(("search", path if isinstance(path, str) and path else "."))
     elif name == "Write":
         path = data.get("file_path")
         if not isinstance(path, str) or not isinstance(data.get("content"), str):
@@ -764,38 +936,63 @@ def structured_action(payload: dict[str, object]) -> list[tuple[str, tuple[str, 
     for touch, raw in raw_touches:
         identity = _target_identity(raw, cwd)
         if identity is None:
+            if touch == "search":
+                continue
             return None
         touches.append((touch, identity))
     return touches
 
 
-def grep_reaches_credentials(payload: dict[str, object]) -> bool:
-    """A content search prints matching lines of every file under its root.
+def governance(payload: dict[str, object]) -> dict[str, object] | None:
+    """Resolve the governed profile for this call, or None for the default profile.
 
-    The core judges single files. So the adapter blocks a Grep whose root is a
-    credential location of the core's registry or contains one, under the
-    location's name or under what that name resolves to.
+    The owner sets a profile for a workspace with `dhf-task profile`. While no
+    workspace has one, this costs one directory listing and nothing else is
+    loaded. The workspace is the one that the session started in. In the
+    governed profile the phase comes from `dhf-task declare` only.
     """
-    if tool_name(payload) != "Grep":
-        return False
-    raw = tool_input(payload).get("path")
-    cwd = _payload_cwd(payload)
-    identity = _target_identity(raw if isinstance(raw, str) and raw else ".", cwd)
-    if identity is None:
-        return False
-    return any(_within(anchor, root) for root in set(identity) for anchor in _protected_locations("credential"))
+    try:
+        if not os.listdir(_PROFILE_DIR):
+            return None
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    records = _load_source("dhf_state_records", os.path.join(_HERE, "dhf_state_records.py"))
+    where = _STATE["project"] or payload.get("cwd")
+    profile, _ = records.resolve_profile(_STATE_DIR, where)
+    _STATE["profile"] = profile
+    workspace = records.workspace_key(where)
+    if profile != "governed" or workspace is None:
+        return None
+    phase, _ = records.declared_phase(_STATE_DIR, where)
+    _STATE["phase"] = phase
+    roots = [str(workspace)]
+    if _STATE["scope"] != "invalid":
+        # A boundary declaration that cannot be read gives the narrowest write set: the workspace alone.
+        roots += ["/tmp", os.environ.get("TMPDIR") or "/tmp", *_STATE["extra_write_roots"]]
+    return {
+        "phase": phase,
+        "write_authorized": records.phase_permits_write(phase),
+        "write_roots": tuple(os.path.realpath(root) for root in roots if root),
+    }
 
 
 def decision(payload: dict[str, object]) -> dict[str, object]:
     configure_host(payload)
+    name = tool_name(payload)
+    governed = governance(payload)
+    if name in SHELL_TOOLS:
+        # The core reads the text of a shell command: for the owner's command in every profile,
+        # for protected paths in the governed profile only.
+        reason_code = decide_command(tool_input(payload).get("command"), governed, _payload_cwd(payload))
+        return deny(reason_code) if reason_code else {}
     touches = structured_action(payload)
     if touches is None:
-        # A write call the adapter cannot parse is recorded, not blocked (default profile).
+        # A write call the adapter cannot read is recorded. The governed profile blocks it.
+        if name in MUTATION_TOOLS and governed is not None:
+            return deny("governed_unrecognized_mutation")
         return {}
-    if grep_reaches_credentials(payload):
-        return deny("credential_target_access")
-    # Only the default profile exists on this host: Position, Empower, and Contain are not wired.
-    reason_code = decide(touches, None)
+    # Reads are never governed.
+    reason_code = decide(touches, governed if any(touch in {"write", "delete"} for touch, _ in touches) else None)
     return deny(reason_code) if reason_code else {}
 
 
@@ -803,14 +1000,18 @@ def _reason_code(result: dict[str, object]) -> str:
     output = result.get("hookSpecificOutput")
     reason = output.get("permissionDecisionReason", "") if isinstance(output, dict) else ""
     prefix = "[harness] "
+    # A block can carry a hint after the code; the code is the first word.
     return reason[len(prefix):].split(" ", 1)[0] if isinstance(reason, str) and reason.startswith(prefix) else ""
 
 
 def record_invocation(payload: dict[str, object], result: dict[str, object]) -> None:
     output = result.get("hookSpecificOutput")
     blocked = isinstance(output, dict) and output.get("permissionDecision") == "deny"
+    reason_code = _reason_code(result) if blocked else ""
     tool = tool_name(payload)
-    unrecognized = (not blocked) and tool in MUTATION_TOOLS and structured_action(payload) is None
+    # A write call that could not be read is counted when it was let through and when the governed profile blocked it.
+    unrecognized = (tool in MUTATION_TOOLS and structured_action(payload) is None
+                    and (not blocked or reason_code == "governed_unrecognized_mutation"))
     diagnostic = None
     if unrecognized:
         raw_input = payload.get("tool_input")
@@ -818,30 +1019,35 @@ def record_invocation(payload: dict[str, object], result: dict[str, object]) -> 
             "payload_keys": _receipt_keys(payload),
             "tool_input_type": type(raw_input).__name__,
             "tool_input_keys": _receipt_keys(raw_input),
+            "target_unresolved": True,
         }
+    unclassified = bool(tool) and tool not in READ_TOOLS | MUTATION_TOOLS | SHELL_TOOLS | UNJUDGED_TOOLS and not tool.startswith("mcp__")
     evidence = None
     if blocked:
         evidence = {
             "directory": os.path.join(_RECEIPT_DIR, "evidence"),
             "cwd": _payload_cwd(payload),
             "session": payload.get("session_id"),
-            "phase": None,
+            "phase": _STATE["phase"],
         }
     record(
         receipt_dir=_RECEIPT_DIR,
         guard_file=__file__,
         raw_tool=tool,
         blocked=blocked,
-        reason_code=_reason_code(result) if blocked else "",
+        reason_code=reason_code,
         unrecognized=unrecognized,
         diagnostic=diagnostic,
         extra={
             "host": "claude-code",
             "remote": os.environ.get("CLAUDE_CODE_REMOTE") == "true",
             "project_dir": _STATE["project"],
-            "profile": "light",
+            "profile": _STATE["profile"],
+            "phase": _STATE["phase"],
+            "boundary_declaration": _STATE["scope"],
         },
         evidence=evidence,
+        unclassified=unclassified,
     )
 
 

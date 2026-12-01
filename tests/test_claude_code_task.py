@@ -264,7 +264,8 @@ class ClaudeCodeTaskTest(unittest.TestCase):
         self.assertEqual({entry["state"] for entry in data["hooks"]}, {"on"})
         self.assertEqual(sorted((entry["event"], entry["hook"]) for entry in data["hooks"]), [
             ("PostToolUse", "dhf_observer.py"), ("PostToolUseFailure", "dhf_observer.py"),
-            ("PreToolUse", "dhf_guard.py"), ("PreToolUse", "dhf_guard.py"), ("SessionStart", "dhf_bearing.py"),
+            ("PreToolUse", "dhf_guard.py"), ("PreToolUse", "dhf_guard.py"), ("PreToolUse", "dhf_guard.py"),
+            ("PreToolUse", "dhf_guard.py"), ("SessionStart", "dhf_bearing.py"),
         ])
         # The installed command works as the owner's command.
         self.assertEqual(self.owner("declare", "validation", "--reason", "T5-TEST", script=installed)[0], 0)

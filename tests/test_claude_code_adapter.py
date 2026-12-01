@@ -39,14 +39,22 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
         fragment = json.loads(fragment_path.read_text(encoding="utf-8"))
         groups = fragment["hooks"]["PreToolUse"]
         by_matcher = {group["matcher"]: group["hooks"][0] for group in groups}
-        require(set(by_matcher) == {"Write|Edit|MultiEdit|NotebookEdit", "Read|Glob|Grep"},
-                f"the registration must be one write group and one read group: {sorted(by_matcher)}")
+        rest = "^(?!(Write|Edit|MultiEdit|NotebookEdit|Read|Glob|Grep|Bash)$).*"
+        require(set(by_matcher) == {"Write|Edit|MultiEdit|NotebookEdit", "Read|Glob|Grep", "Bash", rest} and len(groups) == 4,
+                f"the registration must be a write group, a read group, the shell, and every other tool: {sorted(by_matcher)}")
         require(by_matcher["Write|Edit|MultiEdit|NotebookEdit"].get("onFailure") == "block",
                 "a Guard that cannot start or times out must block write calls (owner decision 2026-11-26)")
-        require("onFailure" not in by_matcher["Read|Glob|Grep"],
-                "a Guard that cannot start must not block read calls")
+        for matcher in ("Read|Glob|Grep", "Bash", rest):
+            require("onFailure" not in by_matcher[matcher],
+                    f"a Guard that cannot start must block write calls only, not {matcher} (docs/dhf-spec.md, section 8)")
         require(all(".claude/hooks/dhf_guard.py" in hook["command"] and hook["type"] == "command" for hook in by_matcher.values()),
-                "both groups must run the installed adapter")
+                "every group must run the installed adapter")
+        # Each tool name reaches exactly one group, so the Guard runs once for a call.
+        import re
+        for name in ("Write", "Edit", "MultiEdit", "NotebookEdit", "Read", "Glob", "Grep", "Bash", "Agent", "Skill", "ToolSearch",
+                     "mcp__server__tool", "WriteX", "BashOutput", "NewTool"):
+            hits = [matcher for matcher in by_matcher if re.fullmatch(matcher, name) or (matcher == rest and re.match(matcher, name))]
+            require(len(hits) == 1, f"{name} must reach exactly one group: {hits}")
 
         def denied(code):
             return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
@@ -226,7 +234,7 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
             installed = json.loads((target / ".claude" / "settings.json").read_text(encoding="utf-8"))
             require(installed["permissions"] == {"allow": ["mcp__linear"]} and installed["hooks"]["Stop"] == []
                     and installed["hooks"]["PreToolUse"] == [other, *groups],
-                    f"the installer must keep foreign settings and add its two groups exactly once: {installed}")
+                    f"the installer must keep foreign settings and add its groups exactly once: {installed}")
             require((target / ".claude" / "hooks" / "dhf_guard.py").read_text(encoding="utf-8") == source,
                     "the installed adapter must equal the source adapter")
             code, out, err = run([sys.executable, str(installer), "--repo", str(target), "--check"], cwd=ROOT)
@@ -234,7 +242,7 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
 
             audit = {"type": "command", "command": "echo audit"}
             shared_group = {"matcher": "Write|Edit|MultiEdit|NotebookEdit", "hooks": [audit, groups[0]["hooks"][0]]}
-            write(target / ".claude" / "settings.json", json.dumps({"hooks": {"PreToolUse": [shared_group, groups[1]]}}))
+            write(target / ".claude" / "settings.json", json.dumps({"hooks": {"PreToolUse": [shared_group, *groups[1:]]}}))
             code, out, err = run([sys.executable, str(installer), "--repo", str(target), "--write"], cwd=ROOT)
             require(code == 0, f"installer --write failed on a shared matcher group: {out} {err}")
             installed = json.loads((target / ".claude" / "settings.json").read_text(encoding="utf-8"))

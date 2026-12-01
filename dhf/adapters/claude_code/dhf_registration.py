@@ -18,6 +18,8 @@ REPOSITORY_FILES = (
     "dhf_bearing.py",
     "dhf_bearing_core.py",
     "dhf_registration.py",
+    "dhf_state_records.py",
+    "dhf_command_rule.py",
     FRAGMENT_NAME,
 )
 # Files of this adapter under dhf/bin/ of the user's configuration directory.

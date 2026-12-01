@@ -28,9 +28,9 @@ protected file on this host, and no probe uses one.
 
 Contract: `docs/dhf-spec.md`, sections 7 to 9. The adapter covers Restrict in
 the default profile, with host probe receipts, and Observe and Thread, with no
-host probe receipt yet. Position has the owner's command, `dhf-task`; no hook
-reads its records yet. Empower, Contain, and Transact have no Claude Code
-adapter.
+host probe receipt yet. Position, Contain, and the governed part of Restrict
+have source and tests, and no host probe receipt yet. Empower and Transact have
+no Claude Code adapter.
 
 ## Files
 
@@ -47,17 +47,20 @@ adapter.
 | `dhf/adapters/claude_code/dhf_registration.py` | The list of this adapter's files, and the comparison of a repository's settings with the registrations. Used by the bearing hook and by `dhf-task status` |
 | `dhf/adapters/claude_code/bin/dhf-task` | Position: the owner's command for the profile and the phase of a workspace |
 | `dhf/core/state_records.py` | Host-neutral rules of the owner's records |
-| `dhf/adapters/claude_code/dhf_state_records.py` | A verbatim copy of that core file. `dhf-task` runs it from source |
+| `dhf/adapters/claude_code/dhf_state_records.py` | A verbatim copy of that core file. `dhf-task` and the Guard run it from source |
+| `dhf/core/command_rule.py` | Host-neutral check of the text of a shell command for protected paths |
+| `dhf/adapters/claude_code/dhf_command_rule.py` | A verbatim copy of that core file. The Guard runs it from source, in the governed profile only |
 | `scripts/install_claude_code_user.py` | Copies `dhf-task` and the two files that it runs to `dhf/bin/` under the Claude Code configuration directory |
-| `dhf/adapters/claude_code/settings.fragment.json` | The registrations: two for `PreToolUse`, one each for `PostToolUse`, `PostToolUseFailure`, and `SessionStart` |
+| `dhf/adapters/claude_code/settings.fragment.json` | The registrations: four for `PreToolUse`, one each for `PostToolUse`, `PostToolUseFailure`, and `SessionStart` |
 | `scripts/install_claude_code_guard.py` | Copies the hook files and a copy of the registrations into a repository, and merges the registrations |
 
 ## Where the Guard runs
 
-The hooks travel with the repository: seven files in `.claude/hooks/`
+The hooks travel with the repository: nine files in `.claude/hooks/`
 (`dhf_guard.py`, `dhf_observer.py`, `dhf_evidence_records.py`, `dhf_bearing.py`,
-`dhf_bearing_core.py`, `dhf_registration.py`, and `dhf_settings.fragment.json`),
-plus five entries in `.claude/settings.json`.
+`dhf_bearing_core.py`, `dhf_registration.py`, `dhf_state_records.py`,
+`dhf_command_rule.py`, and `dhf_settings.fragment.json`), plus seven entries in
+`.claude/settings.json`.
 
 | Kind of session | Repository hooks | Source |
 | --- | --- | --- |
@@ -82,16 +85,122 @@ Tool names are case-sensitive on this host.
 | `Read` | `file_path` | read |
 | `Glob` | `path` (optional) | read |
 | `Grep` | `path` (optional) | read |
-| `Bash` and every other tool | none | not judged |
+| `Bash` | `command` | execute: the text is checked, see "Shell commands" |
+| `Agent`, `Task`, `Skill`, `ToolSearch`, `TodoWrite`, `WebFetch`, `WebSearch`, `AskUserQuestion`, `ExitPlanMode`, `BashOutput`, `KillShell` | none | not a write of a local file: not judged |
+| a tool with the prefix `mcp__` | none | the server decides what it does: not judged |
+| every other name | none | unrecognized: counted in the receipt (`unclassified_calls`), not blocked |
+
+The write tools are the first four rows. A call of one of them that the adapter
+cannot read (no `file_path`, for example) is an unrecognized write call: the
+target is not resolved. The light profile counts it in the receipt
+(`unrecognized_mutations`) and lets it through. The governed profile counts it
+and blocks it with `governed_unrecognized_mutation`.
+
+Registration: four `PreToolUse` groups, and each tool name reaches exactly one.
+
+| Matcher | `onFailure` |
+| --- | --- |
+| `Write\|Edit\|MultiEdit\|NotebookEdit` | `block` |
+| `Read\|Glob\|Grep` | none |
+| `Bash` | none |
+| `^(?!(Write\|Edit\|MultiEdit\|NotebookEdit\|Read\|Glob\|Grep\|Bash)$).*` | none |
+
+The last matcher is a pattern, not a list, so a tool that the host adds later
+reaches the Guard and is counted. A write tool that the host adds later is not
+blocked: the adapter does not know that it writes. After a host upgrade, a
+count of `unclassified_calls` above 0 needs a decision.
 
 There is no structured delete on this host. Every delete and move goes through
 `Bash`, which the Guard does not parse. This is the known gap of specification
 section 8, and it is wider here than on Codex.
 
-One rule lives in the adapter, not in the core: a `Grep` whose root is a
-credential location or contains one is denied with `credential_target_access`.
-A content search prints matching lines of every file under its root, and the
-core judges single files.
+A `Grep` whose root is a credential location or contains one is denied with
+`credential_target_access`. A content search prints matching lines of every
+file under its root. The rule is in the core (a touch of the kind `search`);
+the adapter passes the root of the search. The adapter holds no rule.
+
+## Profiles
+
+The profile and the phase of a workspace come from the owner's records
+(`dhf-task`, see "Position"). The workspace is the one that the session started
+in (`CLAUDE_PROJECT_DIR`), not the current directory of a call.
+
+- Light, the default: the fixed protections of "Protected locations", and the
+  rule for the owner's command in "Shell commands". With no profile record on
+  the machine the Guard reads one directory listing and loads nothing else.
+- Standard: the same as light.
+- Governed: in addition, a write needs a declared phase that permits writes
+  (`development`), and its target must be inside the allowed write set. A read
+  is never governed. A block says how to declare a phase.
+
+| Reason code | Meaning |
+| --- | --- |
+| `governed_write_without_phase` | governed profile, and no phase is declared |
+| `governed_phase_forbids_write` | the declared phase does not permit writes |
+| `governed_write_outside_workspace` | the target is outside the allowed write set |
+| `governed_unrecognized_mutation` | a call of a write tool that the adapter cannot read |
+| `governed_command_names_protected_path` | the text of a shell command names a protected path |
+| `governed_command_rule_unavailable` | the command rule file cannot be loaded |
+| `owner_command_from_session` | a shell command runs `dhf-task` with a subcommand that changes a record; every profile |
+
+## Contain
+
+For a target the core answers one of three: `protected`, `inside`, or
+`outside` (`boundary_verdict` in `dhf/core/guard_core.py`). The target is
+judged by the file that the system reaches, so a link inside the workspace
+that leads out of it is `outside`.
+
+- Protected: the fixed protections, and `protected_roots` of the boundary
+  declaration. Protected in every profile.
+- Inside, the allowed write set: the workspace, the temp directories (`/tmp`
+  and `$TMPDIR`), and `extra_write_roots` of the boundary declaration.
+- Outside: every other place. The governed profile blocks a write there.
+
+The boundary declaration is the owner's file
+`~/.claude/dhf/runtime/harness-scope.json`:
+
+```json
+{
+  "schema_version": 1,
+  "protected_roots": ["~/Vault"],
+  "extra_write_roots": ["~/Scratch"]
+}
+```
+
+- No file: the fixed protections work, and the write set is the workspace and
+  the temp directories.
+- A file that cannot be read, or with a value of the wrong type: no root of it
+  is used, the governed write set is the workspace alone, and the receipt says
+  `boundary_declaration: invalid`.
+- The governed root on this host is the workspace whose profile is governed.
+  The file has no list of governed roots.
+
+## Shell commands
+
+`Bash` is not parsed: a write target inside a command is not judged. This is
+the known gap of specification section 8. The Guard reads the text of a
+command for two things.
+
+- Every profile: a command that runs `dhf-task` with `profile`, `declare`,
+  `revoke`, or `grant` is blocked (`owner_command_from_session`). These
+  subcommands state the owner's decision. `dhf-task status` and
+  `dhf-task grant-check` are not blocked by this rule. In the light profile
+  this is the only check of a shell command, and no rule file is loaded.
+- Governed profile: a command whose text names a protected path is blocked,
+  also a read-only one. The directory of `dhf-task` is a protected path, so in
+  the governed profile a session runs `dhf-task status` by its bare name.
+
+Limits. Both checks compare text:
+
+- The check for `dhf-task` does not see a call inside a script file, through
+  an alias or a function, or with the name built at run time. A command that
+  only mentions the words, in a commit message for example, is blocked too.
+- The check for protected paths does not see a path built at run time with a
+  variable, a command substitution, `eval`, or decoding; a path in a script
+  file; and the wildcard forms that the specification lists in its section of
+  gaps.
+- A session can write the owner's records with a shell command, with no
+  `dhf-task`. In the light profile nothing stops that.
 
 ## Protected locations
 
@@ -121,18 +230,23 @@ ordinary work and stay under written rules and review.
 - A denial is `hookSpecificOutput.permissionDecision = "deny"` with the reason
   `[harness] <reason code>`, exit code 0.
 - No output means no decision: the host's own permission flow continues.
+- A reason can carry a hint in parentheses after the code: what the owner
+  runs to go on.
 - When the adapter raises, it denies `Write`, `Edit`, `MultiEdit`, and
   `NotebookEdit` with `[harness] guard_fault` and lets every other call through.
+  This covers a governed profile whose records or rule files cannot be loaded.
 - A Guard that cannot start or that times out never reaches that rule. The
   write registration therefore carries `"onFailure": "block"`, which makes the
-  host block the call. The read registration does not, so a broken Guard cannot
-  stop reads. `onFailure` needs Claude Code 2.1.295 or later.
+  host block the call. The other three registrations do not, so a broken Guard
+  cannot stop reads, shell commands, or other tools. `onFailure` needs Claude
+  Code 2.1.295 or later.
 
 ## Receipt
 
 `~/.claude/dhf/guard-receipt.json` and `~/.claude/dhf/evidence/<date>.jsonl`,
 in the same format as the Codex receipt, with `host`, `remote`, `project_dir`,
-and `profile` added. In a cloud session these files live in the session's
+`profile`, `phase`, and `boundary_declaration` added. `profile` and `phase` are
+the values that the Guard used for the last call. In a cloud session these files live in the session's
 virtual machine and are lost with it. Evidence for a cloud host is the probe
 receipt in the conformance table.
 
@@ -243,13 +357,14 @@ terminal:
 
 Limits. This is an audit trail and a speed bump. It is not a hard boundary:
 
-- No hook reads the profile or the phase yet. Until one does, a record changes
-  what `status` shows and nothing else.
+- The Guard reads the profile and the phase (see "Profiles"). There is no
+  host probe receipt for that yet.
 - A session can run `dhf-task` from `Bash`. The terminal check stops the plain
   call. It does not stop a call through a pseudo terminal (`script`, `expect`,
   Python's `pty`).
 - A session can write the record files with a `Bash` command, with no
-  `dhf-task` at all. The Guard does not parse shell commands.
+  `dhf-task` at all. The governed profile blocks a command whose text names
+  the directory; the light profile does not.
 - `status` reads `disableAllHooks` in four files: `.claude/settings.json` and
   `.claude/settings.local.json` of the workspace, and `settings.json` and
   `settings.local.json` of the user. It does not see a managed settings file or
@@ -266,7 +381,7 @@ python3 scripts/install_claude_code_guard.py --repo <path> --write  # apply
 only the entries that run `.claude/hooks/dhf_guard.py`,
 `.claude/hooks/dhf_observer.py`, or `.claude/hooks/dhf_bearing.py`. A repository's
 `.claude/settings.json` is a control file: run `--write` only with the owner's
-authorization for that repository, and commit the eight files so cloud sessions
+authorization for that repository, and commit the ten files so cloud sessions
 get them.
 
 The owner's command is a user-level file. It does not travel with a repository:
@@ -325,7 +440,8 @@ What follows for the adapter:
   private probe repository `bryanzk/dhf-host-probe`.
 - No host probe of Observe or Thread. Both hooks are tested with the stdin
   samples of "Host facts" only; they are not installed in any repository.
-- `dhf-task` is not installed on any machine, and no hook reads its records.
+- `dhf-task` is not installed on any machine. No host probe of the governed
+  profile, of Contain, or of the rule for the owner's command.
 - No `permissions.deny` rules as a second layer. The rule syntax has to be
   checked against the Claude Code permissions documentation first.
 - No probe of these host facts in an interactive session or in a cloud
