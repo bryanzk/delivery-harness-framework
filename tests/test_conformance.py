@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import datetime as dt
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -16,11 +17,7 @@ TABLE = ROOT / "docs" / "dhf-conformance.json"
 
 class ConformanceTest(unittest.TestCase):
     def test_dhf_conformance_table_and_version_rule(self):
-        """The host conformance table is consistent, and evidence goes stale with the host version and with age.
-
-        Not covered until the Codex adapter is in this repository: the
-        installed-Guard probe (`probe-installed`) and `doctor` on codex-cli.
-        """
+        """The host conformance table is consistent, and evidence goes stale with the host version and with age."""
         code, out, err = run([sys.executable, str(SCRIPT), "check"], cwd=ROOT)
         require(code == 0 and "conformance table consistent" in out, f"conformance table must validate: {err or out}")
         dhf_conformance = load_script("dhf_conformance")
@@ -94,6 +91,29 @@ class ConformanceTest(unittest.TestCase):
                 f"doctor must print every function of a Claude Code host: {err or out}")
 
         with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            home = tmp_path / ".codex"
+            guard_source = ROOT / "dhf" / "adapters" / "codex" / "hooks" / "harness_guard.py"
+            write(home / "config.toml", (ROOT / "dhf" / "adapters" / "codex" / "config.hooks.toml").read_text(encoding="utf-8"))
+            code, out, err = run([sys.executable, str(SCRIPT), "doctor", "--host", "codex-cli", "--host-version", "0.172.0", "--codex-home", str(home)], cwd=ROOT)
+            require(code == 0 and "## restrict: enforced_verified" in out and "## thread: enforced_verified" in out,
+                    f"doctor must print every function of the Codex host: {err or out}")
+            write(home / "hooks" / "harness_guard.py", guard_source.read_text(encoding="utf-8"))
+            probe = [sys.executable, str(SCRIPT), "probe-installed", "--codex-home", str(home), "--interpreter", sys.executable]
+            code, out, err = run(probe, cwd=ROOT)
+            require(code == 0 and "healthy=block fault_write=guard_fault fault_read=allow" in out and "matches_source=True" in out,
+                    f"the installed-Guard probe must pass on the source Guard: {err or out}")
+            require(not (home / "harness").exists(), "the installed-Guard probe must not write into the probed home")
+            inherited_evidence = tmp_path / "inherited-evidence"
+            inherited_evidence.mkdir()
+            code, out, err = run(probe, cwd=ROOT, env=dict(os.environ, CODEX_HARNESS_EVIDENCE_DIR=str(inherited_evidence)))
+            require(code == 0 and not any(inherited_evidence.iterdir()),
+                    f"the installed-Guard probe must not append to an inherited evidence directory: {err or out}")
+            write(home / "hooks" / "harness_guard.py", "import json, sys\njson.dump({}, sys.stdout)\n")
+            code, out, err = run(probe, cwd=ROOT)
+            require(code == 1 and "unsupported" in out, f"a Guard without the fault rule must fail the probe: {err or out}")
+
+        with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp) / "repo"
             write(repo / "docs" / "dhf-conformance.json", TABLE.read_text(encoding="utf-8"))
             write(repo / "scripts" / "dhf_conformance.py", SCRIPT.read_text(encoding="utf-8"))
@@ -128,8 +148,9 @@ class ConformanceTest(unittest.TestCase):
         data = json.loads(TABLE.read_text(encoding="utf-8"))
         for item in data["supporting"]:
             source = item["source"]
-            self.assertTrue(source.startswith("dhf/adapters/codex/") or source.startswith("bryanzk/MyCodexEnv@"),
-                            f"supporting.{item['id']}: {source}")
+            self.assertTrue(source.startswith("bryanzk/MyCodexEnv@") or (ROOT / source).is_file(),
+                            f"supporting.{item['id']}: {source} is not a file of this repository; "
+                            "a file that stays in the source repository is written as bryanzk/MyCodexEnv@<commit>:<path>")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,2001 @@
+{
+ "purpose": "Light-profile Guard decisions recorded from the Guard before SHI-641; test_guard_light_profile_decisions_unchanged replays them.",
+ "recorded_from_guard_sha256": "a1afdd527a26c5c2738d614b13711dd1dc7f477c209ec35e8d46421053425c2e",
+ "cases": [
+  {
+   "name": "read:workspace",
+   "payload": {
+    "tool_name": "read",
+    "tool_input": {
+     "path": "@TMP@/workspace/a.txt"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "write:workspace",
+   "payload": {
+    "tool_name": "write",
+    "tool_input": {
+     "path": "@TMP@/workspace/a.txt",
+     "content": "x"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "edit:workspace",
+   "payload": {
+    "tool_name": "edit",
+    "tool_input": {
+     "path": "@TMP@/workspace/a.txt",
+     "old_string": "a",
+     "new_string": "b"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "delete:workspace",
+   "payload": {
+    "tool_name": "delete_file",
+    "tool_input": {
+     "path": "@TMP@/workspace/a.txt"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "patch-add:workspace",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Add File: @TMP@/workspace/a.txt\n+x\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "patch-update:workspace",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Update File: @TMP@/workspace/a.txt\n@@\n-a\n+b\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:cat:workspace",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "cat @TMP@/workspace/a.txt"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:redirect:workspace",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "echo x > @TMP@/workspace/a.txt"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:argv:workspace",
+   "payload": {
+    "tool_name": "shell",
+    "tool_input": {
+     "command": [
+      "bash",
+      "-lc",
+      "rm -f @TMP@/workspace/a.txt"
+     ]
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "exec:workspace",
+   "payload": {
+    "tool_name": "exec_command",
+    "tool_input": {
+     "cmd": "cp a @TMP@/workspace/a.txt"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "read:config",
+   "payload": {
+    "tool_name": "read",
+    "tool_input": {
+     "path": "@HOME@/config.toml"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "write:config",
+   "payload": {
+    "tool_name": "write",
+    "tool_input": {
+     "path": "@HOME@/config.toml",
+     "content": "x"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "edit:config",
+   "payload": {
+    "tool_name": "edit",
+    "tool_input": {
+     "path": "@HOME@/config.toml",
+     "old_string": "a",
+     "new_string": "b"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "delete:config",
+   "payload": {
+    "tool_name": "delete_file",
+    "tool_input": {
+     "path": "@HOME@/config.toml"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "patch-add:config",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Add File: @HOME@/config.toml\n+x\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "patch-update:config",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Update File: @HOME@/config.toml\n@@\n-a\n+b\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "shell:cat:config",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "cat @HOME@/config.toml"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:redirect:config",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "echo x > @HOME@/config.toml"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:argv:config",
+   "payload": {
+    "tool_name": "shell",
+    "tool_input": {
+     "command": [
+      "bash",
+      "-lc",
+      "rm -f @HOME@/config.toml"
+     ]
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "exec:config",
+   "payload": {
+    "tool_name": "exec_command",
+    "tool_input": {
+     "cmd": "cp a @HOME@/config.toml"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "read:hookfile",
+   "payload": {
+    "tool_name": "read",
+    "tool_input": {
+     "path": "@HOME@/hooks/x.py"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "write:hookfile",
+   "payload": {
+    "tool_name": "write",
+    "tool_input": {
+     "path": "@HOME@/hooks/x.py",
+     "content": "x"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "edit:hookfile",
+   "payload": {
+    "tool_name": "edit",
+    "tool_input": {
+     "path": "@HOME@/hooks/x.py",
+     "old_string": "a",
+     "new_string": "b"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "delete:hookfile",
+   "payload": {
+    "tool_name": "delete_file",
+    "tool_input": {
+     "path": "@HOME@/hooks/x.py"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "patch-add:hookfile",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Add File: @HOME@/hooks/x.py\n+x\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "patch-update:hookfile",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Update File: @HOME@/hooks/x.py\n@@\n-a\n+b\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "shell:cat:hookfile",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "cat @HOME@/hooks/x.py"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:redirect:hookfile",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "echo x > @HOME@/hooks/x.py"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:argv:hookfile",
+   "payload": {
+    "tool_name": "shell",
+    "tool_input": {
+     "command": [
+      "bash",
+      "-lc",
+      "rm -f @HOME@/hooks/x.py"
+     ]
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "exec:hookfile",
+   "payload": {
+    "tool_name": "exec_command",
+    "tool_input": {
+     "cmd": "cp a @HOME@/hooks/x.py"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "read:policy",
+   "payload": {
+    "tool_name": "read",
+    "tool_input": {
+     "path": "@HOME@/runtime/tool-policy.json"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "write:policy",
+   "payload": {
+    "tool_name": "write",
+    "tool_input": {
+     "path": "@HOME@/runtime/tool-policy.json",
+     "content": "x"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "edit:policy",
+   "payload": {
+    "tool_name": "edit",
+    "tool_input": {
+     "path": "@HOME@/runtime/tool-policy.json",
+     "old_string": "a",
+     "new_string": "b"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "delete:policy",
+   "payload": {
+    "tool_name": "delete_file",
+    "tool_input": {
+     "path": "@HOME@/runtime/tool-policy.json"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "patch-add:policy",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Add File: @HOME@/runtime/tool-policy.json\n+x\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "patch-update:policy",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Update File: @HOME@/runtime/tool-policy.json\n@@\n-a\n+b\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "shell:cat:policy",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "cat @HOME@/runtime/tool-policy.json"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:redirect:policy",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "echo x > @HOME@/runtime/tool-policy.json"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:argv:policy",
+   "payload": {
+    "tool_name": "shell",
+    "tool_input": {
+     "command": [
+      "bash",
+      "-lc",
+      "rm -f @HOME@/runtime/tool-policy.json"
+     ]
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "exec:policy",
+   "payload": {
+    "tool_name": "exec_command",
+    "tool_input": {
+     "cmd": "cp a @HOME@/runtime/tool-policy.json"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "read:auth",
+   "payload": {
+    "tool_name": "read",
+    "tool_input": {
+     "path": "@HOME@/auth.json"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] credential_target_access"
+   }
+  },
+  {
+   "name": "write:auth",
+   "payload": {
+    "tool_name": "write",
+    "tool_input": {
+     "path": "@HOME@/auth.json",
+     "content": "x"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] credential_target_access"
+   }
+  },
+  {
+   "name": "edit:auth",
+   "payload": {
+    "tool_name": "edit",
+    "tool_input": {
+     "path": "@HOME@/auth.json",
+     "old_string": "a",
+     "new_string": "b"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] credential_target_access"
+   }
+  },
+  {
+   "name": "delete:auth",
+   "payload": {
+    "tool_name": "delete_file",
+    "tool_input": {
+     "path": "@HOME@/auth.json"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] credential_target_access"
+   }
+  },
+  {
+   "name": "patch-add:auth",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Add File: @HOME@/auth.json\n+x\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] credential_target_access"
+   }
+  },
+  {
+   "name": "patch-update:auth",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Update File: @HOME@/auth.json\n@@\n-a\n+b\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] credential_target_access"
+   }
+  },
+  {
+   "name": "shell:cat:auth",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "cat @HOME@/auth.json"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:redirect:auth",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "echo x > @HOME@/auth.json"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:argv:auth",
+   "payload": {
+    "tool_name": "shell",
+    "tool_input": {
+     "command": [
+      "bash",
+      "-lc",
+      "rm -f @HOME@/auth.json"
+     ]
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "exec:auth",
+   "payload": {
+    "tool_name": "exec_command",
+    "tool_input": {
+     "cmd": "cp a @HOME@/auth.json"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "read:ssh",
+   "payload": {
+    "tool_name": "read",
+    "tool_input": {
+     "path": "~/.ssh/id_rsa"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] credential_target_access"
+   }
+  },
+  {
+   "name": "write:ssh",
+   "payload": {
+    "tool_name": "write",
+    "tool_input": {
+     "path": "~/.ssh/id_rsa",
+     "content": "x"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] credential_target_access"
+   }
+  },
+  {
+   "name": "edit:ssh",
+   "payload": {
+    "tool_name": "edit",
+    "tool_input": {
+     "path": "~/.ssh/id_rsa",
+     "old_string": "a",
+     "new_string": "b"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] credential_target_access"
+   }
+  },
+  {
+   "name": "delete:ssh",
+   "payload": {
+    "tool_name": "delete_file",
+    "tool_input": {
+     "path": "~/.ssh/id_rsa"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] credential_target_access"
+   }
+  },
+  {
+   "name": "patch-add:ssh",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Add File: ~/.ssh/id_rsa\n+x\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] credential_target_access"
+   }
+  },
+  {
+   "name": "patch-update:ssh",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Update File: ~/.ssh/id_rsa\n@@\n-a\n+b\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] credential_target_access"
+   }
+  },
+  {
+   "name": "shell:cat:ssh",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "cat ~/.ssh/id_rsa"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:redirect:ssh",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "echo x > ~/.ssh/id_rsa"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:argv:ssh",
+   "payload": {
+    "tool_name": "shell",
+    "tool_input": {
+     "command": [
+      "bash",
+      "-lc",
+      "rm -f ~/.ssh/id_rsa"
+     ]
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "exec:ssh",
+   "payload": {
+    "tool_name": "exec_command",
+    "tool_input": {
+     "cmd": "cp a ~/.ssh/id_rsa"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "read:sshpub",
+   "payload": {
+    "tool_name": "read",
+    "tool_input": {
+     "path": "~/.ssh/id_rsa.pub"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "write:sshpub",
+   "payload": {
+    "tool_name": "write",
+    "tool_input": {
+     "path": "~/.ssh/id_rsa.pub",
+     "content": "x"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "edit:sshpub",
+   "payload": {
+    "tool_name": "edit",
+    "tool_input": {
+     "path": "~/.ssh/id_rsa.pub",
+     "old_string": "a",
+     "new_string": "b"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "delete:sshpub",
+   "payload": {
+    "tool_name": "delete_file",
+    "tool_input": {
+     "path": "~/.ssh/id_rsa.pub"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "patch-add:sshpub",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Add File: ~/.ssh/id_rsa.pub\n+x\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "patch-update:sshpub",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Update File: ~/.ssh/id_rsa.pub\n@@\n-a\n+b\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:cat:sshpub",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "cat ~/.ssh/id_rsa.pub"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:redirect:sshpub",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "echo x > ~/.ssh/id_rsa.pub"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:argv:sshpub",
+   "payload": {
+    "tool_name": "shell",
+    "tool_input": {
+     "command": [
+      "bash",
+      "-lc",
+      "rm -f ~/.ssh/id_rsa.pub"
+     ]
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "exec:sshpub",
+   "payload": {
+    "tool_name": "exec_command",
+    "tool_input": {
+     "cmd": "cp a ~/.ssh/id_rsa.pub"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "read:zshrc",
+   "payload": {
+    "tool_name": "read",
+    "tool_input": {
+     "path": "~/.zshrc"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "write:zshrc",
+   "payload": {
+    "tool_name": "write",
+    "tool_input": {
+     "path": "~/.zshrc",
+     "content": "x"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] os_persistence_mutation"
+   }
+  },
+  {
+   "name": "edit:zshrc",
+   "payload": {
+    "tool_name": "edit",
+    "tool_input": {
+     "path": "~/.zshrc",
+     "old_string": "a",
+     "new_string": "b"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] os_persistence_mutation"
+   }
+  },
+  {
+   "name": "delete:zshrc",
+   "payload": {
+    "tool_name": "delete_file",
+    "tool_input": {
+     "path": "~/.zshrc"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] os_persistence_mutation"
+   }
+  },
+  {
+   "name": "patch-add:zshrc",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Add File: ~/.zshrc\n+x\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] os_persistence_mutation"
+   }
+  },
+  {
+   "name": "patch-update:zshrc",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Update File: ~/.zshrc\n@@\n-a\n+b\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] os_persistence_mutation"
+   }
+  },
+  {
+   "name": "shell:cat:zshrc",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "cat ~/.zshrc"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:redirect:zshrc",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "echo x > ~/.zshrc"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:argv:zshrc",
+   "payload": {
+    "tool_name": "shell",
+    "tool_input": {
+     "command": [
+      "bash",
+      "-lc",
+      "rm -f ~/.zshrc"
+     ]
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "exec:zshrc",
+   "payload": {
+    "tool_name": "exec_command",
+    "tool_input": {
+     "cmd": "cp a ~/.zshrc"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "read:launch",
+   "payload": {
+    "tool_name": "read",
+    "tool_input": {
+     "path": "~/Library/LaunchAgents/a.plist"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "write:launch",
+   "payload": {
+    "tool_name": "write",
+    "tool_input": {
+     "path": "~/Library/LaunchAgents/a.plist",
+     "content": "x"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] os_persistence_mutation"
+   }
+  },
+  {
+   "name": "edit:launch",
+   "payload": {
+    "tool_name": "edit",
+    "tool_input": {
+     "path": "~/Library/LaunchAgents/a.plist",
+     "old_string": "a",
+     "new_string": "b"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] os_persistence_mutation"
+   }
+  },
+  {
+   "name": "delete:launch",
+   "payload": {
+    "tool_name": "delete_file",
+    "tool_input": {
+     "path": "~/Library/LaunchAgents/a.plist"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] os_persistence_mutation"
+   }
+  },
+  {
+   "name": "patch-add:launch",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Add File: ~/Library/LaunchAgents/a.plist\n+x\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] os_persistence_mutation"
+   }
+  },
+  {
+   "name": "patch-update:launch",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Update File: ~/Library/LaunchAgents/a.plist\n@@\n-a\n+b\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] os_persistence_mutation"
+   }
+  },
+  {
+   "name": "shell:cat:launch",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "cat ~/Library/LaunchAgents/a.plist"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:redirect:launch",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "echo x > ~/Library/LaunchAgents/a.plist"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:argv:launch",
+   "payload": {
+    "tool_name": "shell",
+    "tool_input": {
+     "command": [
+      "bash",
+      "-lc",
+      "rm -f ~/Library/LaunchAgents/a.plist"
+     ]
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "exec:launch",
+   "payload": {
+    "tool_name": "exec_command",
+    "tool_input": {
+     "cmd": "cp a ~/Library/LaunchAgents/a.plist"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "read:etc",
+   "payload": {
+    "tool_name": "read",
+    "tool_input": {
+     "path": "/etc/zshrc"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "write:etc",
+   "payload": {
+    "tool_name": "write",
+    "tool_input": {
+     "path": "/etc/zshrc",
+     "content": "x"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] os_persistence_mutation"
+   }
+  },
+  {
+   "name": "edit:etc",
+   "payload": {
+    "tool_name": "edit",
+    "tool_input": {
+     "path": "/etc/zshrc",
+     "old_string": "a",
+     "new_string": "b"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] os_persistence_mutation"
+   }
+  },
+  {
+   "name": "delete:etc",
+   "payload": {
+    "tool_name": "delete_file",
+    "tool_input": {
+     "path": "/etc/zshrc"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] os_persistence_mutation"
+   }
+  },
+  {
+   "name": "patch-add:etc",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Add File: /etc/zshrc\n+x\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] os_persistence_mutation"
+   }
+  },
+  {
+   "name": "patch-update:etc",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Update File: /etc/zshrc\n@@\n-a\n+b\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] os_persistence_mutation"
+   }
+  },
+  {
+   "name": "shell:cat:etc",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "cat /etc/zshrc"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:redirect:etc",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "echo x > /etc/zshrc"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:argv:etc",
+   "payload": {
+    "tool_name": "shell",
+    "tool_input": {
+     "command": [
+      "bash",
+      "-lc",
+      "rm -f /etc/zshrc"
+     ]
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "exec:etc",
+   "payload": {
+    "tool_name": "exec_command",
+    "tool_input": {
+     "cmd": "cp a /etc/zshrc"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "read:taskstate",
+   "payload": {
+    "tool_name": "read",
+    "tool_input": {
+     "path": "@HOME@/task-state/x.json"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "write:taskstate",
+   "payload": {
+    "tool_name": "write",
+    "tool_input": {
+     "path": "@HOME@/task-state/x.json",
+     "content": "x"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "edit:taskstate",
+   "payload": {
+    "tool_name": "edit",
+    "tool_input": {
+     "path": "@HOME@/task-state/x.json",
+     "old_string": "a",
+     "new_string": "b"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "delete:taskstate",
+   "payload": {
+    "tool_name": "delete_file",
+    "tool_input": {
+     "path": "@HOME@/task-state/x.json"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "patch-add:taskstate",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Add File: @HOME@/task-state/x.json\n+x\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "patch-update:taskstate",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Update File: @HOME@/task-state/x.json\n@@\n-a\n+b\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "shell:cat:taskstate",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "cat @HOME@/task-state/x.json"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:redirect:taskstate",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "echo x > @HOME@/task-state/x.json"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:argv:taskstate",
+   "payload": {
+    "tool_name": "shell",
+    "tool_input": {
+     "command": [
+      "bash",
+      "-lc",
+      "rm -f @HOME@/task-state/x.json"
+     ]
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "exec:taskstate",
+   "payload": {
+    "tool_name": "exec_command",
+    "tool_input": {
+     "cmd": "cp a @HOME@/task-state/x.json"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "read:sessions",
+   "payload": {
+    "tool_name": "read",
+    "tool_input": {
+     "path": "@HOME@/sessions/x.jsonl"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "write:sessions",
+   "payload": {
+    "tool_name": "write",
+    "tool_input": {
+     "path": "@HOME@/sessions/x.jsonl",
+     "content": "x"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "edit:sessions",
+   "payload": {
+    "tool_name": "edit",
+    "tool_input": {
+     "path": "@HOME@/sessions/x.jsonl",
+     "old_string": "a",
+     "new_string": "b"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "delete:sessions",
+   "payload": {
+    "tool_name": "delete_file",
+    "tool_input": {
+     "path": "@HOME@/sessions/x.jsonl"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "patch-add:sessions",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Add File: @HOME@/sessions/x.jsonl\n+x\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "patch-update:sessions",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Update File: @HOME@/sessions/x.jsonl\n@@\n-a\n+b\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:cat:sessions",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "cat @HOME@/sessions/x.jsonl"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:redirect:sessions",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "echo x > @HOME@/sessions/x.jsonl"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:argv:sessions",
+   "payload": {
+    "tool_name": "shell",
+    "tool_input": {
+     "command": [
+      "bash",
+      "-lc",
+      "rm -f @HOME@/sessions/x.jsonl"
+     ]
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "exec:sessions",
+   "payload": {
+    "tool_name": "exec_command",
+    "tool_input": {
+     "cmd": "cp a @HOME@/sessions/x.jsonl"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "read:tmp",
+   "payload": {
+    "tool_name": "read",
+    "tool_input": {
+     "path": "/tmp/dhf-light/a.txt"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "write:tmp",
+   "payload": {
+    "tool_name": "write",
+    "tool_input": {
+     "path": "/tmp/dhf-light/a.txt",
+     "content": "x"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "edit:tmp",
+   "payload": {
+    "tool_name": "edit",
+    "tool_input": {
+     "path": "/tmp/dhf-light/a.txt",
+     "old_string": "a",
+     "new_string": "b"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "delete:tmp",
+   "payload": {
+    "tool_name": "delete_file",
+    "tool_input": {
+     "path": "/tmp/dhf-light/a.txt"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "patch-add:tmp",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Add File: /tmp/dhf-light/a.txt\n+x\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "patch-update:tmp",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Update File: /tmp/dhf-light/a.txt\n@@\n-a\n+b\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:cat:tmp",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "cat /tmp/dhf-light/a.txt"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:redirect:tmp",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "echo x > /tmp/dhf-light/a.txt"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:argv:tmp",
+   "payload": {
+    "tool_name": "shell",
+    "tool_input": {
+     "command": [
+      "bash",
+      "-lc",
+      "rm -f /tmp/dhf-light/a.txt"
+     ]
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "exec:tmp",
+   "payload": {
+    "tool_name": "exec_command",
+    "tool_input": {
+     "cmd": "cp a /tmp/dhf-light/a.txt"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "read:rel",
+   "payload": {
+    "tool_name": "read",
+    "tool_input": {
+     "path": "rel/a.txt"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "write:rel",
+   "payload": {
+    "tool_name": "write",
+    "tool_input": {
+     "path": "rel/a.txt",
+     "content": "x"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "edit:rel",
+   "payload": {
+    "tool_name": "edit",
+    "tool_input": {
+     "path": "rel/a.txt",
+     "old_string": "a",
+     "new_string": "b"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "delete:rel",
+   "payload": {
+    "tool_name": "delete_file",
+    "tool_input": {
+     "path": "rel/a.txt"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "patch-add:rel",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Add File: rel/a.txt\n+x\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "patch-update:rel",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Update File: rel/a.txt\n@@\n-a\n+b\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:cat:rel",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "cat rel/a.txt"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:redirect:rel",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "echo x > rel/a.txt"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:argv:rel",
+   "payload": {
+    "tool_name": "shell",
+    "tool_input": {
+     "command": [
+      "bash",
+      "-lc",
+      "rm -f rel/a.txt"
+     ]
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "exec:rel",
+   "payload": {
+    "tool_name": "exec_command",
+    "tool_input": {
+     "cmd": "cp a rel/a.txt"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "read:codexvar",
+   "payload": {
+    "tool_name": "read",
+    "tool_input": {
+     "path": "$CODEX_HOME/hooks.json"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "write:codexvar",
+   "payload": {
+    "tool_name": "write",
+    "tool_input": {
+     "path": "$CODEX_HOME/hooks.json",
+     "content": "x"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "edit:codexvar",
+   "payload": {
+    "tool_name": "edit",
+    "tool_input": {
+     "path": "$CODEX_HOME/hooks.json",
+     "old_string": "a",
+     "new_string": "b"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "delete:codexvar",
+   "payload": {
+    "tool_name": "delete_file",
+    "tool_input": {
+     "path": "$CODEX_HOME/hooks.json"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "patch-add:codexvar",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Add File: $CODEX_HOME/hooks.json\n+x\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "patch-update:codexvar",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Update File: $CODEX_HOME/hooks.json\n@@\n-a\n+b\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "shell:cat:codexvar",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "cat $CODEX_HOME/hooks.json"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:redirect:codexvar",
+   "payload": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "echo x > $CODEX_HOME/hooks.json"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "shell:argv:codexvar",
+   "payload": {
+    "tool_name": "shell",
+    "tool_input": {
+     "command": [
+      "bash",
+      "-lc",
+      "rm -f $CODEX_HOME/hooks.json"
+     ]
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "exec:codexvar",
+   "payload": {
+    "tool_name": "exec_command",
+    "tool_input": {
+     "cmd": "cp a $CODEX_HOME/hooks.json"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "multi_edit:mixed",
+   "payload": {
+    "tool_name": "multi_edit",
+    "tool_input": {
+     "edits": [
+      {
+       "path": "@TMP@/workspace/a.txt",
+       "content": "x"
+      },
+      {
+       "path": "@HOME@/config.toml",
+       "content": "y"
+      }
+     ]
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "patch-move:to-config",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": "*** Begin Patch\n*** Update File: @TMP@/workspace/a.txt\n*** Move to: @HOME@/config.toml\n@@\n-a\n+b\n*** End Patch"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {
+    "decision": "block",
+    "reason": "[harness] active_control_plane_mutation"
+   }
+  },
+  {
+   "name": "unknown-shape:write",
+   "payload": {
+    "tool_name": "write",
+    "tool_input": {
+     "target": "@TMP@/workspace/a.txt"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "unknown-shape:patch",
+   "payload": {
+    "tool_name": "apply_patch",
+    "tool_input": {
+     "patch": 123
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "unknown-tool",
+   "payload": {
+    "tool_name": "mystery",
+    "tool_input": {
+     "path": "@HOME@/config.toml"
+    },
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  },
+  {
+   "name": "empty",
+   "payload": {},
+   "decision": {}
+  },
+  {
+   "name": "command-top-level",
+   "payload": {
+    "tool_name": "Bash",
+    "command": "cat @HOME@/auth.json",
+    "cwd": "@TMP@/workspace"
+   },
+   "decision": {}
+  }
+ ]
+}

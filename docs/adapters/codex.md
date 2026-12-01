@@ -1,0 +1,121 @@
+# DHF adapter for Codex CLI
+
+Status: the adapter is in the repository and tested. It is the adapter that
+all seven functions were probed with: the receipts in
+`docs/dhf-conformance.json` for the host `codex-cli` come from one machine with
+Codex CLI 0.172.0, where the files were installed from the source repository
+`bryanzk/MyCodexEnv`. No receipt comes from an installation made from this
+repository.
+
+Contract: `docs/dhf-spec.md` (English: `docs/dhf-spec.en.md`).
+`docs/dhf-conformance.json` holds the current state of every cell.
+
+## Files
+
+Everything is under `dhf/adapters/codex/`. Each file is installed at the same
+path under `~/.codex/`.
+
+| File | Host event | Role |
+| --- | --- | --- |
+| `hooks/harness_guard.py` | `PreToolUse` | The Guard. Carries a verbatim copy of the core (`scripts/build_guard_bundle.py`) |
+| `hooks/guard_command_rule.py` | none | A copy of `dhf/core/command_rule.py`. The Guard loads it in the governed profile only |
+| `hooks/task_state.py` | none | Reads and writes the profile and phase declarations of a workspace |
+| `hooks/harness_observer.py` | `PostToolUse` | Writes one evidence record for each tool call |
+| `hooks/session_bearing.py` | `SessionStart` | Gives a new session the state of the workspace |
+| `hooks/compaction_recorder.py` | `SessionStart`, `PostCompact` | Counts the compactions that the host reports for each session |
+| `hooks/compaction_probe.py` | `UserPromptSubmit` | Gives the session its compaction count |
+| `hooks/context_meter.py`, `hooks/compaction_counter.py` | none | Modules that the two compaction hooks use |
+| `hooks/registration_check.py` | `SessionStart` | Reports a `config.toml` that does not register the installed hooks |
+| `bin/codex-task` | none | The owner's command: `profile`, `declare`, `revoke`, `status`, `grant-check` |
+| `runtime/tool-policy.json` | none | Phases, and the patterns of the Guard |
+| `runtime/harness-scope.json` | none | Governed roots, protected roots, and patterns for the governed profile |
+| `runtime/action-registry.json` | none | An example action register. `codex-task grant-check` reads it |
+| `runtime/hook-registration.json` | none | The registration that `registration_check.py` expects. Generated from `config.hooks.toml` |
+| `runtime/harness-guard-targets.json` | none | The install list: each file and its place under `~/.codex/` |
+| `config.hooks.toml` | none | The hook registration. Its content goes into `~/.codex/config.toml` |
+
+`hooks/session_bearing.py` runs `scripts/harness_recover.py` of the workspace
+when that file exists. This repository does not contain a recovery helper.
+Without one, the hook records `no_recover_helper` and gives the session no
+state.
+
+## Install
+
+There is no installer for this adapter. `~/.codex` is the control plane of the
+host: only the owner of the machine installs into it. An agent session must not
+do these steps. The Guard blocks a structured write into `~/.codex`.
+
+1. Copy each file that `runtime/harness-guard-targets.json` lists from `source`
+   to `~/.codex/<target>`, with the mode in the list.
+2. Add the content of `config.hooks.toml` to `~/.codex/config.toml`. Do not
+   register a DHF hook in `~/.codex/hooks.json`.
+3. Check the result:
+
+```
+python3 scripts/hook_registration.py compare --template dhf/adapters/codex/config.hooks.toml --config ~/.codex/config.toml
+python3 scripts/hook_registration.py no-managed --hooks-json ~/.codex/hooks.json
+python3 scripts/dhf_conformance.py probe-installed --codex-home ~/.codex
+python3 scripts/dhf_conformance.py doctor --host codex-cli
+```
+
+`probe-installed` runs the installed Guard on a control-plane write in a
+temporary directory. It passes when a healthy Guard blocks the write, a faulted
+Guard blocks the write with `guard_fault`, and a faulted Guard lets a read
+continue. It does not write into the probed home.
+
+The hooks run with `/usr/bin/python3`. On macOS that is Python 3.9, and every
+hook file is tested with it.
+
+A cell of the conformance table counts for the host version and the machine
+that its receipts name. After an installation from this repository, run the
+probes of `docs/dhf-conformance.json` on your host and record the receipts
+with `scripts/dhf_conformance.py record`.
+
+## Profiles and declarations
+
+The owner declares the profile of a workspace in a terminal:
+
+```
+~/.codex/bin/codex-task profile governed --reason <reason code>
+~/.codex/bin/codex-task declare development --reason <reason code> --ttl 8h
+~/.codex/bin/codex-task status
+```
+
+- With no declaration, the profile is light. The Guard protects the control
+  plane, the credential files, and the persistence locations in every profile.
+- In the governed profile, a write needs a declared phase that allows writes, a
+  write outside the workspace is blocked, and a shell command whose text names
+  a protected path is blocked.
+- An agent shell can run `codex-task` itself. On this host a declaration leaves
+  an audit record and is not a hard boundary.
+
+## The owner turns hooks on and off
+
+Codex CLI records in `[hooks.state]` of `config.toml` each hook that the owner
+turned off. `doctor` reports a Guard that the owner turned off as turned off.
+`registration_check.py` does not count such a hook as a difference. DHF does
+not report it as a fault and does not turn it back on.
+
+## Fault rule
+
+When the Guard raises, it blocks `apply_patch`, `write`, `edit`, `multi_edit`,
+`delete`, and `delete_file` with `[harness] guard_fault`, and lets every other
+call continue. A Guard that cannot start or that times out never reaches this
+rule: the host decides what happens then.
+
+## Not in this repository
+
+- The hook that tells a session its name rule, and the hooks that add text
+  before a prompt. They belong to the source repository.
+- The lifecycle skill, its templates, and the recovery helper
+  (`scripts/harness_recover.py`).
+- The script that the source repository uses to install and promote the files
+  (`scripts/sync_codex_home.sh`). The `mechanism` text of some cells of the
+  conformance table names it, and the Transact probe was run with it.
+
+## Known limits
+
+- The shell is not parsed in the light and standard profiles. A shell command
+  can write a protected file there. The governed profile checks the text of
+  the command; it does not run or expand it.
+- The specification section 「规范与现状的差距」 lists the other gaps.

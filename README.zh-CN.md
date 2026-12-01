@@ -6,9 +6,9 @@ English: [README.md](README.md)
 
 ## 现状
 
-- 还没有发布版本。Codex 适配器放进本仓库之后，才打 `v0.1.0`。
-- 本仓库现在有：规范、宿主一致性表、不依赖宿主的 Guard 核心、Claude Code 适配器和它的安装脚本、packet 与证据的 schema，以及检查这些内容的工具。
-- 本仓库现在没有：Codex 适配器。一致性表里已经有 Codex 的格子和回执。这些格子的 `mechanism` 路径（`codex/hooks/...`、`codex/bin/...`、`scripts/sync_codex_home.sh`）是来源仓库里的路径。
+- 第一个发布版本是 `v0.1.0`。每个发布版本有一个 tag，和一份所有文件的 sha256 清单（`scripts/build_release_manifest.py`）。
+- 本仓库有：规范、宿主一致性表、不依赖宿主的 Guard 核心、Codex 适配器、Claude Code 适配器和它的安装脚本、packet 与证据的 schema，以及检查这些内容的工具。
+- 一致性表里 Codex 格子的 `mechanism` 路径（`codex/hooks/...`、`codex/bin/...`、`scripts/sync_codex_home.sh`）是来源仓库里的路径。在本仓库，适配器在 `dhf/adapters/codex/` 下；`scripts/sync_codex_home.sh` 这个脚本不在本仓库。
 - 规范 `docs/dhf-spec.md` 用中文写。`docs/dhf-spec.en.md` 是它的英文译本，逐行对应。在 `v0.1.0`，中文文本是权威来源。
 
 ## DHF 不变的六条
@@ -45,13 +45,16 @@ python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-versio
 | `docs/dhf-spec.md` | 规范（中文，权威来源） |
 | `docs/dhf-spec.en.md` | 规范的英文译本 |
 | `docs/dhf-conformance.json` | 宿主一致性表：格子、探针、回执 |
+| `docs/adapters/codex.md` | Codex 适配器：有哪些文件，怎么安装，不覆盖什么（英文） |
 | `docs/adapters/claude-code.md` | Claude Code 适配器：覆盖什么，不覆盖什么（英文） |
 | `dhf/core/` | 不依赖宿主的 Guard 核心，和 governed 档的 shell 规则 |
+| `dhf/adapters/codex/` | Codex 适配器：hook、`codex-task`、运行时文件和 hook 登记 |
 | `dhf/adapters/claude_code/` | Claude Code 适配器和它的 hook 登记 |
 | `schemas/` | DHF packet 和证据记录的 JSON schema |
 | `scripts/dhf_conformance.py` | 检查和读取一致性表；记录回执 |
 | `scripts/build_guard_bundle.py` | 检查每个适配器带的是不是当前的核心 |
 | `scripts/install_claude_code_guard.py` | 把 Claude Code 适配器装进一个仓库 |
+| `scripts/hook_registration.py` | 检查 Codex 的 `config.toml` 里的 hook 登记 |
 | `scripts/validate_dhf_packet.py` | 校验 DHF packet |
 | `scripts/build_release_manifest.py` | 生成和核对发布版本的 sha256 清单 |
 | `tests/` | 测试 |
@@ -71,7 +74,7 @@ python3 scripts/build_release_manifest.py build            # 每个受 Git 跟�
 
 仓库的 `.claude/settings.json` 是控制文件。只有那个仓库的 owner 授权后，才能带 `--write` 运行安装脚本。
 
-`dhf_conformance.py doctor --host codex-cli` 和 `probe-installed` 依赖 Codex 适配器。Codex 适配器放进本仓库之前，这两个命令不能用。
+Codex 适配器没有安装脚本。`docs/adapters/codex.md` 写了安装步骤和检查安装结果的命令。`~/.codex` 是控制面：只有这台机器的 owner 往里安装。
 
 ## 文件从哪里来
 
@@ -83,6 +86,8 @@ python3 scripts/build_release_manifest.py build            # 每个受 Git 跟�
 - `dhf/adapters/claude_code/dhf_guard.py`、`dhf/adapters/claude_code/settings.fragment.json`
 - `scripts/install_claude_code_guard.py`
 - `schemas/` 下的四个文件。它们在来源仓库的 `codex/runtime/` 下。
+- `dhf/adapters/codex/` 下（来源是 `codex/`）：`bin/codex-task`，`hooks/` 里除 `registration_check.py` 之外的全部文件，以及 `runtime/tool-policy.json` 和 `runtime/harness-scope.json`。
+- `tests/fixtures/guard_light_profile_decisions.json`
 
 有改动：
 
@@ -92,8 +97,13 @@ python3 scripts/build_release_manifest.py build            # 每个受 Git 跟�
 - `docs/dhf-spec.md`：第 1 到 10 节没有改。文件头里讲公开站页面的那一行改了。「规范与现状的差距」去掉了票号，更新了一处路径。「已确认」一节删掉了：它唯一的一条指向公开站的页面。
 - `docs/dhf-spec.en.md` 不在来源仓库里。它是在本仓库里按 `docs/dhf-spec.md` 翻译的，有一个测试让两份文件逐行对应。
 - `docs/adapters/claude-code.md`（来源是 `docs/dhf-claude-code-adapter.md`）：状态按一致性表重写。
-- `scripts/dhf_conformance.py`：Codex Guard 的源路径改成本仓库里的路径。以 `Z` 结尾的时间戳在 Python 3.9 和 3.10 上也能读。
-- `scripts/build_guard_bundle.py`：Codex 适配器放进来之前，目标只有 Claude Code 适配器。
+- `scripts/dhf_conformance.py`：Codex Guard 的源路径改成本仓库里的路径。以 `Z` 结尾的时间戳在 Python 3.9 和 3.10 上也能读。Codex 的版本号取自 `codex --version`：来源仓库里查找 Codex 程序的那个脚本不在本仓库。
+- `scripts/build_guard_bundle.py`：Codex 适配器的路径改成本仓库里的路径。
+- `dhf/adapters/codex/config.hooks.toml`：hook 登记，从来源的 `codex/config.template.toml` 里取出。来源的两个 hook 没有登记，因为它们不在本仓库：会话命名规则，和在提问前加入文字的 hook。
+- `dhf/adapters/codex/runtime/hook-registration.json`：由 `config.hooks.toml` 生成。
+- `dhf/adapters/codex/hooks/registration_check.py` 和 `scripts/hook_registration.py`：路径和报告的文字改成指向本仓库。逻辑没有改。
+- `dhf/adapters/codex/runtime/action-registry.json`：是一份示例。来源的登记表描述的是来源仓库。
+- `dhf/adapters/codex/runtime/harness-guard-targets.json`：列出适配器的全部文件。来源的那份只列一次推广写入的七个文件。
 - `scripts/validate_dhf_packet.py`：默认的 schema 是 `schemas/dhf-packet.schema.json`。
 
 拷贝来的文件和一致性表里，留有来源仓库任务系统的编号（例如 `SHI-627`）。保留它们，是因为回执记录了这些文件的 sha256。
