@@ -440,6 +440,42 @@ def boundary_verdict(identity, write_roots) -> str:
     return "inside" if any(_within(referent, root) for root in write_roots) else "outside"
 
 
+def _unquoted(command: str) -> str:
+    """The text of a shell command as the shell joins it: quotes and escapes removed.
+
+    Adjacent quoted pieces become one word, as in the shell. A command separator
+    that was quoted or escaped becomes a NUL character, so it does not end a
+    command and is not part of a name.
+    """
+    out = []
+    quote = ""
+    index = 0
+    while index < len(command):
+        char = command[index]
+        index += 1
+        literal = None
+        if quote == "'":
+            if char == "'":
+                quote = ""
+            else:
+                literal = char
+        elif char == "\\" and index < len(command) and (not quote or command[index] in '$`"\\\n'):
+            if command[index] != "\n":  # a backslash and a line end: the shell joins the two lines
+                literal = command[index]
+            index += 1
+        elif char == quote:
+            quote = ""
+        elif not quote and char in "'\"":
+            quote = char
+        elif quote:
+            literal = char
+        else:
+            out.append(char)
+        if literal is not None:
+            out.append("\0" if literal in ";|&\n" else literal)
+    return "".join(out)
+
+
 def _owner_command_write(command) -> bool:
     """True when the text of a shell command runs an owner command with a subcommand that changes a record.
 
@@ -454,7 +490,7 @@ def _owner_command_write(command) -> bool:
         command = " ".join(str(part) for part in command)
     if not isinstance(command, str):
         return False
-    command = command.replace("\\\n", " ")  # a line that the shell joins to the next one
+    command = _unquoted(command)
     for name, subcommands in _PROFILE["owner_commands"]:
         start = 0
         while True:
@@ -468,7 +504,7 @@ def _owner_command_write(command) -> bool:
                 continue  # part of a longer word
             rest = command[start:]
             end = min([rest.find(mark) for mark in ";|&\n" if mark in rest] or [len(rest)])
-            words = rest[:end].replace('"', " ").replace("'", " ").replace("\\", "").split()
+            words = rest[:end].split()
             if any(word in subcommands for word in words):
                 return True
             first = next((word for word in words if not word.startswith("-")), None)

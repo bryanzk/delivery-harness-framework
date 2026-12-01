@@ -25,9 +25,23 @@ finally:
 DECLARE_HINT = "dhf-task declare development --reason <CODE>"
 
 
+def fixture_base():
+    """A directory for the fixtures that is not inside `/tmp`.
+
+    The governed profile lets a session write in `/tmp`, so a fixture there is
+    never outside the boundary. On Linux the default temp directory is `/tmp`.
+    """
+    shared = os.path.realpath("/tmp")
+    for candidate in (tempfile.gettempdir(), "/var/tmp"):
+        real = os.path.realpath(candidate)
+        if real != shared and not real.startswith(shared + os.sep) and os.access(real, os.W_OK):
+            return real
+    raise unittest.SkipTest("no temp directory outside /tmp on this machine")
+
+
 class ClaudeCodeGovernedTest(unittest.TestCase):
     def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory()
+        self._tmp = tempfile.TemporaryDirectory(dir=fixture_base())
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name).resolve()
         self.home = self.root / "home"
@@ -97,7 +111,14 @@ class ClaudeCodeGovernedTest(unittest.TestCase):
             "cd /tmp && dhf-task grant deploy --once",
             "true; dhf-task --help declare",
             "dhf-task 'declare' development --reason X",
-            'dhf-task "pro""file" governed --reason X; dhf-task profile governed --reason X',
+            'dhf-task "pro""file" governed --reason X',
+            'dhf-task "de""clare" development --reason X',
+            "dhf-task de'cla're development --reason X",
+            "dhf-task de\\clare development --reason X",
+            "dhf-task de\\\nclare development --reason X",
+            'dhf-"task" declare development --reason X',
+            "dhf\\-task 'revoke' --reason X",
+            '"dhf-task" --reason "a;b" declare development',
             "dhf-task $SUB development --reason X",
             "dhf-task `echo declare` development --reason X",
             "dhf-task \\\ndeclare development --reason X",
