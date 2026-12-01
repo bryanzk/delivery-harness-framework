@@ -29,6 +29,14 @@ The first release. The files come from `bryanzk/MyCodexEnv` at commit `05deed7`.
   (2026-12-01), and two new probes in their cells.
 - Known limit: a content search is judged by the directory it searches. A hard
   link to a credential file inside that directory is not found.
+- The Codex Guard protects `bin` (`codex-task`), `runtime`, and the session
+  records (`sessions`) under the Codex home: a group grant is read from a
+  session record.
+- Known limit: the session records are protected by path only. A hard link
+  from outside to a record is not found.
+- Limit of the evidence: the receipts in the conformance table name the Guard
+  build that was probed. The Guards in this release are later builds. They
+  pass the tests here and have no host receipt of their own.
 - Tests, and CI on Ubuntu with Python 3.12 and on macOS with the system Python.
 - `docs/dhf-spec.en.md`: the English translation of the specification, written
   to the ASD-STE100 rules. The Chinese file stays the authority. A test keeps
