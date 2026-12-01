@@ -76,7 +76,11 @@ class ClaudeCodeGrantTest(unittest.TestCase):
         code, out, err = self.agent("grant-check", "no_such_action")
         self.assertEqual(code, 2)
         self.assertIn("unknown action", err)
-        self.assertEqual(self.audit(), [], "a check with no grant writes no record")
+        refused = self.audit()
+        self.assertEqual([(record["event"], record["action"], record["reason"]) for record in refused],
+                         [("group_grant_refused", "push_feature_branch", "NO_GRANT")],
+                         "a refused check of a known action is audited; level 0 and an unknown action are not")
+        self.assertEqual((refused[0]["workspace"], refused[0]["target"], refused[0]["profile"]), (str(self.repo), str(self.repo), "light"))
 
     def test_grant_check_use_and_record(self):
         out = self.grant("--ttl", "10m")
@@ -112,6 +116,8 @@ class ClaudeCodeGrantTest(unittest.TestCase):
         self.assertEqual(self.check()[0], 0)
         time.sleep(1.2)
         self.assertEqual(self.check(), (3, "not granted action=push_feature_branch reason=GRANT_EXPIRED"))
+        last = self.audit()[-1]
+        self.assertEqual((last["event"], last["reason"]), ("group_grant_refused", "GRANT_EXPIRED"))
 
         self.grant()
         self.assertEqual(self.check()[0], 0)

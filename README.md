@@ -59,21 +59,28 @@ The source of these six points is `docs/dhf-spec.md` (English:
 probes, and the receipts. Read it with:
 
 ```
-python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-version 2.1.332
+python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-version 2.1.333
 ```
 
 Limits of the evidence:
 
-- All receipts come from the reference setup of the source repository: one Mac
-  for Codex CLI 0.172.0, and the private probe repository
-  `bryanzk/dhf-host-probe` for Claude Code 2.1.332. No receipt was taken from
-  an installation made from this repository.
-- All seven functions have receipts on one host only (Codex CLI, one machine).
-  On Claude Code, Restrict has an adapter with probe receipts. Observe and Thread have an adapter with no probe receipt yet. Position, Contain, Empower, Transact, and the governed part of Restrict have source and tests, and no probe receipt yet.
-- The receipts name the adapter build that was probed. The adapters in this
-  repository are later builds that pass the tests here and have no host
-  receipt of their own. See `docs/adapters/claude-code.md` and
-  `docs/adapters/codex.md`.
+- The Codex CLI receipts come from the reference setup of the source
+  repository: one Mac, Codex CLI 0.172.0. The Codex adapter in this repository
+  is a later build that passes the tests here and has no host receipt of its
+  own. See `docs/adapters/codex.md`.
+- The local Claude Code receipts were taken on 2026-12-01 from an installation
+  made from this repository: Claude Code 2.1.333, one Mac, the private probe
+  repository `bryanzk/dhf-host-probe`, sessions started with `claude -p`. All
+  seven functions have receipts there. The executing agent session ran the
+  probes, not the owner. See `docs/adapters/claude-code.md`.
+- On Claude Code, Position, Empower, and Contain leave an audit trail only;
+  they are not a hard boundary.
+- A cloud session with one repository has receipts for Restrict only, from an
+  older adapter build. A cloud thread in a claude.ai Project runs no
+  repository hook.
+- A Claude Code receipt names the adapter build that was probed. A receipt of
+  another build does not count for this one
+  (`scripts/dhf_conformance.py require-receipt`).
 - Evidence becomes stale 30 days after the receipt, and when the host version
   changes.
 - The section "Gaps between the specification and the current state"

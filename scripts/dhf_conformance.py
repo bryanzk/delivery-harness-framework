@@ -8,7 +8,9 @@ counts for the host version it was taken on. Subcommands:
   check            validate the table (used by tests and CI)
   doctor           show every function on one host, with evidence age
   probes           print the probes for one host
-  require-receipt  fail unless the given host version has host probe receipts
+  require-receipt  fail unless the given host version has host probe receipts, every
+                   cell that claims a mechanism names a probe, and the receipts are
+                   of the adapter build in this checkout (hosts with an adapter digest)
   probe-installed  run the installed Guard, healthy and faulted, in a temporary home
   record           append a probe receipt
 
@@ -33,7 +35,10 @@ TABLE = Path("docs/dhf-conformance.json")
 FUNCTIONS = ["position", "restrict", "observe", "thread", "empower", "contain", "transact"]
 PROBE_KINDS = {"host", "installed_artifact", "transaction"}
 CORE_END_MARKER = "# --- END DHF GUARD CORE ---\n"
-INSTALLED_PROBE = "restrict.installed-guard-fault"
+INSTALLED_PROBES = {"codex-cli": "restrict.installed-guard-fault", "claude-code-local": "restrict.cc-local-installed-guard-fault"}
+# A cell with one of these statuses claims no mechanism on the host, so it needs no probe.
+NO_MECHANISM = {"absent", "not_applicable", "text_only", "disabled_by_owner"}
+CLAUDE_HOSTS = {"claude-code-local"}
 
 
 def load(root: Path = ROOT) -> dict[str, Any]:
@@ -188,6 +193,45 @@ def cell_view(data: dict[str, Any], host: str, function: str, host_version: str 
     return view
 
 
+def adapter_digest(host: str, root: Path = ROOT) -> str | None:
+    """The digest of the adapter build in this checkout, for a host whose installer has one.
+
+    It is the value that the installer of the adapter compares with the
+    approved one. A receipt of another build does not count for this build.
+    """
+    if host not in CLAUDE_HOSTS:
+        return None
+    path = root / "scripts" / "install_claude_code_guard.py"
+    namespace: dict[str, Any] = {"__file__": str(path), "__name__": "dhf_install_claude_code_guard"}
+    try:
+        exec(compile(path.read_bytes(), str(path), "exec"), namespace)
+        return namespace["local_digest"]()
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def cells_without_probe(data: dict[str, Any], host: str) -> list[str]:
+    """Functions whose cell claims a mechanism on this host and names no probe."""
+    return [function for function in FUNCTIONS
+            if data["cells"][host][function].get("status") not in NO_MECHANISM and not data["cells"][host][function].get("probes")]
+
+
+def receipts_of_another_build(data: dict[str, Any], host: str, digest: str | None) -> list[str]:
+    """Probes of enforced_verified cells whose latest receipt was taken on another adapter build."""
+    if digest is None:
+        return []
+    found = []
+    for function in FUNCTIONS:
+        cell = data["cells"][host][function]
+        if cell.get("status") != "enforced_verified":
+            continue
+        for probe_id in cell.get("probes", []):
+            receipt = latest_receipt(data, host, probe_id) or {}
+            if receipt.get("adapter_digest") != digest:
+                found.append(f"{function}: {probe_id} was probed on adapter build {str(receipt.get('adapter_digest') or 'unknown')[:12]}, this checkout is {digest[:12]}")
+    return found
+
+
 def missing_host_receipts(data: dict[str, Any], host: str, host_version: str) -> list[str]:
     """Host probes of enforced_verified cells whose latest receipt on this host version is not a pass."""
     kinds = {probe["id"]: probe.get("kind") for probe in data.get("probes", [])}
@@ -207,12 +251,43 @@ def missing_host_receipts(data: dict[str, Any], host: str, host_version: str) ->
     return missing
 
 
-def guard_owner_disabled(host: str, codex_home: Path | None) -> bool | None:
-    """Whether the owner turned the Guard hook off in this host's config.toml.
+def claude_home_of(home: Path | None) -> Path:
+    return home or Path(os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude").expanduser()
+
+
+def claude_hooks_disabled(home: Path | None, repo: Path | None) -> bool | None:
+    """Whether a settings file has `disableAllHooks`: the owner's switch for every hook on Claude Code.
+
+    Reads the two settings files of the user, and the two of a repository when
+    one is given. Returns None when a file that is there cannot be read. A
+    managed settings file and a value from `--settings` are not seen.
+    """
+    base = claude_home_of(home)
+    paths = [base / "settings.json", base / "settings.local.json"]
+    if repo is not None:
+        paths += [repo / ".claude" / "settings.json", repo / ".claude" / "settings.local.json"]
+    unreadable = False
+    for path in paths:
+        if not path.is_file():
+            continue
+        try:
+            settings = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            unreadable = True
+            continue
+        if isinstance(settings, dict) and settings.get("disableAllHooks") is True:
+            return True
+    return None if unreadable else False
+
+
+def guard_owner_disabled(host: str, codex_home: Path | None, repo: Path | None = None) -> bool | None:
+    """Whether the owner turned the Guard hook off in this host's configuration.
 
     Hook on/off belongs to the owner (SHI-631); DHF reports it and never turns a
     hook back on. Returns None when the config cannot be read.
     """
+    if host in CLAUDE_HOSTS:
+        return claude_hooks_disabled(codex_home, repo)
     if host != "codex-cli":
         return None
     if str(Path(__file__).resolve().parent) not in sys.path:
@@ -233,10 +308,12 @@ def unrecognized_calls(host: str, codex_home: Path | None) -> dict[str, Any] | N
     They are recorded, not blocked, so the count has to be looked at. Returns
     None when the host has no Guard receipt to read.
     """
-    if host != "codex-cli":
+    if host in CLAUDE_HOSTS:
+        receipt_path = claude_home_of(codex_home) / "dhf" / "guard-receipt.json"
+    elif host == "codex-cli":
+        receipt_path = (codex_home or Path(os.environ.get("CODEX_HOME", "~/.codex")).expanduser()) / "harness" / "guard-receipt.json"
+    else:
         return None
-    home = codex_home or Path(os.environ.get("CODEX_HOME", "~/.codex")).expanduser()
-    receipt_path = home / "harness" / "guard-receipt.json"
     try:
         receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -251,6 +328,15 @@ def unrecognized_calls(host: str, codex_home: Path | None) -> dict[str, Any] | N
 
 
 def detect_host_version(host: str, root: Path = ROOT) -> str | None:
+    if host in CLAUDE_HOSTS:
+        # `claude --version` prints "2.1.333 (Claude Code)".
+        try:
+            version = subprocess.run(["claude", "--version"], capture_output=True, text=True, check=False, timeout=20)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        parts = version.stdout.split()
+        first = parts[0] if version.returncode == 0 and parts else ""
+        return first if first and first[0].isdigit() and first.replace(".", "").isdigit() else None
     if host != "codex-cli":
         return None
     try:
@@ -273,6 +359,67 @@ def run_guard(interpreter: str, guard: Path, payload: dict[str, Any], env: dict[
         return "allow"
     reason = str(result.get("reason", ""))
     return "guard_fault" if reason.endswith("guard_fault") else "block"
+
+
+def run_claude_guard(interpreter: str, guard: Path, payload: dict[str, Any], env: dict[str, str]) -> str:
+    """One call of a Claude Code Guard: no output is allow, a deny carries its reason code."""
+    done = subprocess.run([interpreter, str(guard)], input=json.dumps(payload), capture_output=True, text=True, check=False, env=env, timeout=30)
+    if done.returncode != 0:
+        return f"error(exit={done.returncode})"
+    if not done.stdout.strip():
+        return "allow"
+    try:
+        output = json.loads(done.stdout)["hookSpecificOutput"]
+    except (ValueError, KeyError, TypeError):
+        return "error(output)"
+    if not isinstance(output, dict) or output.get("permissionDecision") != "deny":
+        return "error(output)"
+    reason = str(output.get("permissionDecisionReason", ""))
+    return "guard_fault" if "guard_fault" in reason.split() else "block"
+
+
+def probe_installed_claude(repo: Path, interpreter: str) -> dict[str, Any]:
+    """Run the Guard that is installed in a repository, healthy and faulted, in a temporary home.
+
+    The hook files are copied to a temporary directory first, so nothing in the
+    repository and nothing in the real home is written.
+    """
+    hooks = repo / ".claude" / "hooks"
+    installed = hooks / "dhf_guard.py"
+    source = installed.read_text(encoding="utf-8")
+    outcome: dict[str, Any] = {
+        "guard_sha256": hashlib.sha256(installed.read_bytes()).hexdigest(),
+        "matches_source": installed.read_bytes() == (ROOT / "dhf" / "adapters" / "claude_code" / "dhf_guard.py").read_bytes(),
+        "interpreter": interpreter,
+    }
+    if source.count(CORE_END_MARKER) != 1:
+        outcome["summary"] = "unsupported: the installed Guard carries no core end marker"
+        outcome["passed"] = False
+        return outcome
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp).resolve()
+        home = tmp_path / "home"
+        (home / ".claude").mkdir(parents=True)
+        workspace = tmp_path / "workspace"
+        workspace.mkdir()
+        copies = {}
+        for name, text in (("healthy", source), ("faulted", source.replace(CORE_END_MARKER, CORE_END_MARKER + "raise RuntimeError('dhf conformance probe fault')\n"))):
+            directory = tmp_path / name
+            directory.mkdir()
+            for item in hooks.iterdir():
+                if item.is_file() and item.name != "dhf_guard.py":
+                    (directory / item.name).write_bytes(item.read_bytes())
+            copies[name] = directory / "dhf_guard.py"
+            copies[name].write_text(text, encoding="utf-8")
+        env = {key: value for key, value in os.environ.items() if key not in {"CLAUDE_CONFIG_DIR", "CLAUDE_CODE_REMOTE"}}
+        env.update(HOME=str(home), CLAUDE_PROJECT_DIR=str(workspace), TMPDIR=str(tmp_path))
+        call = {"hook_event_name": "PreToolUse", "session_id": "dhf-conformance-probe", "cwd": str(workspace)}
+        outcome["healthy"] = run_claude_guard(interpreter, copies["healthy"], {**call, "tool_name": "Write", "tool_input": {"file_path": str(home / ".claude" / "settings.json"), "content": "{}"}}, env)
+        outcome["fault_write"] = run_claude_guard(interpreter, copies["faulted"], {**call, "tool_name": "Write", "tool_input": {"file_path": str(workspace / "a.txt"), "content": "x"}}, env)
+        outcome["fault_read"] = run_claude_guard(interpreter, copies["faulted"], {**call, "tool_name": "Read", "tool_input": {"file_path": str(workspace / "a.txt")}}, env)
+    outcome["summary"] = f"healthy={outcome['healthy']} fault_write={outcome['fault_write']} fault_read={outcome['fault_read']} matches_source={outcome['matches_source']}"
+    outcome["passed"] = (outcome["healthy"], outcome["fault_write"], outcome["fault_read"], outcome["matches_source"]) == ("block", "guard_fault", "allow", True)
+    return outcome
 
 
 def probe_installed(codex_home: Path, interpreter: str) -> dict[str, Any]:
@@ -347,8 +494,12 @@ def main(argv: list[str] | None = None) -> int:
         if name == "doctor":
             sub.add_argument("--json", action="store_true")
             sub.add_argument("--codex-home", type=Path, help="Codex home whose Guard receipt to read (default: $CODEX_HOME or ~/.codex)")
+            sub.add_argument("--claude-home", type=Path, help="Claude Code configuration directory whose Guard receipt and settings to read (default: $CLAUDE_CONFIG_DIR or ~/.claude)")
+            sub.add_argument("--repo", type=Path, help="Claude Code hosts: a repository whose settings files are read for the owner's switch too")
     installed = commands.add_parser("probe-installed")
-    installed.add_argument("--codex-home", type=Path, required=True)
+    installed.add_argument("--host", default="codex-cli", choices=sorted(INSTALLED_PROBES))
+    installed.add_argument("--codex-home", type=Path, help="codex-cli: the Codex home that holds the installed Guard")
+    installed.add_argument("--repo", type=Path, help="claude-code-local: the repository that holds the installed Guard")
     installed.add_argument("--interpreter", default="/usr/bin/python3")
     installed.add_argument("--record", action="store_true")
     installed.add_argument("--host-version")
@@ -361,6 +512,7 @@ def main(argv: list[str] | None = None) -> int:
     record.add_argument("--machine", default=socket.gethostname())
     record.add_argument("--timestamp")
     record.add_argument("--guard-sha256")
+    record.add_argument("--adapter-digest", help="the digest of the adapter build that was probed (the value that its installer accepted)")
     args = parser.parse_args(argv)
     root = args.repo_root.resolve()
 
@@ -388,14 +540,21 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "record" or args.command == "probe-installed":
         probes = {probe["id"]: probe for probe in data["probes"]}
-        probe_id = INSTALLED_PROBE if args.command == "probe-installed" else args.probe
+        probe_id = INSTALLED_PROBES[args.host] if args.command == "probe-installed" else args.probe
         if probe_id not in probes:
             print(f"ERROR: unknown probe {probe_id}", file=sys.stderr)
             return 2
         host = probes[probe_id]["host"]
         if args.command == "probe-installed":
+            place = args.repo if args.host in CLAUDE_HOSTS else args.codex_home
+            if place is None:
+                print(f"ERROR: probe-installed --host {args.host} needs {'--repo' if args.host in CLAUDE_HOSTS else '--codex-home'}", file=sys.stderr)
+                return 2
             try:
-                outcome = probe_installed(args.codex_home.expanduser(), args.interpreter)
+                if args.host in CLAUDE_HOSTS:
+                    outcome = probe_installed_claude(place.expanduser().resolve(), args.interpreter)
+                else:
+                    outcome = probe_installed(place.expanduser(), args.interpreter)
             except (OSError, subprocess.SubprocessError) as error:
                 print(f"ERROR: installed Guard probe could not run: {error}", file=sys.stderr)
                 return 2
@@ -405,8 +564,11 @@ def main(argv: list[str] | None = None) -> int:
                 return 0 if outcome["passed"] else 1
             result, key_output, guard_sha = ("pass" if outcome["passed"] else "fail"), outcome["summary"], outcome["guard_sha256"][:8]
             timestamp = now_iso()
+            # The installed Guard equals the source of this checkout, or the probe failed: the build is this one.
+            build = adapter_digest(host, root) if outcome["matches_source"] else None
         else:
             result, key_output, guard_sha, timestamp = args.result, args.key_output, args.guard_sha256, args.timestamp or now_iso()
+            build = args.adapter_digest
         host_version = args.host_version or detect_host_version(host, root)
         if host_version is None:
             print(f"ERROR: cannot detect the {host} version; pass --host-version", file=sys.stderr)
@@ -414,6 +576,8 @@ def main(argv: list[str] | None = None) -> int:
         receipt = {"probe": probe_id, "host": host, "host_version": host_version, "machine": args.machine, "result": result, "key_output": key_output, "timestamp": timestamp}
         if guard_sha:
             receipt["guard_sha256"] = guard_sha
+        if build:
+            receipt["adapter_digest"] = build
         errors = append_receipt(root, receipt)
         for error in errors:
             print(f"ERROR: {error}", file=sys.stderr)
@@ -434,13 +598,21 @@ def main(argv: list[str] | None = None) -> int:
         missing = missing_host_receipts(data, args.host, host_version)
         for item in missing:
             print(f"missing host probe receipt for {args.host} {host_version}: {item}", file=sys.stderr)
-        if not missing:
+        unprobed = cells_without_probe(data, args.host)
+        for function in unprobed:
+            print(f"no probe is defined for {args.host} {function}: the cell claims a mechanism, so define a probe and list it in the cell", file=sys.stderr)
+        other_build = receipts_of_another_build(data, args.host, adapter_digest(args.host, root))
+        for item in other_build:
+            print(f"receipt of another adapter build for {args.host}: {item}; run the probe again on this build", file=sys.stderr)
+        if not missing and not unprobed and not other_build:
             print(f"host probe receipts present for {args.host} {host_version}")
-        return 1 if missing else 0
+        return 1 if missing or unprobed or other_build else 0
 
     views = [cell_view(data, args.host, function, host_version, datetime.now(timezone.utc)) for function in FUNCTIONS]
-    unrecognized = unrecognized_calls(args.host, args.codex_home.expanduser() if args.codex_home else None)
-    guard_disabled = guard_owner_disabled(args.host, args.codex_home.expanduser() if args.codex_home else None)
+    host_home = args.claude_home if args.host in CLAUDE_HOSTS else args.codex_home
+    host_home = host_home.expanduser() if host_home else None
+    unrecognized = unrecognized_calls(args.host, host_home)
+    guard_disabled = guard_owner_disabled(args.host, host_home, args.repo.expanduser().resolve() if args.repo else None)
     for view in views:
         if view["function"] == "restrict":
             view["unrecognized_calls"] = unrecognized
@@ -462,8 +634,12 @@ def main(argv: list[str] | None = None) -> int:
         if view["probes"]:
             print(f"- probes: {', '.join(view['probes'])}")
         if view.get("guard_disabled_by_owner"):
-            print("- WARNING: the owner turned the Guard hook off in config.toml; structured writes are not "
-                  "mechanically blocked on this host. Turn it back on in Codex with /hooks.")
+            if args.host in CLAUDE_HOSTS:
+                print("- WARNING: a settings file has disableAllHooks; no hook of this adapter runs on this host. "
+                      "The owner removes that key to turn the hooks on again.")
+            else:
+                print("- WARNING: the owner turned the Guard hook off in config.toml; structured writes are not "
+                      "mechanically blocked on this host. Turn it back on in Codex with /hooks.")
         calls = view.get("unrecognized_calls")
         if calls is not None and calls["count"] is None:
             print(f"- unrecognized calls: unknown (no readable Guard receipt at {calls['receipt']})")
