@@ -12,6 +12,10 @@
   of an evidence record are now in the core. The Codex observer runs a
   verbatim copy (`hooks/evidence_records.py`) and writes the same records as
   before.
+- `dhf/core/bearing.py`: the call of the workspace's recovery helper, the items
+  of the session bearing, and its receipt are now in the core. The Codex hook
+  runs a verbatim copy (`hooks/bearing.py`). The bearing has two new lines,
+  `confirmed_facts` and `blockers`; the four lines that it had are the same.
 
 ## v0.1.0
 

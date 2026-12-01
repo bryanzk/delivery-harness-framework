@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "targets": [
+    {"source": "dhf/adapters/codex/hooks/bearing.py", "target": "hooks/bearing.py", "mode": 493},
     {"source": "dhf/adapters/codex/hooks/compaction_counter.py", "target": "hooks/compaction_counter.py", "mode": 493},
     {"source": "dhf/adapters/codex/hooks/compaction_probe.py", "target": "hooks/compaction_probe.py", "mode": 493},
     {"source": "dhf/adapters/codex/hooks/compaction_recorder.py", "target": "hooks/compaction_recorder.py", "mode": 493},
