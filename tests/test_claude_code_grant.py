@@ -209,11 +209,22 @@ class ClaudeCodeGrantTest(unittest.TestCase):
                    with_change(lambda r: r.pop("audit_id")), with_change(lambda r: r.update(session_id=5)),
                    with_change(lambda r: r.pop("session_id")), with_change(lambda r: r.pop("workspace")), with_change(lambda r: r.pop("once")),
                    with_change(lambda r: r.pop("targets")), with_change(lambda r: r.update(workspace=None)),
+                   with_change(lambda r: r.pop("group")), with_change(lambda r: r.update(group="another_group")), with_change(lambda r: r.update(group=None)),
                    with_change(lambda r: r.update(workspace=str(self.other)))]
         for text in damaged:
             write(self.grant_file(), text)
             code, out = self.check()
             self.assertEqual((code, out), (3, "not granted action=push_feature_branch reason=GRANT_INVALID"), text)
+        self.assertEqual(self.audit("group_grant_use"), [])
+        # A damaged single-use grant is not spent and not audited as used.
+        for change in (lambda r: r.pop("group"), lambda r: r.pop("session_id"), lambda r: r.pop("audit_id")):
+            data = json.loads(good)
+            data["grants"]["feature_delivery"]["once"] = True
+            change(data["grants"]["feature_delivery"])
+            write(self.grant_file(), json.dumps(data))
+            kept = self.grant_file().read_bytes()
+            self.assertEqual(self.check(), (3, "not granted action=push_feature_branch reason=GRANT_INVALID"))
+            self.assertEqual(self.grant_file().read_bytes(), kept)
         self.assertEqual(self.audit("group_grant_use"), [])
         # A record copied to another workspace's file does not grant there.
         other_file = state_records.grants_path(self.state, str(self.other))
