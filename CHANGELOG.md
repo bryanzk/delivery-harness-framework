@@ -16,6 +16,10 @@
   of the session bearing, and its receipt are now in the core. The Codex hook
   runs a verbatim copy (`hooks/bearing.py`). The bearing has two new lines,
   `confirmed_facts` and `blockers`; the four lines that it had are the same.
+- Observe for Claude Code: `dhf/adapters/claude_code/dhf_observer.py` writes one
+  evidence record for each tool call that ran. A record keeps no command text
+  and no output text. `scripts/install_claude_code_guard.py` now installs three
+  hook files and the registrations of three events. No host probe receipt yet.
 
 ## v0.1.0
 

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Install the DHF Guard for Claude Code into one repository.
+"""Install the DHF adapter for Claude Code into one repository.
 
-The Guard travels with the repository: the adapter is copied to
-`.claude/hooks/dhf_guard.py` and registered in `.claude/settings.json`, so a
-local session and a single-repository cloud session both load it from the clone.
+The adapter travels with the repository: its hooks are copied to
+`.claude/hooks/` and registered in `.claude/settings.json`, so a local session
+and a single-repository cloud session both load them from the clone.
 
 Default is `--check`: report what differs and change nothing. `--write` applies
 it. Entries that other tools registered are kept; only the entries whose command
-runs `.claude/hooks/dhf_guard.py` are replaced.
+runs one of this adapter's hooks are replaced.
 
 A repository's `.claude/settings.json` is a control file. Run `--write` only
 with the owner's authorization for that repository.
@@ -20,15 +20,24 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ADAPTER = ROOT / "dhf" / "adapters" / "claude_code" / "dhf_guard.py"
-FRAGMENT = ROOT / "dhf" / "adapters" / "claude_code" / "settings.fragment.json"
-GUARD_RELATIVE = Path(".claude") / "hooks" / "dhf_guard.py"
+ADAPTER_DIR = ROOT / "dhf" / "adapters" / "claude_code"
+ADAPTER = ADAPTER_DIR / "dhf_guard.py"
+FRAGMENT = ADAPTER_DIR / "settings.fragment.json"
+HOOKS_RELATIVE = Path(".claude") / "hooks"
+GUARD_RELATIVE = HOOKS_RELATIVE / "dhf_guard.py"
 SETTINGS_RELATIVE = Path(".claude") / "settings.json"
-MANAGED_MARK = ".claude/hooks/dhf_guard.py"
+# (label of the report line, file name). Each file is copied to .claude/hooks/ under the same name.
+FILES = (
+    ("GUARD", "dhf_guard.py"),
+    ("OBSERVER", "dhf_observer.py"),
+    ("EVIDENCE_RECORDS", "dhf_evidence_records.py"),
+)
+# A hook is this adapter's when its command runs one of these files.
+MANAGED_MARKS = (".claude/hooks/dhf_guard.py", ".claude/hooks/dhf_observer.py")
 
 
 def is_managed_hook(hook: object) -> bool:
-    return isinstance(hook, dict) and MANAGED_MARK in str(hook.get("command", ""))
+    return isinstance(hook, dict) and any(mark in str(hook.get("command", "")) for mark in MANAGED_MARKS)
 
 
 def without_managed_hooks(groups: list) -> list:
@@ -50,15 +59,21 @@ def without_managed_hooks(groups: list) -> list:
 
 
 def merged_settings(current: dict, fragment: dict) -> dict:
-    """Return settings with the managed PreToolUse entries replaced by the fragment's."""
+    """Return settings with the managed entries of every event replaced by the fragment's.
+
+    An event that the fragment no longer names loses its managed entries too.
+    """
     result = json.loads(json.dumps(current))
     hooks = result.setdefault("hooks", {})
     if not isinstance(hooks, dict):
         raise ValueError("settings key 'hooks' must be an object")
-    existing = hooks.get("PreToolUse", [])
-    if not isinstance(existing, list):
-        raise ValueError("settings key 'hooks.PreToolUse' must be a list")
-    hooks["PreToolUse"] = without_managed_hooks(existing) + fragment["hooks"]["PreToolUse"]
+    for event in sorted(set(hooks) | set(fragment["hooks"])):
+        existing = hooks.get(event, [])
+        if not isinstance(existing, list):
+            raise ValueError(f"settings key 'hooks.{event}' must be a list")
+        merged = without_managed_hooks(existing) + fragment["hooks"].get(event, [])
+        if merged or event in hooks:
+            hooks[event] = merged
     return result
 
 
@@ -84,10 +99,9 @@ def main(argv: list[str] | None = None) -> int:
     if not repo.is_dir():
         print(f"ERROR:{repo} is not a directory", file=sys.stderr)
         return 2
-    guard_target = repo / GUARD_RELATIVE
     settings_target = repo / SETTINGS_RELATIVE
     try:
-        adapter_text = ADAPTER.read_text(encoding="utf-8")
+        sources = {name: (ADAPTER_DIR / name).read_text(encoding="utf-8") for _, name in FILES}
         fragment = json.loads(FRAGMENT.read_text(encoding="utf-8"))
         current = load_settings(settings_target)
         wanted = merged_settings(current, fragment)
@@ -95,27 +109,32 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR:{error}", file=sys.stderr)
         return 2
 
-    guard_state = (
-        "missing" if not guard_target.exists()
-        else "current" if guard_target.read_text(encoding="utf-8") == adapter_text
-        else "stale"
-    )
+    def file_state(target: Path, text: str) -> str:
+        if not target.exists():
+            return "missing"
+        return "current" if target.read_text(encoding="utf-8") == text else "stale"
+
+    states = {name: file_state(repo / HOOKS_RELATIVE / name, sources[name]) for _, name in FILES}
     settings_state = "current" if wanted == current else ("missing" if not settings_target.exists() else "stale")
 
     if args.write:
-        if guard_state != "current":
-            guard_target.parent.mkdir(parents=True, exist_ok=True)
-            guard_target.write_text(adapter_text, encoding="utf-8")
-            guard_target.chmod(0o755)
-            guard_state = "current"
+        # Files first, registration last: a registered hook must find its file.
+        for _, name in FILES:
+            if states[name] != "current":
+                target = repo / HOOKS_RELATIVE / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(sources[name], encoding="utf-8")
+                target.chmod(0o755)
+                states[name] = "current"
         if settings_state != "current":
             settings_target.parent.mkdir(parents=True, exist_ok=True)
             settings_target.write_text(json.dumps(wanted, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             settings_state = "current"
 
-    print(f"GUARD:{guard_state}:{guard_target}")
+    for label, name in FILES:
+        print(f"{label}:{states[name]}:{repo / HOOKS_RELATIVE / name}")
     print(f"SETTINGS:{settings_state}:{settings_target}")
-    if guard_state == "current" and settings_state == "current":
+    if settings_state == "current" and all(state == "current" for state in states.values()):
         print("claude code guard installed and current")
         return 0
     print("run with --write to install (owner authorization required for the target repository)", file=sys.stderr)
