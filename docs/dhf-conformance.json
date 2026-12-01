@@ -1230,10 +1230,10 @@
         "note": "Repository hooks do not run in a cloud thread of a claude.ai Project, so no mechanism of this adapter runs there. The function is carried by written rules only."
       },
       "transact": {
-        "status": "text_only",
+        "status": "not_applicable",
         "mechanism": "",
         "probes": [],
-        "note": "Repository hooks do not run in a cloud thread of a claude.ai Project, so no mechanism of this adapter runs there. The function is carried by written rules only."
+        "note": "Transact releases control files into a runtime. A cloud thread of a claude.ai Project runs no repository hook, so there is no runtime of this adapter to release into, and the installer does not run there."
       }
     },
     "agy-cli": {

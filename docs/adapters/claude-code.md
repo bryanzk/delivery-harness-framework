@@ -16,8 +16,8 @@ their receipts are in `docs/dhf-conformance.json`:
   need a cloud session of the owner. Position, Empower, and Contain are
   `absent`: the owner's records are on the owner's machine. Transact is
   `not_applicable`: a cloud session has no release step.
-- Cloud thread in a claude.ai Project: every function is `text_only`.
-  Repository hooks do not run there.
+- Cloud thread in a claude.ai Project: every function is `text_only`, and
+  Transact is `not_applicable`. Repository hooks do not run there.
 
 Who ran the local probes: the executing session, not the owner. Where a probe
 needs the owner's command, the executing session ran `dhf-task` through a

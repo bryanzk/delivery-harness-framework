@@ -14,8 +14,9 @@ setup.
 
 ## Status
 
-- The first release is `v0.1.0`. A release has a tag and a sha256 manifest of
-  every file (`scripts/build_release_manifest.py`).
+- The current release is `v0.2.0`; the first one was `v0.1.0`. A release has a
+  tag and a sha256 manifest of every file
+  (`scripts/build_release_manifest.py`). `CHANGELOG.md` lists the changes.
 - In this repository: the specification, the host conformance table, the
   host-neutral Guard core, the Codex adapter, the Claude Code adapter with its
   installer, the packet and evidence schemas, and the tools that check them.
@@ -24,8 +25,7 @@ setup.
   in the source repository. Here the adapter is under `dhf/adapters/codex/`,
   and the script `scripts/sync_codex_home.sh` is not in this repository.
 - The specification, `docs/dhf-spec.md`, is in Chinese. `docs/dhf-spec.en.md` is
-  its English translation, line by line. For `v0.1.0` the Chinese text is the
-  authority.
+  its English translation, line by line. The Chinese text is the authority.
 
 ## What DHF holds constant
 

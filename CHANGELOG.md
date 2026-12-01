@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v0.2.0
+
+The Claude Code adapter now covers all seven functions on a local session, with
+host probe receipts. Position, Empower, and Contain leave an audit trail only;
+they are not a hard boundary.
+
 - `dhf/core/state_records.py`: the rules and the formats of the profile, phase,
   and group grant records are now in the core. The Codex adapter runs a
   verbatim copy (`hooks/state_records.py`). The command line of `codex-task`,
@@ -66,7 +72,7 @@
   that claims a mechanism names no probe, and when a receipt is of another
   adapter build (`adapter_digest`).
 - Conformance table: `absent` now means that the function is not wired on the
-  host. Transact on a cloud session is `not_applicable`.
+  host. Transact on the two cloud hosts is `not_applicable`.
 - `dhf-task grant-check`: a refused check of a known action writes one audit
   record (`group_grant_refused`).
 - Specification, section 9: the enforcement point of group authorization is
