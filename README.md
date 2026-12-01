@@ -14,7 +14,7 @@ setup.
 
 ## Status
 
-- The current release is `v0.2.0`; the first one was `v0.1.0`. A release has a
+- The current release is `v0.2.1`; the first one was `v0.1.0`. A release has a
   tag and a sha256 manifest of every file
   (`scripts/build_release_manifest.py`). `CHANGELOG.md` lists the changes.
 - In this repository: the specification, the host conformance table, the
@@ -75,8 +75,9 @@ Limits of the evidence:
   probes, not the owner. See `docs/adapters/claude-code.md`.
 - On Claude Code, Position, Empower, and Contain leave an audit trail only;
   they are not a hard boundary.
-- A cloud session with one repository has receipts for Restrict only, from an
-  older adapter build. A cloud thread in a claude.ai Project runs no
+- A cloud session with one repository has receipts for Restrict, Observe, and
+  Thread (2026-12-01, a cloud scheduled-task run that the executing agent
+  session started). Position, Empower, and Contain are not wired there. A cloud thread in a claude.ai Project runs no
   repository hook.
 - A Claude Code receipt names the adapter build that was probed. A receipt of
   another build does not count for this one

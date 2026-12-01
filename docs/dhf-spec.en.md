@@ -123,7 +123,7 @@ This section is the only location in the specification where host names can appe
 | --- | --- | --- | --- | --- |
 | I-1 to I-5, I-7, I-8 | Repository files, templates, CI, runner | Applicable | Applicable | Applicable |
 | I-6, enforcement point outside the host | Branch protection, CI, runner, credential scope | Applicable | Applicable | Applicable |
-| I-6, enforcement point in the host | Hook | Verified on 2026-11-27 (Mac Studio, Codex CLI 0.172.0) | Verified on 2026-12-01 (probe repository, Claude Code 2.1.333) | Single-repository session: verified on 2026-11-27 (probe repository). Project thread: does not run the hooks of the repository |
+| I-6, enforcement point in the host | Hook | Verified on 2026-11-27 (Mac Studio, Codex CLI 0.172.0) | Verified on 2026-12-01 (probe repository, Claude Code 2.1.333) | Single-repository session: verified on 2026-12-01 (probe repository, Claude Code 2.1.333). Project thread: does not run the hooks of the repository |
 
 - Each cell in this table must have an evidence date. Mark a cell as "stale" when its date is more than 30 days old.
 - "Verified" is true only for the machine and the host version that the cell gives. Other machines and other versions must be probed again.
