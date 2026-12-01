@@ -175,7 +175,7 @@ Rules:
 - Normalize the target paths before they go into the core: resolve relative paths and symbolic links.
 - The original tool name is only for the record. The core must not use the original tool name to make a decision.
 - When the adapter cannot classify a call, the action type is "unrecognized". Each "unrecognized" call must leave a record.
-- The profile decides whether an "unrecognized" call is blocked. The governed profile blocks the call. The other profiles only record it.
+- The profile decides whether an "unrecognized" call is blocked. The governed profile blocks such a call of the write type. The other profiles only record it.
 - The number of "unrecognized" calls must be in the status report. After the host version changes, a number larger than 0 must be resolved.
 - When the adapter cannot get the target paths, it leaves the target paths empty and writes "target not resolved" in the record. It must not guess.
 

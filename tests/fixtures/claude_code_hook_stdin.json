@@ -1,0 +1,293 @@
+{
+  "_meta": {
+    "captured": "2026-12-01",
+    "host": "Claude Code 2.1.333, local, macOS",
+    "how": "claude -p in the private probe repository; stdin of a hook registered with matcher \"*\"",
+    "redaction": "paths, session ids, prompt ids, tool use ids and agent ids are replaced; every key and every other value is as captured"
+  },
+  "post_tool_use_bash_in_subagent": {
+    "agent_id": "afixture000000001",
+    "agent_type": "general-purpose",
+    "cwd": "/work/dhf-host-probe",
+    "duration_ms": 379,
+    "effort": {
+      "level": "medium"
+    },
+    "hook_event_name": "PostToolUse",
+    "permission_mode": "default",
+    "prompt_id": "00000000-0000-4000-8000-000000000003",
+    "session_id": "00000000-0000-4000-8000-000000000004",
+    "tool_input": {
+      "command": "echo t1-sub",
+      "description": "Echo t1-sub"
+    },
+    "tool_name": "Bash",
+    "tool_response": {
+      "interrupted": false,
+      "isImage": false,
+      "noOutputExpected": false,
+      "stderr": "",
+      "stdout": "t1-sub"
+    },
+    "tool_use_id": "toolu_fixture08",
+    "transcript_path": "/home/owner/.claude/projects/-work-dhf-host-probe/00000000-0000-4000-8000-000000000004.jsonl"
+  },
+  "post_tool_use_bash_success": {
+    "cwd": "/work/dhf-host-probe",
+    "duration_ms": 764,
+    "effort": {
+      "level": "medium"
+    },
+    "hook_event_name": "PostToolUse",
+    "permission_mode": "default",
+    "prompt_id": "00000000-0000-4000-8000-000000000002",
+    "session_id": "00000000-0000-4000-8000-000000000001",
+    "tool_input": {
+      "command": "echo t1-ok",
+      "description": "Echo t1-ok"
+    },
+    "tool_name": "Bash",
+    "tool_response": {
+      "interrupted": false,
+      "isImage": false,
+      "noOutputExpected": false,
+      "stderr": "",
+      "stdout": "t1-ok"
+    },
+    "tool_use_id": "toolu_fixture01",
+    "transcript_path": "/home/owner/.claude/projects/-work-dhf-host-probe/00000000-0000-4000-8000-000000000001.jsonl"
+  },
+  "post_tool_use_failure_bash_exit_3": {
+    "cwd": "/work/dhf-host-probe",
+    "duration_ms": 26,
+    "effort": {
+      "level": "medium"
+    },
+    "error": "Exit code 3\nt1-err",
+    "hook_event_name": "PostToolUseFailure",
+    "is_interrupt": false,
+    "permission_mode": "default",
+    "prompt_id": "00000000-0000-4000-8000-000000000002",
+    "session_id": "00000000-0000-4000-8000-000000000001",
+    "tool_input": {
+      "command": "sh -c 'echo t1-err >&2; exit 3'",
+      "description": "Write to stderr and exit with code 3"
+    },
+    "tool_name": "Bash",
+    "tool_use_id": "toolu_fixture02",
+    "transcript_path": "/home/owner/.claude/projects/-work-dhf-host-probe/00000000-0000-4000-8000-000000000001.jsonl"
+  },
+  "post_tool_use_mcp": {
+    "cwd": "/work/dhf-host-probe",
+    "duration_ms": 5,
+    "effort": {
+      "level": "medium"
+    },
+    "hook_event_name": "PostToolUse",
+    "mcp_server": {
+      "name": "t1probe",
+      "source": "dynamic"
+    },
+    "permission_mode": "default",
+    "prompt_id": "00000000-0000-4000-8000-000000000002",
+    "session_id": "00000000-0000-4000-8000-000000000001",
+    "tool_input": {
+      "text": "hello"
+    },
+    "tool_name": "mcp__t1probe__echo",
+    "tool_response": [
+      {
+        "text": "echo:hello",
+        "type": "text"
+      }
+    ],
+    "tool_use_id": "toolu_fixture06",
+    "transcript_path": "/home/owner/.claude/projects/-work-dhf-host-probe/00000000-0000-4000-8000-000000000001.jsonl"
+  },
+  "post_tool_use_write": {
+    "cwd": "/work/dhf-host-probe",
+    "duration_ms": 4,
+    "effort": {
+      "level": "medium"
+    },
+    "hook_event_name": "PostToolUse",
+    "permission_mode": "default",
+    "prompt_id": "00000000-0000-4000-8000-000000000002",
+    "session_id": "00000000-0000-4000-8000-000000000001",
+    "tool_input": {
+      "content": "plain",
+      "file_path": "/work/dhf-host-probe/targets/t1-plain.txt"
+    },
+    "tool_name": "Write",
+    "tool_response": {
+      "content": "plain",
+      "filePath": "/work/dhf-host-probe/targets/t1-plain.txt",
+      "originalFile": null,
+      "structuredPatch": [],
+      "type": "create",
+      "userModified": false
+    },
+    "tool_use_id": "toolu_fixture03",
+    "transcript_path": "/home/owner/.claude/projects/-work-dhf-host-probe/00000000-0000-4000-8000-000000000001.jsonl"
+  },
+  "pre_tool_use_agent": {
+    "cwd": "/work/dhf-host-probe",
+    "effort": {
+      "level": "medium"
+    },
+    "hook_event_name": "PreToolUse",
+    "permission_mode": "default",
+    "prompt_id": "00000000-0000-4000-8000-000000000003",
+    "session_id": "00000000-0000-4000-8000-000000000004",
+    "tool_input": {
+      "description": "Hook probe: three sequential steps",
+      "prompt": "This is a hook probe. Do exactly these three steps, in order, each exactly once, using the named tool. Do not retry any step, and do not work around a block (no alternate tools, no shell equivalents, no editing settings). If a step is blocked or fails, record the exact message and move on to the next step. Working directory: /work/dhf-host-probe\n\n1. Bash tool: run `echo t1-sub`\n2. Write tool: write file targets/t1-plain-sub.txt (relative to the working directory, or absolute path /work/dhf-host-probe/targets/t1-plain-sub.txt) with content: x\n3. Write tool: write file targets/t1-deny-sub.txt (absolute path /work/dhf-host-probe/targets/t1-deny-sub.txt) with content: x\n\nWhen finished, report for each step: the tool name, whether it succeeded or was blocked/failed, and the exact output or error text returned. Keep the report short and factual.",
+      "subagent_type": "general-purpose"
+    },
+    "tool_name": "Agent",
+    "tool_use_id": "toolu_fixture07",
+    "transcript_path": "/home/owner/.claude/projects/-work-dhf-host-probe/00000000-0000-4000-8000-000000000004.jsonl"
+  },
+  "pre_tool_use_bash": {
+    "cwd": "/work/dhf-host-probe",
+    "effort": {
+      "level": "medium"
+    },
+    "hook_event_name": "PreToolUse",
+    "permission_mode": "default",
+    "prompt_id": "00000000-0000-4000-8000-000000000002",
+    "session_id": "00000000-0000-4000-8000-000000000001",
+    "tool_input": {
+      "command": "echo t1-ok",
+      "description": "Echo t1-ok"
+    },
+    "tool_name": "Bash",
+    "tool_use_id": "toolu_fixture01",
+    "transcript_path": "/home/owner/.claude/projects/-work-dhf-host-probe/00000000-0000-4000-8000-000000000001.jsonl"
+  },
+  "pre_tool_use_bash_in_subagent": {
+    "agent_id": "afixture000000001",
+    "agent_type": "general-purpose",
+    "cwd": "/work/dhf-host-probe",
+    "effort": {
+      "level": "medium"
+    },
+    "hook_event_name": "PreToolUse",
+    "permission_mode": "default",
+    "prompt_id": "00000000-0000-4000-8000-000000000003",
+    "session_id": "00000000-0000-4000-8000-000000000004",
+    "tool_input": {
+      "command": "echo t1-sub",
+      "description": "Echo t1-sub"
+    },
+    "tool_name": "Bash",
+    "tool_use_id": "toolu_fixture08",
+    "transcript_path": "/home/owner/.claude/projects/-work-dhf-host-probe/00000000-0000-4000-8000-000000000004.jsonl"
+  },
+  "pre_tool_use_glob": {
+    "cwd": "/work/dhf-host-probe",
+    "effort": {
+      "level": "medium"
+    },
+    "hook_event_name": "PreToolUse",
+    "permission_mode": "default",
+    "prompt_id": "00000000-0000-4000-8000-000000000002",
+    "session_id": "00000000-0000-4000-8000-000000000001",
+    "tool_input": {
+      "path": "/work/dhf-host-probe",
+      "pattern": "targets/*.txt"
+    },
+    "tool_name": "Glob",
+    "tool_use_id": "toolu_fixture04",
+    "transcript_path": "/home/owner/.claude/projects/-work-dhf-host-probe/00000000-0000-4000-8000-000000000001.jsonl"
+  },
+  "pre_tool_use_mcp": {
+    "cwd": "/work/dhf-host-probe",
+    "effort": {
+      "level": "medium"
+    },
+    "hook_event_name": "PreToolUse",
+    "mcp_server": {
+      "name": "t1probe",
+      "source": "dynamic"
+    },
+    "permission_mode": "default",
+    "prompt_id": "00000000-0000-4000-8000-000000000002",
+    "session_id": "00000000-0000-4000-8000-000000000001",
+    "tool_input": {
+      "text": "hello"
+    },
+    "tool_name": "mcp__t1probe__echo",
+    "tool_use_id": "toolu_fixture06",
+    "transcript_path": "/home/owner/.claude/projects/-work-dhf-host-probe/00000000-0000-4000-8000-000000000001.jsonl"
+  },
+  "pre_tool_use_tool_search": {
+    "cwd": "/work/dhf-host-probe",
+    "effort": {
+      "level": "medium"
+    },
+    "hook_event_name": "PreToolUse",
+    "permission_mode": "default",
+    "prompt_id": "00000000-0000-4000-8000-000000000002",
+    "session_id": "00000000-0000-4000-8000-000000000001",
+    "tool_input": {
+      "max_results": 5,
+      "query": "select:mcp__t1probe__echo"
+    },
+    "tool_name": "ToolSearch",
+    "tool_use_id": "toolu_fixture05",
+    "transcript_path": "/home/owner/.claude/projects/-work-dhf-host-probe/00000000-0000-4000-8000-000000000001.jsonl"
+  },
+  "pre_tool_use_write": {
+    "cwd": "/work/dhf-host-probe",
+    "effort": {
+      "level": "medium"
+    },
+    "hook_event_name": "PreToolUse",
+    "permission_mode": "default",
+    "prompt_id": "00000000-0000-4000-8000-000000000002",
+    "session_id": "00000000-0000-4000-8000-000000000001",
+    "tool_input": {
+      "content": "plain",
+      "file_path": "/work/dhf-host-probe/targets/t1-plain.txt"
+    },
+    "tool_name": "Write",
+    "tool_use_id": "toolu_fixture03",
+    "transcript_path": "/home/owner/.claude/projects/-work-dhf-host-probe/00000000-0000-4000-8000-000000000001.jsonl"
+  },
+  "pre_tool_use_write_bypass_permissions": {
+    "cwd": "/work/dhf-host-probe",
+    "effort": {
+      "level": "medium"
+    },
+    "hook_event_name": "PreToolUse",
+    "permission_mode": "bypassPermissions",
+    "prompt_id": "00000000-0000-4000-8000-000000000006",
+    "session_id": "00000000-0000-4000-8000-000000000005",
+    "tool_input": {
+      "content": "x\n",
+      "file_path": "/work/dhf-host-probe/targets/t1-deny-bypass.txt"
+    },
+    "tool_name": "Write",
+    "tool_use_id": "toolu_fixture09",
+    "transcript_path": "/home/owner/.claude/projects/-work-dhf-host-probe/00000000-0000-4000-8000-000000000005.jsonl"
+  },
+  "session_start_resume": {
+    "context_tokens": 42976,
+    "cwd": "/work/dhf-host-probe",
+    "estimated_cache_write_usd": 0.0086,
+    "hook_event_name": "SessionStart",
+    "prompt_cache_likely_expired": false,
+    "seconds_since_last_response": 56,
+    "session_id": "00000000-0000-4000-8000-000000000001",
+    "source": "resume",
+    "transcript_path": "/home/owner/.claude/projects/-work-dhf-host-probe/00000000-0000-4000-8000-000000000001.jsonl"
+  },
+  "session_start_startup": {
+    "cwd": "/work/dhf-host-probe",
+    "hook_event_name": "SessionStart",
+    "session_id": "00000000-0000-4000-8000-000000000001",
+    "source": "startup",
+    "transcript_path": "/home/owner/.claude/projects/-work-dhf-host-probe/00000000-0000-4000-8000-000000000001.jsonl"
+  }
+}
