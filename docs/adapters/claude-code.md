@@ -134,6 +134,43 @@ only the entries that run `.claude/hooks/dhf_guard.py`. A repository's
 authorization for that repository, and commit the two files so cloud sessions
 get them.
 
+## Host facts
+
+Measured on 2026-12-01 on Claude Code 2.1.333, local, macOS. Every session was
+a headless one (`claude -p`) in the private probe repository, with temporary
+hooks that wrote their stdin to a file. The hooks were removed afterwards. An
+interactive session and a cloud session were not probed. Samples of the stdin,
+with paths and identifiers replaced, are in
+`tests/fixtures/claude_code_hook_stdin.json`.
+
+| Question | Result on 2026-12-01, Claude Code 2.1.333 |
+| --- | --- |
+| Do repository hooks run in `claude -p`? | Yes. `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `Stop`, and `SessionEnd` all ran |
+| Do a subagent's tool calls reach the hooks? | Yes. `PreToolUse` and `PostToolUse` ran for a subagent's `Bash` and `Write`, with `agent_id` and `agent_type` in the stdin. A deny blocked the subagent's `Write`; the file was not created |
+| Does a deny hold in `bypassPermissions` mode? | Yes. With `--permission-mode bypassPermissions` and with `--dangerously-skip-permissions`, a deny blocked a `Write` and a `Bash` call; neither file was created. The stdin has `permission_mode: "bypassPermissions"` in both |
+| Is a change of `.claude/settings.json` applied in the running session? | Yes, in both directions. A hook added by a `Bash` command blocked the next `Write`, less than 2 seconds later. After a `Bash` command removed all hooks, no hook ran again in that session, and two `Write` calls that the removed hook would have blocked created their files |
+| Which calls reach a hook with which matcher? | `"*"`, `""`, an omitted matcher, and `".*"` each matched every tool that was called: `Bash`, `Write`, `Glob`, `ToolSearch`, `Agent`, `Skill`, `Read`, and an MCP tool. `"mcp__.*"` matched only the MCP tool. A negative lookahead, `^(?!(Write\|Edit\|MultiEdit\|NotebookEdit\|Read\|Glob\|Grep)$).*`, matched `Bash`, `ToolSearch`, and the MCP tool, and did not match `Write` or `Glob` |
+| What is in the `PreToolUse` stdin of `Bash`? | `tool_input` had `command` and `description`. The documentation also lists `timeout` and `run_in_background`; the probe calls did not set them |
+| How does a hook learn the exit code of `Bash`? | A call that exits with 0 goes to `PostToolUse`: `tool_response` has `stdout`, `stderr`, `interrupted`, `isImage`, and `noOutputExpected`, and no exit code. A call that exits with 3 goes to `PostToolUseFailure`: `error` is `"Exit code 3\n"` followed by the stderr text, and there is no `tool_response` |
+| What is in the `SessionStart` stdin? | `session_id`, `transcript_path`, `cwd`, `hook_event_name`, and `source` (`startup`; `resume` with `--resume`). No `permission_mode` and no `model`. On `resume` four more keys about the prompt cache were present |
+| What does an MCP call look like? | `tool_name` is `mcp__<server>__<tool>`, `tool_input` is the tool's own arguments, and `mcp_server` names the server. A deny blocked the call |
+| How long does a hook that decides nothing take? | Process time only, 25 runs each: a script that reads stdin and exits, median 32 ms with Python 3.9 and 24 ms with Python 3.14; the Guard of this repository on a `Bash` call, median 39 ms and 33 ms. The host's own overhead per hook was not measured |
+| Where is "hooks are off" recorded? | In the key `disableAllHooks` of a settings file. Passed as `--settings '{"disableAllHooks": true}'`, it stopped every repository hook, and a `Write` that the hook would have blocked created its file. The documentation states that a single hook cannot be turned off. A value passed with `--settings` is in no file that a status report can read |
+| What does `claude --version` print? | One line: `2.1.333 (Claude Code)` |
+| Does `UserPromptSubmit` run for input that no person wrote? | Yes. When the subagent finished, `UserPromptSubmit` ran with a `<task-notification>` text as `prompt`. Its stdin has the same keys as the one for the prompt of the session |
+| Does the session record tell the owner's messages from other input? | The record has the fields `promptSource` (`typed`, `sdk`, `system`) and `turnOrigin` (`human`, `sdk`, `task_notification`) on a prompt entry, and a tool result is a separate kind of entry. The documentation does not describe these fields, and the record is a file that a `Bash` command can write. The adapter therefore does not read it as a source of the owner's intent |
+
+What follows for the adapter:
+
+- A hook in `.claude/settings.json` is a control that an agent can remove with one
+  `Bash` command, with effect in the same session. The light profile does not
+  judge `Bash`.
+- `disableAllHooks` and `--settings` turn every hook off with no record on the
+  hook side. A hook cannot report that it did not run.
+- A record of an exit code can be exact only for a failed `Bash` call. For a
+  call that reached `PostToolUse` the adapter can record that the host reported
+  success, not a number.
+
 ## Not done
 
 - No host probe of the current adapter build, and none on a host version other
@@ -142,5 +179,7 @@ get them.
   private probe repository `bryanzk/dhf-host-probe`.
 - No `permissions.deny` rules as a second layer. The rule syntax has to be
   checked against the Claude Code permissions documentation first.
-- Whether a `deny` from a hook holds in `bypassPermissions` mode, and whether a
-  subagent's tool calls reach the hook, are not confirmed.
+- No probe of these host facts in an interactive session or in a cloud
+  session. "Host facts" below covers `claude -p` on one machine only.
+- Whether `SessionStart` and `PostToolUse` hooks run in a cloud session with one
+  repository: not verified. Only `PreToolUse` has a cloud receipt.
