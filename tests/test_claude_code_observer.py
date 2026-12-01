@@ -8,11 +8,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from _support import ROOT, require, run, run_with_input, write
+from _support import ROOT, clear_immutable, install_claude_code, require, run, run_with_input, write
 
 ADAPTER_DIR = ROOT / "dhf" / "adapters" / "claude_code"
 OBSERVER = ADAPTER_DIR / "dhf_observer.py"
-INSTALLER = ROOT / "scripts" / "install_claude_code_guard.py"
 SAMPLES = json.loads((ROOT / "tests" / "fixtures" / "claude_code_hook_stdin.json").read_text(encoding="utf-8"))
 SCHEMA = json.loads((ROOT / "schemas" / "evidence.schema.json").read_text(encoding="utf-8"))
 SECRET = "sk-" + "f4ke" * 6
@@ -33,6 +32,7 @@ class ClaudeCodeObserverTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
+        self.addCleanup(clear_immutable, self._tmp.name)
         self.home = Path(self._tmp.name).resolve() / "home"
         (self.home / ".claude").mkdir(parents=True)
         self.evidence = self.home / ".claude" / "dhf" / "evidence"
@@ -213,12 +213,12 @@ class ClaudeCodeObserverTest(unittest.TestCase):
         target = Path(self._tmp.name) / "target-repo"
         foreign = {"matcher": "Bash", "hooks": [{"type": "command", "command": "echo other"}]}
         write(target / ".claude" / "settings.json", json.dumps({"hooks": {"PostToolUse": [foreign], "Stop": []}}))
-        code, out, err = run([sys.executable, str(INSTALLER), "--repo", str(target)], cwd=ROOT)
+        code, out, err = install_claude_code(["--repo", str(target), "--claude-home", self.home / ".claude"])
         require(code == 1 and "OBSERVER:missing" in out and "EVIDENCE_RECORDS:missing" in out and "SETTINGS:stale" in out,
                 f"the installer must report the observer and change nothing by default: {out} {err}")
         require(not (target / ".claude" / "hooks").exists(), "the installer must not write without --write")
         for _ in range(2):
-            code, out, err = run([sys.executable, str(INSTALLER), "--repo", str(target), "--write"], cwd=ROOT)
+            code, out, err = install_claude_code(["--repo", str(target), "--write", "--claude-home", self.home / ".claude"])
             require(code == 0 and "OBSERVER:current" in out, f"installer --write failed: {out} {err}")
         fragment = json.loads((ADAPTER_DIR / "settings.fragment.json").read_text(encoding="utf-8"))["hooks"]
         installed = json.loads((target / ".claude" / "settings.json").read_text(encoding="utf-8"))["hooks"]
@@ -229,7 +229,7 @@ class ClaudeCodeObserverTest(unittest.TestCase):
         for name in ("dhf_guard.py", "dhf_observer.py", "dhf_evidence_records.py"):
             self.assertEqual((target / ".claude" / "hooks" / name).read_bytes(), (ADAPTER_DIR / name).read_bytes(), name)
         self.assertEqual((ADAPTER_DIR / "dhf_evidence_records.py").read_bytes(), (ROOT / "dhf" / "core" / "evidence_records.py").read_bytes())
-        code, out, err = run([sys.executable, str(INSTALLER), "--repo", str(target), "--check"], cwd=ROOT)
+        code, out, err = install_claude_code(["--repo", str(target), "--check", "--claude-home", self.home / ".claude"])
         require(code == 0, f"a fresh install must pass --check: {out} {err}")
 
         # The installed observer works from the target repository.
@@ -237,7 +237,7 @@ class ClaudeCodeObserverTest(unittest.TestCase):
         self.assertEqual(len(self.records()), 1)
         # A changed copy is reported as stale.
         write(target / ".claude" / "hooks" / "dhf_observer.py", "# changed\n")
-        code, out, err = run([sys.executable, str(INSTALLER), "--repo", str(target)], cwd=ROOT)
+        code, out, err = install_claude_code(["--repo", str(target), "--claude-home", self.home / ".claude"])
         require(code == 1 and "OBSERVER:stale" in out and "GUARD:current" in out, f"a changed observer must be reported: {out}")
 
 

@@ -867,10 +867,10 @@
         "note": "Source and tests only: no host probe receipt. Governed profile only. The allowed write set is the workspace that the session started in, the temp directories, and extra_write_roots; protected_roots are protected in every profile. A target is judged by the file that the system reaches. Write targets inside shell commands are not parsed. This leaves an audit trail only; it is not a hard boundary: the owner's command and its records are reachable from a session through a pseudo terminal or a shell command (SHI-686)."
       },
       "transact": {
-        "status": "absent",
-        "mechanism": "",
+        "status": "registered_unverified",
+        "mechanism": "scripts/install_claude_code_guard.py --write --digest (target list dhf/adapters/claude_code/install-targets.json, core dhf/core/install_transaction.py)",
         "probes": [],
-        "note": "Not part of the Claude Code adapter: SHI-627 covers Restrict only."
+        "note": "Source and tests only: no host probe receipt. Run by the owner only. One transaction for the repository targets and the user targets: digest check against the value that the owner approved, lock, backup, restore in the reverse order, read-back, release record. On macOS the user targets get the user immutable flag, which the owner or a session shell can remove. The Guard does not block the installer: a session that has the approved digest can run it."
       }
     },
     "claude-code-cloud": {

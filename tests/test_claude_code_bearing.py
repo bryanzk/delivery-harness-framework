@@ -9,11 +9,10 @@ import time
 import unittest
 from pathlib import Path
 
-from _support import ROOT, load_script, require, run, run_with_input, write
+from _support import ROOT, clear_immutable, install_claude_code, load_script, require, run, run_with_input, write
 
 ADAPTER_DIR = ROOT / "dhf" / "adapters" / "claude_code"
 HOOK = ADAPTER_DIR / "dhf_bearing.py"
-INSTALLER = ROOT / "scripts" / "install_claude_code_guard.py"
 SAMPLES = json.loads((ROOT / "tests" / "fixtures" / "claude_code_hook_stdin.json").read_text(encoding="utf-8"))
 ITEMS = ["phase", "next_safe_task", "boundary_verdict", "dirty_status", "confirmed_facts", "blockers"]
 SOURCES = ("startup", "resume", "clear", "compact", "fork")
@@ -32,6 +31,7 @@ class ClaudeCodeBearingTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
+        self.addCleanup(clear_immutable, self._tmp.name)
         root = Path(self._tmp.name).resolve()
         self.home = root / "home"
         self.home.mkdir()
@@ -63,7 +63,7 @@ class ClaudeCodeBearingTest(unittest.TestCase):
         return [line[2:].split("=", 1)[0] for line in text.splitlines()[1:]]
 
     def install(self):
-        code, out, err = run([sys.executable, str(INSTALLER), "--repo", str(self.repo), "--write"], cwd=ROOT)
+        code, out, err = install_claude_code(["--repo", str(self.repo), "--write", "--claude-home", self.home / ".claude"])
         require(code == 0, f"installer --write failed: {out} {err}")
         return self.repo / ".claude" / "hooks" / "dhf_bearing.py"
 
@@ -215,11 +215,11 @@ class ClaudeCodeBearingTest(unittest.TestCase):
         self.assertEqual(self.start(script=installed), "")
 
     def test_installer_reports_the_bearing_files(self):
-        code, out, err = run([sys.executable, str(INSTALLER), "--repo", str(self.repo)], cwd=ROOT)
+        code, out, err = install_claude_code(["--repo", str(self.repo), "--claude-home", self.home / ".claude"])
         require(code == 1 and "BEARING:missing" in out and "BEARING_CORE:missing" in out and "FRAGMENT:missing" in out,
                 f"the installer must report the bearing files: {out} {err}")
         self.install()
-        code, out, err = run([sys.executable, str(INSTALLER), "--repo", str(self.repo), "--check"], cwd=ROOT)
+        code, out, err = install_claude_code(["--repo", str(self.repo), "--check", "--claude-home", self.home / ".claude"])
         require(code == 0 and "BEARING:current" in out and "FRAGMENT:current" in out, f"a fresh install must pass --check: {out} {err}")
         if os.name == "posix":
             self.assertEqual((self.repo / ".claude" / "hooks" / "dhf_settings.fragment.json").stat().st_mode & 0o777, 0o644)

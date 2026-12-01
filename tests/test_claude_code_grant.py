@@ -10,12 +10,11 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
-from _support import ROOT, require, run, run_at_terminal, run_with_input, write
+from _support import ROOT, clear_immutable, install_claude_code, require, run, run_at_terminal, run_with_input, write
 
 ADAPTER_DIR = ROOT / "dhf" / "adapters" / "claude_code"
 DHF_TASK = ADAPTER_DIR / "bin" / "dhf-task"
 GUARD = ADAPTER_DIR / "dhf_guard.py"
-USER_INSTALLER = ROOT / "scripts" / "install_claude_code_user.py"
 SESSION = "11111111-2222-4333-8444-555555555555"
 OTHER_SESSION = "99999999-2222-4333-8444-555555555555"
 
@@ -33,6 +32,7 @@ class ClaudeCodeGrantTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
+        self.addCleanup(clear_immutable, self._tmp.name)
         self.root = Path(self._tmp.name).resolve()
         self.home = self.root / "home"
         self.claude_home = self.home / ".claude"
@@ -315,7 +315,7 @@ class ClaudeCodeGrantTest(unittest.TestCase):
                 self.assertIn("active_control_plane_mutation", json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"])
 
     def test_installed_command_and_the_owners_register(self):
-        code, out, err = run([sys.executable, str(USER_INSTALLER), "--claude-home", str(self.claude_home), "--write"], cwd=ROOT)
+        code, out, err = install_claude_code(["--user", "--claude-home", str(self.claude_home), "--write"])
         require(code == 0 and "ACTION_REGISTRY:current" in out, f"user installer --write failed: {out} {err}")
         installed = self.claude_home / "dhf" / "bin" / "dhf-task"
         register_path = self.claude_home / "dhf" / "runtime" / "action-registry.json"
@@ -324,14 +324,16 @@ class ClaudeCodeGrantTest(unittest.TestCase):
         register = json.loads(register_path.read_text(encoding="utf-8"))
         register["groups"]["docs"] = {"actions": ["publish_docs"]}
         register["actions"].append({"id": "publish_docs", "level": 1, "groupable": True})
+        clear_immutable(self.claude_home)  # the owner removes the flag before an edit
         write(register_path, json.dumps(register))
-        code, out, err = run([sys.executable, str(USER_INSTALLER), "--claude-home", str(self.claude_home), "--write"], cwd=ROOT)
+        code, out, err = install_claude_code(["--user", "--claude-home", str(self.claude_home), "--write"])
         require(code == 0 and "ACTION_REGISTRY:owner_edited" in out, f"the installer must keep the owner's register: {out} {err}")
         self.assertIn("publish_docs", register_path.read_text(encoding="utf-8"))
         self.assertEqual(self.owner("grant", "docs", "--reason", "T7-TEST", script=installed)[0:1], (0,))
         self.assertEqual(self.agent("grant-check", "publish_docs", script=installed)[0], 0)
         self.assertEqual(self.agent("grant-check", "push_feature_branch", script=installed)[0], 3)
         # A register that cannot be read: bad input, not a grant.
+        clear_immutable(self.claude_home)
         write(register_path, "{ not json")
         code, out, err = self.agent("grant-check", "publish_docs", script=installed)
         self.assertEqual(code, 2)

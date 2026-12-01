@@ -28,9 +28,8 @@ protected file on this host, and no probe uses one.
 
 Contract: `docs/dhf-spec.md`, sections 7 to 9. The adapter covers Restrict in
 the default profile, with host probe receipts, and Observe and Thread, with no
-host probe receipt yet. Position, Contain, Empower, and the governed part of
-Restrict have source and tests, and no host probe receipt yet. Transact has no
-Claude Code adapter.
+host probe receipt yet. Position, Contain, Empower, Transact, and the governed
+part of Restrict have source and tests, and no host probe receipt yet.
 
 ## Files
 
@@ -51,9 +50,10 @@ Claude Code adapter.
 | `dhf/adapters/claude_code/dhf_state_records.py` | A verbatim copy of that core file. `dhf-task` and the Guard run it from source |
 | `dhf/core/command_rule.py` | Host-neutral check of the text of a shell command for protected paths |
 | `dhf/adapters/claude_code/dhf_command_rule.py` | A verbatim copy of that core file. The Guard runs it from source, in the governed profile only |
-| `scripts/install_claude_code_user.py` | Copies `dhf-task` and the two files that it runs to `dhf/bin/` under the Claude Code configuration directory |
 | `dhf/adapters/claude_code/settings.fragment.json` | The registrations: four for `PreToolUse`, one each for `PostToolUse`, `PostToolUseFailure`, and `SessionStart` |
-| `scripts/install_claude_code_guard.py` | Copies the hook files and a copy of the registrations into a repository, and merges the registrations |
+| `scripts/install_claude_code_guard.py` | Transact: installs the adapter as one transaction, into a repository (`--repo`) and into the Claude Code configuration directory (`--user`) |
+| `dhf/adapters/claude_code/install-targets.json` | The fixed list of what the installer writes |
+| `dhf/core/install_transaction.py` | Host-neutral transaction: digest check, lock, backup, restore in the reverse order, read-back, release record |
 
 ## Where the Guard runs
 
@@ -421,31 +421,74 @@ Limits. This leaves an audit trail only; it is not a hard boundary:
 - The session id is the one that the session gives. A session can give the id
   of another session.
 
-## Install
+## Install (Transact)
+
+The owner runs a release. An agent does not run a release.
 
 ```
-python3 scripts/install_claude_code_guard.py --repo <path>          # report only
-python3 scripts/install_claude_code_guard.py --repo <path> --write  # apply
+python3 scripts/install_claude_code_guard.py --repo <path>            # report only
+python3 scripts/install_claude_code_guard.py --user                   # report only
+python3 scripts/install_claude_code_guard.py --digest-from-manifest dhf-<version>.sha256
+python3 scripts/install_claude_code_guard.py --repo <path> --user --write --digest <value>
 ```
 
-`--write` keeps every setting and hook that other tools registered and replaces
-only the entries that run `.claude/hooks/dhf_guard.py`,
-`.claude/hooks/dhf_observer.py`, or `.claude/hooks/dhf_bearing.py`. A repository's
-`.claude/settings.json` is a control file: run `--write` only with the owner's
-authorization for that repository, and commit the ten files so cloud sessions
-get them.
+Two groups of targets, from the fixed list
+`dhf/adapters/claude_code/install-targets.json`:
 
-The owner's command is a user-level file. It does not travel with a repository:
+- `--repo <path>`: nine files in `.claude/hooks/` of the repository, and the
+  registrations in its `.claude/settings.json`. Commit the ten files so cloud
+  sessions get them.
+- `--user`: `dhf-task`, `dhf_state_records.py`, and `dhf_registration.py` in
+  `~/.claude/dhf/bin/`, and an example of the action register in
+  `~/.claude/dhf/runtime/`. No settings file of the user is changed.
 
-```
-python3 scripts/install_claude_code_user.py          # report only
-python3 scripts/install_claude_code_user.py --write  # apply
-```
+The installer writes these targets and its record directory
+`~/.claude/dhf/install-records/`. It writes no other place.
 
-This copies `dhf-task`, `dhf_state_records.py`, and `dhf_registration.py` to
-`~/.claude/dhf/bin/`, and the example of the action register to
-`~/.claude/dhf/runtime/` when no register is there. It changes no settings file. It is not installed on any
-machine yet; the tests run it in a temporary home directory.
+- Digest: `--write` needs `--digest <value>`, the value that the owner
+  approved. The installer computes one value from the source files, the target
+  list, the transaction core, and the installer itself. When the two differ,
+  nothing is written. The approved value comes from the manifest of the release
+  (`--digest-from-manifest`), never from the checkout that is installed. The
+  installer does not print the value that it would accept.
+- Lock: one release at a time. A second one exits with 3 and writes nothing.
+- Backup and restore: every target is backed up before the first write. When a
+  write fails, every target is restored in the reverse order: the content, the
+  mode, and the immutable flag are as before, a target that was not there is
+  removed, and a directory that the release made is removed. Exit code 4.
+- Read-back: after the last write the hash and the mode of every target are
+  compared with the source. A difference restores every target.
+- `.claude/settings.json` is merged, so it has no fixed hash. The read-back
+  compares its entries: each registration of this adapter equals the fragment,
+  and each entry and key of another tool is as before the release. `--write`
+  replaces only the entries that run `.claude/hooks/dhf_guard.py`,
+  `.claude/hooks/dhf_observer.py`, or `.claude/hooks/dhf_bearing.py`.
+- Release record: one file for each release that changed or tried to change a
+  target. It holds the transaction id, the digest, the outcome, and the hash of
+  each target before and after. A release that changes nothing writes no record.
+- A restore that fails: exit code 5. The error lists each target that was not
+  restored, and the record names the backup directory, which is kept.
+- The action register is the owner's file after the first release: a copy that
+  is there is not replaced (`owner_edited`).
+- Immutable flag: on macOS the user-level targets get the user immutable flag
+  (`chflags uchg`) after a release. The next release takes it off, writes, and
+  puts it on again. The repository targets get no flag: a flag there makes
+  `git checkout` and `git pull` fail. On another system no flag is set, and the
+  record says so.
+
+Limits:
+
+- The flag is a speed bump. The owner removes it with `chflags nouchg`, and a
+  session can run the same command in `Bash`. To edit the action register the
+  owner removes the flag first.
+- The digest shows that the checkout is the release that the owner approved.
+  It does not show who ran the installer. A session that has the approved value
+  can run `--write`; the Guard does not block the installer.
+- A release that is killed leaves its backup directory in the record directory
+  and restores nothing by itself.
+- The lock is advisory (`flock`). On a system with no `fcntl` there is no lock.
+- Not installed on any machine but the probe repository; the tests run it in
+  temporary directories. No host probe receipt.
 
 ## Host facts
 
@@ -493,8 +536,8 @@ What follows for the adapter:
 - No host probe of Observe or Thread. Both hooks are tested with the stdin
   samples of "Host facts" only; they are not installed in any repository.
 - `dhf-task` is not installed on any machine. No host probe of the governed
-  profile, of Contain, of the grant records, or of the rule for the owner's
-  command.
+  profile, of Contain, of the grant records, of the release transaction, or of
+  the rule for the owner's command.
 - No `permissions.deny` rules as a second layer. The rule syntax has to be
   checked against the Claude Code permissions documentation first.
 - No probe of these host facts in an interactive session or in a cloud

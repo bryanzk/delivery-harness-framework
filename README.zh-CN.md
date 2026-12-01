@@ -35,7 +35,7 @@ python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-versio
 证据的边界：
 
 - 全部回执来自来源仓库的参考环境：Codex CLI 0.172.0 在一台 Mac 上，Claude Code 2.1.332 在私有的探测仓库 `bryanzk/dhf-host-probe` 上。没有一条回执来自用本仓库做的安装。
-- 七个功能全部有回执的宿主只有一个（Codex CLI，一台机器）。Claude Code 上 Restrict 有适配器和探测回执；Observe 和 Thread 有适配器，还没有探测回执；Position、Contain、Empower 和 Restrict 的 governed 部分有源码和测试，还没有探测回执。
+- 七个功能全部有回执的宿主只有一个（Codex CLI，一台机器）。Claude Code 上 Restrict 有适配器和探测回执；Observe 和 Thread 有适配器，还没有探测回执；Position、Contain、Empower、Transact 和 Restrict 的 governed 部分有源码和测试，还没有探测回执。
 - 回执写明了当时探测的适配器版本。本仓库里的两个适配器都是之后的版本：它们通过了本仓库的测试，但没有自己的宿主回执。见 `docs/adapters/claude-code.md` 和 `docs/adapters/codex.md`。
 - 回执超过 30 天，或宿主版本变化后，证据过期。
 - 规范的「规范与现状的差距」一节，列出规范已经规定、代码还没有做到的地方。
@@ -69,7 +69,7 @@ python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-versio
 python3 -m unittest discover -s tests                      # 全部测试
 python3 scripts/dhf_conformance.py check                   # 一致性表自洽
 python3 scripts/build_guard_bundle.py --check              # 适配器带的是当前核心
-python3 scripts/install_claude_code_guard.py --repo <path> # 只报告；加 --write 才写入
+python3 scripts/install_claude_code_guard.py --repo <path> # 只报告；--write 要带 --digest
 python3 scripts/validate_dhf_packet.py <packet.json>       # 校验一个 packet
 python3 scripts/build_release_manifest.py build            # 每个受 Git 跟踪的文件的 sha256
 ```
@@ -82,7 +82,9 @@ Codex 适配器没有安装脚本。`docs/adapters/codex.md` 写了安装步骤�
 
 本仓库是 [`bryanzk/MyCodexEnv`](https://github.com/bryanzk/MyCodexEnv) 在提交 `05deed7` 的一份干净拷贝，不带 Git 历史。
 
-逐字拷贝（sha256 与来源一致）：
+这一节说的是 `v0.1.0`。之后的改动见 `CHANGELOG.md`：下面的文件里有几个在那之后改过。
+
+在 `v0.1.0` 逐字拷贝（当时 sha256 与来源一致）：
 
 - `dhf/core/guard_core.py`、`dhf/core/command_rule.py`
 - `dhf/adapters/claude_code/dhf_guard.py`、`dhf/adapters/claude_code/settings.fragment.json`

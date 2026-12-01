@@ -45,6 +45,15 @@
   not a hard boundary. No host probe receipt yet.
 - Core: `write_grant()`, `revoke_grant()`, and `use_grant()` in
   `dhf/core/state_records.py`. The Codex adapter does not use them.
+- Transact for Claude Code: `scripts/install_claude_code_guard.py` installs as
+  one transaction. `--write` needs `--digest`, the value that the owner
+  approved, from the manifest of the release. Every target is backed up, a
+  failure restores every target in the reverse order, every target is read
+  back, and a release record is written. `--user` installs the owner's command;
+  `scripts/install_claude_code_user.py` is removed. On macOS the user-level
+  targets get the user immutable flag. The fixed target list is
+  `dhf/adapters/claude_code/install-targets.json`. No host probe receipt yet.
+- Core: `dhf/core/install_transaction.py`, the host-neutral part of a release.
 - Specification, section 9: the enforcement point of group authorization is
   different for each host.
 - Specification, section 8: the profiles other than governed check a shell
