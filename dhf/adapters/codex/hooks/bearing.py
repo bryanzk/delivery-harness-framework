@@ -89,21 +89,25 @@ def recover_bearing(repo_root: Path, deadline: float) -> tuple[dict[str, Any] | 
     return payload, "delivered"
 
 
-def one_line(value: Any) -> str:
+def one_line(value: Any, limit: int | None = None) -> str:
     if isinstance(value, (list, tuple)):
         value = "; ".join(one_line(item) for item in value) if value else "none"
     text = str(value) if value is not None else "unknown"
-    return " ".join(text.splitlines()).strip() or "unknown"
+    text = " ".join(text.splitlines()).strip() or "unknown"
+    return text if limit is None or len(text) <= limit else text[:limit]
 
 
-def bearing_items(payload: dict[str, Any]) -> dict[str, str]:
-    """The items of the bearing, each on one line. A missing item is "unknown"."""
-    return {key: one_line(payload.get(key, "unknown")) for key in ITEMS}
+def bearing_items(payload: dict[str, Any], value_limit: int | None = None) -> dict[str, str]:
+    """The items of the bearing, each on one line. A missing item is "unknown".
+
+    Only the keys of ITEMS are read. Every other key of the payload is dropped.
+    """
+    return {key: one_line(payload.get(key, "unknown"), value_limit) for key in ITEMS}
 
 
-def render_context(payload: dict[str, Any]) -> str:
+def render_context(payload: dict[str, Any], value_limit: int | None = None) -> str:
     lines = [HEADER]
-    lines.extend(f"- {key}={value}" for key, value in bearing_items(payload).items())
+    lines.extend(f"- {key}={value}" for key, value in bearing_items(payload, value_limit).items())
     return "\n".join(lines)
 
 
@@ -181,12 +185,19 @@ def _update_receipt(target_dir: Path, target: Path, outcome: str, repo_root: Pat
     os.replace(temporary, target)
 
 
-def run(cwd_value: Any, receipt_dir: Path, budget_seconds: float = DEFAULT_BUDGET_SECONDS) -> str | None:
+def run(
+    cwd_value: Any,
+    receipt_dir: Path,
+    budget_seconds: float = DEFAULT_BUDGET_SECONDS,
+    value_limit: int | None = None,
+    record_missing_helper: bool = False,
+) -> str | None:
     """Return the bearing text for the workspace of `cwd_value`, or None.
 
     Never raises. A directory outside any repository is the ordinary case and
     leaves no trace. A repository without the recovery helper is not governed:
-    no trace either. Every other run updates the receipt.
+    no trace either, unless the adapter sets `record_missing_helper`. Every
+    other run updates the receipt. `value_limit` cuts each item to that length.
     """
     started = time.monotonic()
     deadline = started + budget_seconds
@@ -199,10 +210,10 @@ def run(cwd_value: Any, receipt_dir: Path, budget_seconds: float = DEFAULT_BUDGE
         recovered, outcome = recover_bearing(repo_root, deadline)
         if recovered is None:
             return None
-        return render_context(recovered)
+        return render_context(recovered, value_limit)
     except Exception:
         outcome = "error"
         return None
     finally:
-        if repo_root is not None and outcome != "no_recover_helper":
+        if repo_root is not None and (record_missing_helper or outcome != "no_recover_helper"):
             write_receipt(receipt_dir, outcome, repo_root, time.monotonic() - started, budget_seconds)

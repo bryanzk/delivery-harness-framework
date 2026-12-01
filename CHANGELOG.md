@@ -20,6 +20,12 @@
   evidence record for each tool call that ran. A record keeps no command text
   and no output text. `scripts/install_claude_code_guard.py` now installs three
   hook files and the registrations of three events. No host probe receipt yet.
+- Thread for Claude Code: `dhf/adapters/claude_code/dhf_bearing.py` gives a
+  starting session the state of the workspace and reports a missing
+  registration of this adapter. No host probe receipt yet.
+- `dhf/core/bearing.py`: `run()` takes a length limit for each item and can
+  record a workspace that has no recovery helper. The defaults keep the
+  behaviour of the Codex adapter.
 
 ## v0.1.0
 
