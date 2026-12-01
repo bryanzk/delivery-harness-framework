@@ -69,7 +69,7 @@ Limits of the evidence:
   `bryanzk/dhf-host-probe` for Claude Code 2.1.332. No receipt was taken from
   an installation made from this repository.
 - All seven functions have receipts on one host only (Codex CLI, one machine).
-  On Claude Code, Restrict has an adapter with probe receipts. Observe and Thread have an adapter with no probe receipt yet. Position, Contain, Empower, and the governed part of Restrict have source and tests, and no probe receipt yet.
+  On Claude Code, Restrict has an adapter with probe receipts. Observe and Thread have an adapter with no probe receipt yet. Position, Contain, Empower, Transact, and the governed part of Restrict have source and tests, and no probe receipt yet.
 - The receipts name the adapter build that was probed. The adapters in this
   repository are later builds that pass the tests here and have no host
   receipt of their own. See `docs/adapters/claude-code.md` and
@@ -109,13 +109,15 @@ Python 3.9 or later. The standard library is sufficient.
 python3 -m unittest discover -s tests                      # all tests
 python3 scripts/dhf_conformance.py check                   # the table is consistent
 python3 scripts/build_guard_bundle.py --check              # adapters carry the current core
-python3 scripts/install_claude_code_guard.py --repo <path> # report only; add --write to apply
+python3 scripts/install_claude_code_guard.py --repo <path> # report only; --write needs --digest
 python3 scripts/validate_dhf_packet.py <packet.json>       # validate a packet
 python3 scripts/build_release_manifest.py build            # sha256 of every tracked file
 ```
 
-`.claude/settings.json` of a repository is a control file. Run the installer
-with `--write` only when the owner of that repository authorized it.
+`.claude/settings.json` of a repository is a control file. The owner of that
+repository runs the installer with `--write`. A release is one transaction, and
+`--digest` is the value that the owner approved, from the manifest of the
+release (`docs/adapters/claude-code.md`, "Install").
 
 The Codex adapter has no installer. `docs/adapters/codex.md` gives the steps
 and the commands that check an installation. `~/.codex` is a control plane:
@@ -127,7 +129,10 @@ This repository is a clean copy, without Git history, of files from
 [`bryanzk/MyCodexEnv`](https://github.com/bryanzk/MyCodexEnv) at commit
 `05deed7`.
 
-Copied byte for byte (the sha256 is the same as in the source):
+This section describes release `v0.1.0`. Later changes are in `CHANGELOG.md`:
+several of the files below changed after that release.
+
+Copied byte for byte at `v0.1.0` (the sha256 was the same as in the source):
 
 - `dhf/core/guard_core.py`, `dhf/core/command_rule.py`
 - `dhf/adapters/claude_code/dhf_guard.py`,

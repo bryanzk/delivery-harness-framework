@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from _support import ROOT, load_script, require, run, run_with_input, write
+from _support import ROOT, clear_immutable, install_claude_code, load_script, require, run, run_with_input, write
 
 
 class ClaudeCodeAdapterTest(unittest.TestCase):
@@ -16,7 +16,6 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
         """The Claude Code adapter: same core, this host's tool names, response format, and fault rule."""
         adapter = ROOT / "dhf" / "adapters" / "claude_code" / "dhf_guard.py"
         fragment_path = ROOT / "dhf" / "adapters" / "claude_code" / "settings.fragment.json"
-        installer = ROOT / "scripts" / "install_claude_code_guard.py"
         source = adapter.read_text(encoding="utf-8")
         ast.parse(source, filename=str(adapter), feature_version=(3, 9))
         build_guard_bundle = load_script("build_guard_bundle")
@@ -224,12 +223,12 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
             other = {"matcher": "Bash", "hooks": [{"type": "command", "command": "echo other"}]}
             write(target / ".claude" / "settings.json",
                   json.dumps({"permissions": {"allow": ["mcp__linear"]}, "hooks": {"PreToolUse": [other], "Stop": []}}))
-            code, out, err = run([sys.executable, str(installer), "--repo", str(target)], cwd=ROOT)
+            code, out, err = install_claude_code(["--repo", str(target), "--claude-home", home / ".claude"])
             require(code == 1 and "GUARD:missing" in out and "SETTINGS:stale" in out,
                     f"the installer must report and change nothing by default: {out} {err}")
             require(not (target / ".claude" / "hooks").exists(), "the installer must not write without --write")
             for _ in range(2):
-                code, out, err = run([sys.executable, str(installer), "--repo", str(target), "--write"], cwd=ROOT)
+                code, out, err = install_claude_code(["--repo", str(target), "--write", "--claude-home", home / ".claude"])
                 require(code == 0 and "claude code guard installed and current" in out, f"installer --write failed: {out} {err}")
             installed = json.loads((target / ".claude" / "settings.json").read_text(encoding="utf-8"))
             require(installed["permissions"] == {"allow": ["mcp__linear"]} and installed["hooks"]["Stop"] == []
@@ -237,13 +236,13 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
                     f"the installer must keep foreign settings and add its groups exactly once: {installed}")
             require((target / ".claude" / "hooks" / "dhf_guard.py").read_text(encoding="utf-8") == source,
                     "the installed adapter must equal the source adapter")
-            code, out, err = run([sys.executable, str(installer), "--repo", str(target), "--check"], cwd=ROOT)
+            code, out, err = install_claude_code(["--repo", str(target), "--check", "--claude-home", home / ".claude"])
             require(code == 0, f"a fresh install must pass --check: {out} {err}")
 
             audit = {"type": "command", "command": "echo audit"}
             shared_group = {"matcher": "Write|Edit|MultiEdit|NotebookEdit", "hooks": [audit, groups[0]["hooks"][0]]}
             write(target / ".claude" / "settings.json", json.dumps({"hooks": {"PreToolUse": [shared_group, *groups[1:]]}}))
-            code, out, err = run([sys.executable, str(installer), "--repo", str(target), "--write"], cwd=ROOT)
+            code, out, err = install_claude_code(["--repo", str(target), "--write", "--claude-home", home / ".claude"])
             require(code == 0, f"installer --write failed on a shared matcher group: {out} {err}")
             installed = json.loads((target / ".claude" / "settings.json").read_text(encoding="utf-8"))
             require(installed["hooks"]["PreToolUse"] == [{"matcher": shared_group["matcher"], "hooks": [audit]}, *groups],

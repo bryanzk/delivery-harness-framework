@@ -11,13 +11,11 @@ import time
 import unittest
 from pathlib import Path
 
-from _support import ROOT, load_script, require, run, run_at_terminal, run_with_input, write
+from _support import ROOT, clear_immutable, install_claude_code, load_script, require, run, run_at_terminal, run_with_input, write
 
 ADAPTER_DIR = ROOT / "dhf" / "adapters" / "claude_code"
 DHF_TASK = ADAPTER_DIR / "bin" / "dhf-task"
 GUARD = ADAPTER_DIR / "dhf_guard.py"
-REPO_INSTALLER = ROOT / "scripts" / "install_claude_code_guard.py"
-USER_INSTALLER = ROOT / "scripts" / "install_claude_code_user.py"
 
 
 @unittest.skipUnless(os.name == "posix", "the owner's command needs a POSIX terminal")
@@ -25,6 +23,7 @@ class ClaudeCodeTaskTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
+        self.addCleanup(clear_immutable, self._tmp.name)
         root = Path(self._tmp.name).resolve()
         self.home = root / "home"
         self.claude_home = self.home / ".claude"
@@ -215,25 +214,27 @@ class ClaudeCodeTaskTest(unittest.TestCase):
         self.assertEqual(data["missing_install_targets"], expected)
 
         # The two installers and the list of this module name the same files.
-        self.assertEqual(sorted(name for _, _, name in load_script("install_claude_code_guard").FILES), sorted(registration["REPOSITORY_FILES"]))
-        self.assertEqual(sorted(name for _, _, name in load_script("install_claude_code_user").FILES), sorted(registration["USER_FILES"]))
+        targets = json.loads((ADAPTER_DIR / "install-targets.json").read_text(encoding="utf-8"))
+        self.assertEqual(sorted(entry["target"] for entry in targets["repository"]["targets"]), sorted(registration["REPOSITORY_FILES"]))
+        self.assertEqual(sorted(entry["target"] for entry in targets["user"]["targets"]), sorted(registration["USER_FILES"]))
 
-        code, out, err = run([sys.executable, str(USER_INSTALLER), "--claude-home", str(self.claude_home)], cwd=ROOT)
+        code, out, err = install_claude_code(["--user", "--claude-home", str(self.claude_home)])
         require(code == 1 and "DHF_TASK:missing" in out and not (self.claude_home / "dhf" / "bin").exists(),
                 f"the user installer must report and change nothing by default: {out} {err}")
         for _ in range(2):
-            code, out, err = run([sys.executable, str(USER_INSTALLER), "--claude-home", str(self.claude_home), "--write"], cwd=ROOT)
+            code, out, err = install_claude_code(["--user", "--claude-home", str(self.claude_home), "--write"])
             require(code == 0 and "claude code user files installed and current" in out, f"user installer --write failed: {out} {err}")
         installed = self.claude_home / "dhf" / "bin" / "dhf-task"
         self.assertEqual(installed.stat().st_mode & 0o777, 0o755)
         # A copy with the right content that cannot be executed is stale, and --write repairs it.
+        clear_immutable(self.claude_home)  # the owner removes the flag before a change by hand
         installed.chmod(0o644)
-        code, out, err = run([sys.executable, str(USER_INSTALLER), "--claude-home", str(self.claude_home)], cwd=ROOT)
+        code, out, err = install_claude_code(["--user", "--claude-home", str(self.claude_home)])
         require(code == 1 and "DHF_TASK:stale" in out, f"a dhf-task that cannot be executed must be reported: {out} {err}")
-        code, out, err = run([sys.executable, str(USER_INSTALLER), "--claude-home", str(self.claude_home), "--write"], cwd=ROOT)
+        code, out, err = install_claude_code(["--user", "--claude-home", str(self.claude_home), "--write"])
         require(code == 0 and installed.stat().st_mode & 0o777 == 0o755, f"--write must repair the mode: {out} {err}")
         self.assertFalse((self.claude_home / "settings.json").exists(), "the user installer does not touch settings.json")
-        code, out, err = run([sys.executable, str(REPO_INSTALLER), "--repo", str(self.repo), "--write"], cwd=ROOT)
+        code, out, err = install_claude_code(["--repo", str(self.repo), "--write", "--claude-home", self.claude_home])
         require(code == 0, f"repository installer --write failed: {out} {err}")
 
         data = self.status(script=installed)

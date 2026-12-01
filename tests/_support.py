@@ -44,6 +44,37 @@ def run_at_terminal(command, cwd, env):
     return process.returncode, out.decode("utf-8"), b"".join(chunks).decode("utf-8", "replace")
 
 
+_INSTALL_DIGEST = []
+
+
+def install_claude_code(args, env=None):
+    """Run the installer of the Claude Code adapter. With --write, the digest of this checkout is given as the approved one."""
+    args = [str(item) for item in args]
+    if "--write" in args:
+        if not _INSTALL_DIGEST:
+            _INSTALL_DIGEST.append(load_script("install_claude_code_guard").local_digest())
+        args += ["--digest", _INSTALL_DIGEST[0]]
+    return run([sys.executable, str(SCRIPTS / "install_claude_code_guard.py"), *args], cwd=ROOT, env=env)
+
+
+def clear_immutable(root):
+    """Remove the user immutable flag from every file under `root`, as the owner does with `chflags -R nouchg`."""
+    import stat
+
+    flag = getattr(stat, "UF_IMMUTABLE", 0)
+    if not flag or not hasattr(os, "chflags"):
+        return
+    for directory, _, names in os.walk(str(root)):
+        for name in names:
+            path = os.path.join(directory, name)
+            try:
+                flags = os.lstat(path).st_flags
+                if flags & flag:
+                    os.chflags(path, flags & ~flag)
+            except OSError:
+                pass
+
+
 def require(condition, message):
     if not condition:
         raise AssertionError(message)

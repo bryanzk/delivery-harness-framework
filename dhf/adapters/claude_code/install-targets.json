@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "note": "The fixed list of what the installer of this adapter writes. `mode` is a decimal number: 493 is 0755, 420 is 0644. The installer writes these targets and its record directory, and no other place.",
+  "repository": {
+    "root": ".claude/hooks",
+    "settings": ".claude/settings.json",
+    "fragment": "dhf/adapters/claude_code/settings.fragment.json",
+    "targets": [
+      {
+        "label": "GUARD",
+        "source": "dhf/adapters/claude_code/dhf_guard.py",
+        "target": "dhf_guard.py",
+        "mode": 493
+      },
+      {
+        "label": "OBSERVER",
+        "source": "dhf/adapters/claude_code/dhf_observer.py",
+        "target": "dhf_observer.py",
+        "mode": 493
+      },
+      {
+        "label": "EVIDENCE_RECORDS",
+        "source": "dhf/adapters/claude_code/dhf_evidence_records.py",
+        "target": "dhf_evidence_records.py",
+        "mode": 493
+      },
+      {
+        "label": "BEARING",
+        "source": "dhf/adapters/claude_code/dhf_bearing.py",
+        "target": "dhf_bearing.py",
+        "mode": 493
+      },
+      {
+        "label": "BEARING_CORE",
+        "source": "dhf/adapters/claude_code/dhf_bearing_core.py",
+        "target": "dhf_bearing_core.py",
+        "mode": 493
+      },
+      {
+        "label": "REGISTRATION",
+        "source": "dhf/adapters/claude_code/dhf_registration.py",
+        "target": "dhf_registration.py",
+        "mode": 493
+      },
+      {
+        "label": "STATE_RECORDS",
+        "source": "dhf/adapters/claude_code/dhf_state_records.py",
+        "target": "dhf_state_records.py",
+        "mode": 493
+      },
+      {
+        "label": "COMMAND_RULE",
+        "source": "dhf/adapters/claude_code/dhf_command_rule.py",
+        "target": "dhf_command_rule.py",
+        "mode": 493
+      },
+      {
+        "label": "FRAGMENT",
+        "source": "dhf/adapters/claude_code/settings.fragment.json",
+        "target": "dhf_settings.fragment.json",
+        "mode": 420
+      }
+    ]
+  },
+  "user": {
+    "root": "dhf",
+    "immutable": true,
+    "targets": [
+      {
+        "label": "DHF_TASK",
+        "source": "dhf/adapters/claude_code/bin/dhf-task",
+        "target": "bin/dhf-task",
+        "mode": 493
+      },
+      {
+        "label": "STATE_RECORDS",
+        "source": "dhf/adapters/claude_code/dhf_state_records.py",
+        "target": "bin/dhf_state_records.py",
+        "mode": 420
+      },
+      {
+        "label": "REGISTRATION",
+        "source": "dhf/adapters/claude_code/dhf_registration.py",
+        "target": "bin/dhf_registration.py",
+        "mode": 420
+      },
+      {
+        "label": "ACTION_REGISTRY",
+        "source": "dhf/adapters/claude_code/runtime/action-registry.json",
+        "target": "runtime/action-registry.json",
+        "mode": 420,
+        "keep": true
+      }
+    ]
+  },
+  "record_dir": "dhf/install-records",
+  "digest_extra": [
+    "dhf/adapters/claude_code/install-targets.json",
+    "dhf/core/install_transaction.py",
+    "scripts/install_claude_code_guard.py"
+  ]
+}
