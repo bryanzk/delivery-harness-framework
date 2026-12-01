@@ -119,6 +119,13 @@ class ClaudeCodeGovernedTest(unittest.TestCase):
             'dhf-"task" declare development --reason X',
             "dhf\\-task 'revoke' --reason X",
             '"dhf-task" --reason "a;b" declare development',
+            "dhf-task declare>/dev/null development --reason X",
+            "dhf-task 2>/dev/null declare development --reason X",
+            "dhf-task declare</dev/null development --reason X",
+            "(dhf-task declare)",
+            "echo $(dhf-task revoke)",
+            "echo `dhf-task profile`",
+            "x=$(dhf-task --reason X grant)",
             "dhf-task $SUB development --reason X",
             "dhf-task `echo declare` development --reason X",
             "dhf-task \\\ndeclare development --reason X",
@@ -134,6 +141,7 @@ class ClaudeCodeGovernedTest(unittest.TestCase):
             "ls dhf-task-notes && echo declare",
             "dhf-task status; git revoke-something; echo profile",
             "python3 my-dhf-task.py declare",
+            "dhf-task status 'declare>x'",
         )
         for profile in ("light", "governed"):
             if profile == "governed":

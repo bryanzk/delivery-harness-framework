@@ -444,8 +444,9 @@ def _unquoted(command: str) -> str:
     """The text of a shell command as the shell joins it: quotes and escapes removed.
 
     Adjacent quoted pieces become one word, as in the shell. A command separator
-    that was quoted or escaped becomes a NUL character, so it does not end a
-    command and is not part of a name.
+    or a word boundary (a redirection, a parenthesis) that was quoted or escaped
+    becomes a NUL character, so it does not end a command or a word and is not
+    part of a name.
     """
     out = []
     quote = ""
@@ -472,7 +473,7 @@ def _unquoted(command: str) -> str:
         else:
             out.append(char)
         if literal is not None:
-            out.append("\0" if literal in ";|&\n" else literal)
+            out.append("\0" if literal in ";|&\n<>()" else literal)
     return "".join(out)
 
 
@@ -505,7 +506,9 @@ def _owner_command_write(command) -> bool:
             rest = command[start:]
             end = min([rest.find(mark) for mark in ";|&\n" if mark in rest] or [len(rest)])
             words = rest[:end].split()
-            if any(word in subcommands for word in words):
+            # The shell ends a word at a redirection, a parenthesis, and a backquote.
+            pieces = "".join(" " if char in "<>()`" else char for char in rest[:end]).split()
+            if any(piece in subcommands for piece in pieces):
                 return True
             first = next((word for word in words if not word.startswith("-")), None)
             if first is not None and ("$" in first or "`" in first):
