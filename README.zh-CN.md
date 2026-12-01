@@ -9,7 +9,7 @@ English: [README.md](README.md)
 - 还没有发布版本。Codex 适配器放进本仓库之后，才打 `v0.1.0`。
 - 本仓库现在有：规范、宿主一致性表、不依赖宿主的 Guard 核心、Claude Code 适配器和它的安装脚本、packet 与证据的 schema，以及检查这些内容的工具。
 - 本仓库现在没有：Codex 适配器。一致性表里已经有 Codex 的格子和回执。这些格子的 `mechanism` 路径（`codex/hooks/...`、`codex/bin/...`、`scripts/sync_codex_home.sh`）是来源仓库里的路径。
-- 规范 `docs/dhf-spec.md` 用中文写。在 `v0.1.0`，中文文本是权威来源。
+- 规范 `docs/dhf-spec.md` 用中文写。`docs/dhf-spec.en.md` 是它的英文译本，逐行对应。在 `v0.1.0`，中文文本是权威来源。
 
 ## DHF 不变的六条
 
@@ -42,7 +42,8 @@ python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-versio
 
 | 路径 | 内容 |
 | --- | --- |
-| `docs/dhf-spec.md` | 规范（中文） |
+| `docs/dhf-spec.md` | 规范（中文，权威来源） |
+| `docs/dhf-spec.en.md` | 规范的英文译本 |
 | `docs/dhf-conformance.json` | 宿主一致性表：格子、探针、回执 |
 | `docs/adapters/claude-code.md` | Claude Code 适配器：覆盖什么，不覆盖什么（英文） |
 | `dhf/core/` | 不依赖宿主的 Guard 核心，和 governed 档的 shell 规则 |
@@ -89,6 +90,7 @@ python3 scripts/build_release_manifest.py build            # 每个受 Git 跟�
   1. `supporting` 里的 `source` 路径。会放进本仓库的文件，写它在本仓库的路径。留在来源仓库的文件，写成 `bryanzk/MyCodexEnv@abdfc3c:<路径>`。
   2. 一条格子备注，`cells.claude-code-project.restrict.note`：原文「a thread of the … Project」写了一个内部项目的名字，现在是「a thread of a claude.ai Project」。
 - `docs/dhf-spec.md`：第 1 到 10 节没有改。文件头里讲公开站页面的那一行改了。「规范与现状的差距」去掉了票号，更新了一处路径。「已确认」一节删掉了：它唯一的一条指向公开站的页面。
+- `docs/dhf-spec.en.md` 不在来源仓库里。它是在本仓库里按 `docs/dhf-spec.md` 翻译的，有一个测试让两份文件逐行对应。
 - `docs/adapters/claude-code.md`（来源是 `docs/dhf-claude-code-adapter.md`）：状态按一致性表重写。
 - `scripts/dhf_conformance.py`：Codex Guard 的源路径改成本仓库里的路径。以 `Z` 结尾的时间戳在 Python 3.9 和 3.10 上也能读。
 - `scripts/build_guard_bundle.py`：Codex 适配器放进来之前，目标只有 Claude Code 适配器。

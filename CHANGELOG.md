@@ -16,5 +16,8 @@ First batch of files, from `bryanzk/MyCodexEnv` at commit `abdfc3c`.
 - Known limit: a content search is judged by the directory it searches. A hard
   link to a credential file inside that directory is not found.
 - Tests, and CI on Ubuntu with Python 3.12 and on macOS with the system Python.
+- `docs/dhf-spec.en.md`: the English translation of the specification, written
+  to the ASD-STE100 rules. The Chinese file stays the authority. A test keeps
+  the two files aligned line by line.
 
 Not yet in: the Codex adapter. `v0.1.0` is tagged after it.
