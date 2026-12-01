@@ -8,10 +8,10 @@ English: [README.md](README.md)
 
 ## 现状
 
-- 第一个发布版本是 `v0.1.0`。每个发布版本有一个 tag，和一份所有文件的 sha256 清单（`scripts/build_release_manifest.py`）。
+- 当前的发布版本是 `v0.2.0`，第一个是 `v0.1.0`。每个发布版本有一个 tag，和一份所有文件的 sha256 清单（`scripts/build_release_manifest.py`）。改动见 `CHANGELOG.md`。
 - 本仓库有：规范、宿主一致性表、不依赖宿主的 Guard 核心、Codex 适配器、Claude Code 适配器和它的安装脚本、packet 与证据的 schema，以及检查这些内容的工具。
 - 一致性表里 Codex 格子的 `mechanism` 路径（`codex/hooks/...`、`codex/bin/...`、`scripts/sync_codex_home.sh`）是来源仓库里的路径。在本仓库，适配器在 `dhf/adapters/codex/` 下；`scripts/sync_codex_home.sh` 这个脚本不在本仓库。
-- 规范 `docs/dhf-spec.md` 用中文写。`docs/dhf-spec.en.md` 是它的英文译本，逐行对应。在 `v0.1.0`，中文文本是权威来源。
+- 规范 `docs/dhf-spec.md` 用中文写。`docs/dhf-spec.en.md` 是它的英文译本，逐行对应。中文文本是权威来源。
 
 ## DHF 不变的六条
 
@@ -29,14 +29,16 @@ English: [README.md](README.md)
 `docs/dhf-conformance.json` 记录每个功能在每个宿主上的格子、探针和回执。用下面的命令读：
 
 ```
-python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-version 2.1.332
+python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-version 2.1.333
 ```
 
 证据的边界：
 
-- 全部回执来自来源仓库的参考环境：Codex CLI 0.172.0 在一台 Mac 上，Claude Code 2.1.332 在私有的探测仓库 `bryanzk/dhf-host-probe` 上。没有一条回执来自用本仓库做的安装。
-- 七个功能全部有回执的宿主只有一个（Codex CLI，一台机器）。Claude Code 上 Restrict 有适配器和探测回执；Observe 和 Thread 有适配器，还没有探测回执；Position、Contain、Empower、Transact 和 Restrict 的 governed 部分有源码和测试，还没有探测回执。
-- 回执写明了当时探测的适配器版本。本仓库里的两个适配器都是之后的版本：它们通过了本仓库的测试，但没有自己的宿主回执。见 `docs/adapters/claude-code.md` 和 `docs/adapters/codex.md`。
+- Codex CLI 的回执来自来源仓库的参考环境：一台 Mac，Codex CLI 0.172.0。本仓库里的 Codex 适配器是之后的版本：它通过了本仓库的测试，但没有自己的宿主回执。见 `docs/adapters/codex.md`。
+- Claude Code 本地的回执是 2026-12-01 在用本仓库做的安装上取的：Claude Code 2.1.333，一台 Mac，私有的探测仓库 `bryanzk/dhf-host-probe`，会话用 `claude -p` 启动。七个功能在那里都有回执。探测由执行任务的 agent 会话运行，不是 owner 运行。见 `docs/adapters/claude-code.md`。
+- Claude Code 上的 Position、Empower、Contain 只留审计痕迹，不是硬边界。
+- 单仓库的云端会话只有 Restrict 的回执，来自较早的适配器版本。claude.ai Project 里的云端线程不执行仓库的 hook。
+- Claude Code 的回执写明了当时探测的适配器版本。别的版本的回执不算本版本的（`scripts/dhf_conformance.py require-receipt`）。
 - 回执超过 30 天，或宿主版本变化后，证据过期。
 - 规范的「规范与现状的差距」一节，列出规范已经规定、代码还没有做到的地方。
 

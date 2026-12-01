@@ -1,35 +1,48 @@
 # DHF Guard for Claude Code
 
 Status: adapter and installer are in the repository and tested. Installed only in
-`bryanzk/dhf-host-probe`, a private probe repository; not installed in any
-working repository.
+`bryanzk/dhf-host-probe`, a private probe repository, and the owner's command
+under `~/.claude/dhf/` of one Mac; not installed in any working repository.
 
-Host probes ran on 2026-11-27 on Claude Code 2.1.332, and their receipts are in
-`docs/dhf-conformance.json`:
+Host probes of this adapter build ran on 2026-12-01 on Claude Code 2.1.333, and
+their receipts are in `docs/dhf-conformance.json`:
 
-- Local session: Restrict is `enforced_verified`. Four probes passed.
+- Local session: all seven functions are `enforced_verified`. Thirteen probes
+  passed. The sessions were started with `claude -p`; an interactive session
+  was not probed.
 - Cloud session with one repository, outside a Project: Restrict is
-  `enforced_verified`. Three probes passed.
-- Cloud thread in a claude.ai Project: Restrict is `text_only`. Repository hooks
-  do not run there.
+  `enforced_verified`, with three probes of 2026-11-27 on an older build.
+  Observe and Thread are `registered_unverified`: their probes are defined and
+  need a cloud session of the owner. Position, Empower, and Contain are
+  `absent`: the owner's records are on the owner's machine. Transact is
+  `not_applicable`: a cloud session has no release step.
+- Cloud thread in a claude.ai Project: every function is `text_only`, and
+  Transact is `not_applicable`. Repository hooks do not run there.
 
-Each receipt names the adapter build that was probed. The local probes of
-2026-12-01 ran on build `71517763` with Claude Code 2.1.333. The cloud probes
-and the on-failure probe of 2026-11-27 ran on build `46a376de`. The adapter in
-this repository is a later build (`a5ea24e3`): the core changed once more after
-the probes and was inlined again. The later build passes the repository tests;
-it has no host probe receipt of its own. A receipt counts only for the host
-version and machine it names. `docs/dhf-conformance.json` holds the current
-state of every cell.
+Who ran the local probes: the executing session, not the owner. Where a probe
+needs the owner's command, the executing session ran `dhf-task` through a
+pseudo terminal. The release into the probe repository used the digest of a
+manifest that the executing session built from the branch. The receipts say
+so.
+
+Position, Empower, and Contain leave an audit trail only; they are not a hard
+boundary. The owner's command and its records are reachable from a session
+through a pseudo terminal or a shell command.
+
+Each receipt names the adapter build that was probed (`adapter_digest`, the
+value that the installer compares). `scripts/dhf_conformance.py require-receipt
+--host claude-code-local` fails when a receipt is of another build, when the
+host version changed, or when a cell that claims a mechanism names no probe. A
+receipt counts only for the host version and machine it names.
+`docs/dhf-conformance.json` holds the current state of every cell.
 
 Claude Code 2.1.333 folds `..` in a file path before it calls the hook. A path
 with a symlink followed by `..` therefore reaches neither the Guard nor the
 protected file on this host, and no probe uses one.
 
-Contract: `docs/dhf-spec.md`, sections 7 to 9. The adapter covers Restrict in
-the default profile, with host probe receipts, and Observe and Thread, with no
-host probe receipt yet. Position, Contain, Empower, Transact, and the governed
-part of Restrict have source and tests, and no host probe receipt yet.
+Contract: `docs/dhf-spec.md`, sections 7 to 9. The adapter covers all seven
+functions on a local session. What each probe covers, and what has tests only,
+is in the note of each cell.
 
 ## Files
 
@@ -281,7 +294,7 @@ only fields of `schemas/evidence.schema.json`.
   read or the directory cannot be written. Its registration has no
   `onFailure`, and a timeout of 5 seconds.
 
-Limits: the observer has no host probe receipt yet. A session can remove the
+Limits: the host probe covers one failed `Read`. A session can remove the
 registration with one `Bash` command, and `disableAllHooks` turns the hook off;
 no record shows either. In a cloud session the records are lost with the
 virtual machine.
@@ -318,7 +331,8 @@ does not depend on the host's own session restore.
   `- registration=disabled_by_owner (disableAllHooks)`. The hook reports. It
   repairs nothing.
 
-Limits: the bearing hook has no host probe receipt yet. The check cannot run
+Limits: the host probe covers the source `startup` only, and its evidence is
+the receipt of the hook. The check cannot run
 when its own registration is missing or when the host has turned every hook
 off; then no hook runs and nothing is reported. A setting from
 `--settings` or from another settings file is not read.
@@ -400,7 +414,8 @@ dhf-task grant-check push_feature_branch --target <target>
   valid for one use: the use removes it. `--session-id` binds it to one session.
 - `grant-check <action>` exits with 0 when a grant covers the action, with 3
   when not, and with 2 on bad input. Exit 0 writes one audit record
-  (`group_grant_use`). A refused check spends nothing.
+  (`group_grant_use`). A refused check spends nothing and writes one audit
+  record too (`group_grant_refused`, with the reason).
 - A check and a write of the grant records hold one lock. When two checks use
   one single-use grant, one gets it. A check after a revocation is refused.
 - The governed profile allows no group grant: every check is refused.
@@ -536,15 +551,17 @@ What follows for the adapter:
 
 ## Not done
 
-- No host probe of the current adapter build, and none on a host version other
-  than 2.1.332. Probes are defined in `docs/dhf-conformance.json`
-  (`restrict.cc-local-*`, `restrict.cc-cloud-*`) and in `PROBE.md` of the
-  private probe repository `bryanzk/dhf-host-probe`.
-- No host probe of Observe or Thread. Both hooks are tested with the stdin
-  samples of "Host facts" only; they are not installed in any repository.
-- `dhf-task` is not installed on any machine. No host probe of the governed
-  profile, of Contain, of the grant records, of the release transaction, or of
-  the rule for the owner's command.
+- No host probe on a host version other than 2.1.333, and none in an
+  interactive session. Probes are defined in `docs/dhf-conformance.json`.
+- No cloud probe of this adapter build. The three cloud probes of Restrict and
+  the two of Observe and Thread need a cloud session of the owner.
+- No host probe of these parts, which have tests only: a write call that the
+  Guard cannot read in the governed profile, a valid grant, a grant for one
+  use, a digest that does not match, the lock of a release, a restore that
+  fails, and the sources `resume`, `clear`, `compact`, and `fork` of the
+  bearing.
+- `dhf-task` is installed on one Mac only, by the executing session, for the
+  probes.
 - No `permissions.deny` rules as a second layer. The rule syntax has to be
   checked against the Claude Code permissions documentation first.
 - No probe of these host facts in an interactive session or in a cloud

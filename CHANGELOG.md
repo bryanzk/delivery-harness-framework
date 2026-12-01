@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v0.2.0
+
+The Claude Code adapter now covers all seven functions on a local session, with
+host probe receipts. Position, Empower, and Contain leave an audit trail only;
+they are not a hard boundary.
+
 - `dhf/core/state_records.py`: the rules and the formats of the profile, phase,
   and group grant records are now in the core. The Codex adapter runs a
   verbatim copy (`hooks/state_records.py`). The command line of `codex-task`,
@@ -19,10 +25,10 @@
 - Observe for Claude Code: `dhf/adapters/claude_code/dhf_observer.py` writes one
   evidence record for each tool call that ran. A record keeps no command text
   and no output text. `scripts/install_claude_code_guard.py` now installs three
-  hook files and the registrations of three events. No host probe receipt yet.
+  hook files and the registrations of three events.
 - Thread for Claude Code: `dhf/adapters/claude_code/dhf_bearing.py` gives a
   starting session the state of the workspace and reports a missing
-  registration of this adapter. No host probe receipt yet.
+  registration of this adapter.
 - Position for Claude Code, the owner's side: `dhf-task` (`profile`, `declare`,
   `revoke`, `status`) and `scripts/install_claude_code_user.py`. The commands
   that change a record run only at a terminal. No hook reads the records yet.
@@ -42,7 +48,7 @@
   is for one use. `grant-check` exits with 0 when a grant covers the action and
   writes one audit record. An example of the action register is in
   `dhf/adapters/claude_code/runtime/`. This leaves an audit trail only; it is
-  not a hard boundary. No host probe receipt yet.
+  not a hard boundary.
 - Core: `write_grant()`, `revoke_grant()`, and `use_grant()` in
   `dhf/core/state_records.py`. The Codex adapter does not use them.
 - Transact for Claude Code: `scripts/install_claude_code_guard.py` installs as
@@ -52,8 +58,26 @@
   back, and a release record is written. `--user` installs the owner's command;
   `scripts/install_claude_code_user.py` is removed. On macOS the user-level
   targets get the user immutable flag. The fixed target list is
-  `dhf/adapters/claude_code/install-targets.json`. No host probe receipt yet.
+  `dhf/adapters/claude_code/install-targets.json`.
 - Core: `dhf/core/install_transaction.py`, the host-neutral part of a release.
+- A release refuses a target that is a symbolic link or is below one, and a
+  release that cannot write its record is restored.
+- Host probes of the Claude Code adapter, local session: all seven functions
+  have passing receipts of 2026-12-01 (Claude Code 2.1.333, the private probe
+  repository, sessions started with `claude -p`, run by the executing agent
+  session). The cloud probes of Observe and Thread are defined and not run.
+- `scripts/dhf_conformance.py` knows the local Claude Code host: the host
+  version, the Guard receipt, `disableAllHooks`, and `probe-installed --host
+  claude-code-local --repo <path>`. `require-receipt` also fails when a cell
+  that claims a mechanism names no probe, and when a receipt is of another
+  adapter build (`adapter_digest`). The same receipt has to show the host
+  version and the build. `probe-installed` names the build only when every
+  install target, in the repository and under the configuration directory, is
+  that build.
+- Conformance table: `absent` now means that the function is not wired on the
+  host. Transact on the two cloud hosts is `not_applicable`.
+- `dhf-task grant-check`: a refused check of a known action writes one audit
+  record (`group_grant_refused`).
 - Specification, section 9: the enforcement point of group authorization is
   different for each host.
 - Specification, section 8: the profiles other than governed check a shell

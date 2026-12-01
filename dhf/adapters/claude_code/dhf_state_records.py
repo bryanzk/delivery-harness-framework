@@ -571,31 +571,47 @@ def use_grant(state_dir: Path, cwd: str, registry: dict, action_id: str, target:
     Returns (record, "GRANTED"), ({}, "NOT_REQUIRED") for a Level 0 action, or
     (None, reason). A grant marked `once` is removed by the use that it covers,
     inside the lock, so a second use and a replay are refused. This reads the
-    grant records only: an evidence record is not a grant.
+    grant records only: an evidence record is not a grant. A refused check of a
+    known action is audited too (`group_grant_refused`), and spends nothing.
     """
     need, detail = group_grant_requirement(registry, action_id, profile)
     if need == "unknown":
         return None, "UNKNOWN_ACTION"
     if need == "not_required":
         return {}, "NOT_REQUIRED"
-    if need == "refused":
-        return None, detail
     workspace = workspace_key(cwd)
     path = grants_path(state_dir, cwd)
     if workspace is None or path is None:
         return None, "NO_WORKSPACE"
     target = target if isinstance(target, str) and target else str(workspace)
+
+    def refused(reason: str) -> tuple[None, str]:
+        append_audit(state_dir, {
+            "event": "group_grant_refused",
+            "schema_version": 1,
+            "action": action_id,
+            "reason": reason,
+            "target": target,
+            "session_id": session_id if isinstance(session_id, str) else None,
+            "workspace": str(workspace),
+            "profile": profile,
+            "refused_at": datetime.now(timezone.utc).isoformat(),
+        })
+        return None, reason
+
+    if need == "refused":
+        return refused(detail)
     with _GrantLock(state_dir) as locked:
         if not locked:
             return None, "GRANT_BUSY"
         grants, problem = _read_grants(path)
         if grants is None:
-            return None, problem
+            return refused(problem)
         if not grants:
-            return None, "NO_GRANT"
+            return refused("NO_GRANT")
         covering = covering_groups(registry, action_id, set(grants))
         if not covering:
-            return None, "GROUP_DOES_NOT_COVER_ACTION"
+            return refused("GROUP_DOES_NOT_COVER_ACTION")
         now = datetime.now(timezone.utc)
         refusal = "NO_GRANT"
         for group in covering:
@@ -630,4 +646,4 @@ def use_grant(state_dir: Path, cwd: str, registry: dict, action_id: str, target:
                 "used_at": now.isoformat(),
             })
             return record, "GRANTED"
-        return None, refusal
+        return refused(refusal)
