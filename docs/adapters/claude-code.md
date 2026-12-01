@@ -15,7 +15,7 @@ Host probes ran on 2026-11-27 on Claude Code 2.1.332, and their receipts are in
 
 The receipts name the adapter build that was probed (`guard_sha256` starts with
 `46a376de`). The adapter in this repository is a later build: the core changed
-on 2026-11-29 and was inlined again. The later build passes the repository
+on 2026-11-29 and on 2026-11-30 and was inlined again. The later build passes the repository
 tests; it has no host probe receipt of its own. A receipt counts only for the
 host version and machine it names. `docs/dhf-conformance.json` holds the current
 state of every cell.
@@ -83,6 +83,10 @@ Owner decision of 2026-11-26.
 - Credentials: `~/.claude/.credentials.json`, plus the core's own list
   (private keys under `~/.ssh`, `~/.aws/credentials`, `~/.netrc`).
 - OS persistence: the core's own list (shell startup files, launch agents).
+
+The core keeps these objects in one registry. When a protected name is a
+symlink, its destination is protected too, and a path that goes through a
+symlink and then `..` is judged by the file the system reaches.
 
 Not protected: `CLAUDE.md`, `.claude/skills/`, `.claude/agents/`. They change in
 ordinary work and stay under written rules and review.

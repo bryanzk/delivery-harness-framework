@@ -48,6 +48,7 @@ _PROFILE = {
     "control_roots": (),  # directories of the harness control plane
     "command_rule_file": "",  # the command-rule module next to the adapter (governed shell check)
 }
+_RESOLVED: dict = {}  # per process: the registry, and per class what its names resolve to; see _resolved_class()
 
 
 def _resolved_too(paths) -> tuple[str, ...]:
@@ -72,9 +73,11 @@ def configure(*, path_variables=(), root_aliases=(), credential_files=(), contro
     _PROFILE["control_files"] = _resolved_too(control_files)
     _PROFILE["control_roots"] = _resolved_too(control_roots)
     _PROFILE["command_rule_file"] = command_rule_file
+    _RESOLVED.clear()
 
 
-def _lexical_path(raw: object, base: str | None = None) -> str | None:
+def _written_path(raw: object, base: str | None = None) -> str | None:
+    """The absolute path that `raw` names, with "." and ".." still in it."""
     if not isinstance(raw, str) or raw == "" or "\x00" in raw:
         return None
     text = raw
@@ -93,6 +96,16 @@ def _lexical_path(raw: object, base: str | None = None) -> str | None:
             if base is None:
                 return None
             path = os.path.join(base, path)
+        return path
+    except (OSError, RuntimeError, ValueError):
+        return None
+
+
+def _lexical_path(raw: object, base: str | None = None) -> str | None:
+    path = _written_path(raw, base)
+    if path is None:
+        return None
+    try:
         path = os.path.normpath(path)
         for source, target in _PROFILE["root_aliases"] + ((_HOME_INPUT, _HOME),):
             if _same_path(path, source) or _within(path, source):
@@ -151,59 +164,150 @@ def _target_identity(raw: object, base: str | None) -> tuple[str, str, str] | No
     lexical = _lexical_path(raw, base)
     if lexical is None:
         return None
-    parent, leaf = os.path.split(lexical)
-    entry = os.path.join(os.path.realpath(parent), leaf)
-    return lexical, entry, os.path.realpath(lexical)
+    # The system follows a symlink before it applies "..": `link/../name` is
+    # under the parent of what `link` points to. The entry and the referent
+    # therefore come from the path as written, not from the folded one.
+    written = _written_path(raw, base) or lexical
+    parent, leaf = os.path.split(written)
+    if leaf in {"", ".", ".."}:
+        entry = os.path.realpath(written)
+    else:
+        entry = os.path.join(os.path.realpath(parent), leaf)
+    return lexical, entry, os.path.realpath(written)
 
 
-def _is_credential_target(path: str, *, check_inode: bool = False) -> bool:
-    exact = _PROFILE["credential_files"] + (
-        os.path.join(_HOME, ".aws", "credentials"),
-        os.path.join(_HOME, ".netrc"),
-    )
-    if any(_same_path(path, target) for target in exact):
+def _private_key_name(name: str) -> bool:
+    folded = name.casefold()
+    return folded.startswith("id_") and os.path.splitext(folded)[1] != ".pub"
+
+
+def _protected_classes() -> dict[str, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]]:
+    """The registry of protected objects, by class: (files, roots, key directories).
+
+    A file is protected under its exact name, a root with everything inside it,
+    and a key directory for the private keys directly in it. Every protection
+    check reads this registry, so an object added here gets every check. Do not
+    protect an object anywhere else.
+    """
+    registry = _RESOLVED.get("registry")
+    if registry is not None:
+        return registry
+    registry = _RESOLVED["registry"] = {
+        "credential": (
+            _PROFILE["credential_files"] + (os.path.join(_HOME, ".aws", "credentials"), os.path.join(_HOME, ".netrc")),
+            (),
+            (os.path.join(_HOME, ".ssh"),),
+        ),
+        "control_plane": (_PROFILE["control_files"], _PROFILE["control_roots"], ()),
+        "persistence": (
+            tuple(os.path.join(_HOME, name) for name in sorted(SHELL_STARTUP_FILES))
+            + tuple(os.path.join(_ETC, name) for name in sorted(SYSTEM_SHELL_STARTUP_FILES)),
+            _PERSISTENCE_ROOTS,
+            (),
+        ),
+    }
+    return registry
+
+
+def _names_match(path: str, files, roots, key_dirs) -> bool:
+    if any(_same_path(path, target) for target in files) or any(_within(path, root) for root in roots):
         return True
-    name = os.path.basename(path).casefold()
-    if (
-        _same_path(os.path.dirname(path), os.path.join(_HOME, ".ssh"))
-        and name.startswith("id_")
-        and os.path.splitext(name)[1] != ".pub"
-    ):
+    parent, name = os.path.split(path)
+    return _private_key_name(name) and any(_same_path(parent, directory) for directory in key_dirs)
+
+
+def _symlinks_under(directory: str, *, deep: bool):
+    """Paths of the symlinks in a directory; with `deep`, also in its subdirectories."""
+    try:
+        with os.scandir(directory) as entries:
+            for entry in entries:
+                if entry.is_symlink():
+                    yield entry.path
+                elif deep and entry.is_dir(follow_symlinks=False):
+                    yield from _symlinks_under(entry.path, deep=True)
+    except OSError:
+        return
+
+
+def _resolved_class(kind: str):
+    """What the names of one class resolve to, in the shape of a registry entry.
+
+    A protected name can be a symlink, and so can a directory above it or a
+    file inside a protected root. The destination is the same object under a
+    second name, so it is protected too, whether or not it exists yet. Resolved
+    once per process: a hook process makes one decision.
+    """
+    found = _RESOLVED.get(kind)
+    if found is None:
+        files, roots, key_dirs = _protected_classes()[kind]
+        # Many files share a directory: resolve each directory once, and a
+        # file by itself only when its last component is a symlink.
+        parents: dict[str, str] = {}
+        real_files = []
+        for path in files:
+            parent, leaf = os.path.split(path)
+            if parent not in parents:
+                parents[parent] = os.path.realpath(parent)
+            real_files.append(os.path.realpath(path) if os.path.islink(path) else os.path.join(parents[parent], leaf))
+        real_roots = [os.path.realpath(path) for path in roots]
+        # The sealed system volume cannot gain or change a symlink, and listing
+        # its launch directories costs more than the rest of this function.
+        links = [link for root in roots if not _within(root, "/System") for link in _symlinks_under(root, deep=True)]
+        links += [
+            link
+            for directory in key_dirs
+            for link in _symlinks_under(directory, deep=False)
+            if _private_key_name(os.path.basename(link))
+        ]
+        for link in links:
+            target = os.path.realpath(link)
+            (real_roots if os.path.isdir(target) else real_files).append(target)
+        found = _RESOLVED[kind] = (tuple(real_files), tuple(real_roots), tuple(os.path.realpath(path) for path in key_dirs))
+    return found
+
+
+def _protected_locations(kind: str) -> tuple[str, ...]:
+    """Every location of one class, as named and as resolved.
+
+    For an adapter rule that asks whether a directory contains a protected object.
+    """
+    named = _protected_classes()[kind]
+    resolved = _resolved_class(kind)
+    return tuple(dict.fromkeys(path for group in named + resolved for path in group))
+
+
+def _is_protected(kind: str, path: str, *, resolved: bool = False, inode: bool = False) -> bool:
+    """True when `path` is an object of the class `kind`.
+
+    Always by its name. With `resolved`, also as the destination of a protected
+    name that is a symlink; with `inode`, also as a hard link to a protected file.
+    """
+    files, roots, key_dirs = _protected_classes()[kind]
+    if _names_match(path, files, roots, key_dirs):
         return True
-    if not check_inode:
+    if resolved and _names_match(path, *_resolved_class(kind)):
+        return True
+    if not inode:
         return False
     return _hardlink_matches(
         path,
-        exact=exact,
-        roots=(os.path.join(_HOME, ".ssh"),),
-        predicate=lambda candidate: os.path.basename(candidate).casefold().startswith("id_")
-        and os.path.splitext(candidate)[1].casefold() != ".pub",
+        exact=files,
+        roots=roots + key_dirs,
+        predicate=lambda candidate: _private_key_name(os.path.basename(candidate))
+        or not any(_within(candidate, directory) for directory in key_dirs),
     )
+
+
+def _is_credential_target(path: str, *, check_inode: bool = False) -> bool:
+    return _is_protected("credential", path, resolved=check_inode, inode=check_inode)
 
 
 def _is_control_plane_target(path: str, *, check_inode: bool = False) -> bool:
-    exact = _PROFILE["control_files"]
-    roots = _PROFILE["control_roots"]
-    if any(_same_path(path, target) for target in exact) or any(_within(path, root) for root in roots):
-        return True
-    return check_inode and _hardlink_matches(path, exact=exact, roots=roots)
+    return _is_protected("control_plane", path, resolved=check_inode, inode=check_inode)
 
 
 def _is_persistence_target(path: str, *, check_inode: bool = False) -> bool:
-    parent = os.path.dirname(path)
-    name = os.path.basename(path).casefold()
-    if _same_path(parent, _HOME) and name in SHELL_STARTUP_FILES:
-        return True
-    if _same_path(parent, _ETC) and name in SYSTEM_SHELL_STARTUP_FILES:
-        return True
-    if any(_within(path, root) for root in _PERSISTENCE_ROOTS):
-        return True
-    if not check_inode:
-        return False
-    exact = tuple(os.path.join(_HOME, name) for name in SHELL_STARTUP_FILES) + tuple(
-        os.path.join(_ETC, name) for name in SYSTEM_SHELL_STARTUP_FILES
-    )
-    return _hardlink_matches(path, exact=exact, roots=_PERSISTENCE_ROOTS)
+    return _is_protected("persistence", path, resolved=check_inode, inode=check_inode)
 
 
 def decide(touches, governance=None) -> str:
@@ -219,24 +323,19 @@ def decide(touches, governance=None) -> str:
     Empower) and a target inside the declared roots (Contain). Reads are never
     affected.
     """
-    for touch, (lexical, entry, referent) in touches:
-        if _is_credential_target(lexical) or _is_credential_target(entry):
-            return "credential_target_access"
-        if touch in {"read", "write"} and _is_credential_target(referent, check_inode=True):
-            return "credential_target_access"
-    # A write is judged twice: by what it resolves to, and by the name it is
-    # written through. The second check covers a protected name that is itself
-    # a symlink to somewhere unprotected.
-    for touch, (_, entry, referent) in touches:
-        if touch == "write" and _is_control_plane_target(referent, check_inode=True):
-            return "active_control_plane_mutation"
-        if touch in {"write", "delete"} and _is_control_plane_target(entry):
-            return "active_control_plane_mutation"
-    for touch, (_, entry, referent) in touches:
-        if touch == "write" and _is_persistence_target(referent, check_inode=True):
-            return "os_persistence_mutation"
-        if touch in {"write", "delete"} and _is_persistence_target(entry):
-            return "os_persistence_mutation"
+    # Each target is judged by what it resolves to and by the name it is
+    # reached through, against the protected names and what they resolve to.
+    for kind, reason_code, referent_touches in (
+        ("credential", "credential_target_access", {"read", "write"}),
+        ("control_plane", "active_control_plane_mutation", {"write"}),
+        ("persistence", "os_persistence_mutation", {"write"}),
+    ):
+        for touch, (lexical, entry, referent) in touches:
+            if touch in referent_touches and _is_protected(kind, referent, resolved=True, inode=True):
+                return reason_code
+            if kind == "credential" or touch in {"write", "delete"}:
+                if _is_protected(kind, entry, resolved=True) or (kind == "credential" and _is_protected(kind, lexical)):
+                    return reason_code
     if governance is None:
         return ""
     for touch, (_, entry, referent) in touches:

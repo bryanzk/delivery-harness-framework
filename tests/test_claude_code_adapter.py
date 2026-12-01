@@ -27,6 +27,10 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
         adapter_only = source.replace(body, "")
         for word in ("apply_patch", "CODEX_HOME", "codex"):
             require(word not in adapter_only, f"the Claude Code adapter must not carry another host's vocabulary: {word!r}")
+        for word in ('".ssh"', '".aws"', '".netrc"', "SHELL_STARTUP_FILES", "LaunchAgents", "_resolved_too(", "_resolved_class("):
+            require(word not in adapter_only,
+                    f"the adapter must not protect or resolve an object itself ({word}): pass the name to configure() "
+                    "or add it to _protected_classes() in dhf/core/guard_core.py, and the core protects it under every spelling")
 
         fragment = json.loads(fragment_path.read_text(encoding="utf-8"))
         groups = fragment["hooks"]["PreToolUse"]
@@ -58,6 +62,12 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
             (project / ".claude" / "hooks").mkdir(parents=True)
             write(project / ".claude" / "settings.json", "{}")
             write(project / "a.txt", "x")
+            (home / "inner").mkdir()
+            os.symlink(home / "inner", project / "via-home")
+            write(tmp_path / "vault" / "deploy-key", "secret")
+            os.symlink(tmp_path / "vault" / "deploy-key", home / ".ssh" / "id_deploy")
+            write(tmp_path / "dotfiles" / "bashrc", "# startup")
+            os.symlink(tmp_path / "dotfiles" / "bashrc", home / ".bashrc")
             env = {key: value for key, value in os.environ.items() if key not in {"CLAUDE_CONFIG_DIR", "CLAUDE_CODE_REMOTE"}}
             env.update({"HOME": str(home), "CLAUDE_PROJECT_DIR": str(project)})
 
@@ -88,6 +98,12 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
                 ("name search in .ssh", "Glob", {"pattern": "*", "path": str(home / ".ssh")}, {}),
                 ("instruction file", "Write", {"file_path": str(project / "CLAUDE.md"), "content": "x"}, {}),
                 ("skill file", "Write", {"file_path": str(project / ".claude" / "skills" / "s" / "SKILL.md"), "content": "x"}, {}),
+                # Three ways that reached a protected file before the registry of the core.
+                ("key through a symlink followed by ..", "Read", {"file_path": f"{project}/via-home/../.ssh/id_ed25519"}, denied("credential_target_access")),
+                ("destination of a symlinked private key", "Read", {"file_path": str(tmp_path / "vault" / "deploy-key")}, denied("credential_target_access")),
+                ("content search above a symlinked key's destination", "Grep", {"pattern": "x", "path": str(tmp_path / "vault")}, denied("credential_target_access")),
+                ("destination of a symlinked startup file", "Write", {"file_path": str(tmp_path / "dotfiles" / "bashrc"), "content": "x"}, denied("os_persistence_mutation")),
+                ("sibling of a protected destination", "Write", {"file_path": str(tmp_path / "dotfiles" / "notes.txt"), "content": "x"}, {}),
                 ("shell call", "Bash", {"command": "rm -rf .claude"}, {}),
                 ("lowercase name is another tool", "write", {"file_path": str(project / ".claude" / "settings.json"), "content": "x"}, {}),
                 ("unparsable write", "Write", {"path": str(project / ".claude" / "settings.json")}, {}),
