@@ -100,6 +100,7 @@ _PROFILE = {
     "credential_files": (),  # exact files that hold the host's own credentials
     "control_files": (),  # exact files of the harness control plane
     "control_roots": (),  # directories of the harness control plane
+    "control_trees": (),  # large directories of the control plane: protected by path only, see _protected_trees()
     "command_rule_file": "",  # the command-rule module next to the adapter (governed shell check)
 }
 _RESOLVED: dict = {}  # per process: the registry, and per class what its names resolve to; see _resolved_class()
@@ -150,8 +151,9 @@ def _load_source(name: str, path: str):
     return module
 
 
-def configure(*, path_variables=(), root_aliases=(), credential_files=(), control_files=(), control_roots=(), command_rule_file="") -> None:
+def configure(*, path_variables=(), root_aliases=(), credential_files=(), control_files=(), control_roots=(), control_trees=(), command_rule_file="") -> None:
     control_roots = _resolved_too(control_roots)
+    _PROFILE["control_trees"] = _resolved_too(control_trees)
     _PROFILE["path_variables"] = tuple(path_variables)
     _PROFILE["root_aliases"] = tuple(root_aliases)
     _PROFILE["credential_files"] = _resolved_too(credential_files)
@@ -272,7 +274,8 @@ def _protected_classes() -> dict[str, tuple[tuple[str, ...], tuple[str, ...], tu
     A file is protected under its exact name, a root with everything inside it,
     and a key directory for the private keys directly in it. Every protection
     check reads this registry, so an object added here gets every check. Do not
-    protect an object anywhere else.
+    protect an object anywhere else. The one other kind of object is a tree:
+    see _protected_trees().
     """
     registry = _RESOLVED.get("registry")
     if registry is not None:
@@ -292,6 +295,25 @@ def _protected_classes() -> dict[str, tuple[tuple[str, ...], tuple[str, ...], tu
         ),
     }
     return registry
+
+
+def _protected_trees(kind: str) -> tuple[str, ...]:
+    """Directories of one class that are protected by path only.
+
+    A root is searched for symlinks and hard links on every decision, and that
+    costs time in proportion to the number of files in it. A tree is for a
+    directory that the host fills without limit, such as its session records.
+    A path inside a tree is protected under its name and under the resolved
+    name of the tree. A symlink inside a tree that leads out of it, and a hard
+    link to a file of the tree from outside, are not found. Only decide() reads
+    the trees: the governed command rule does not, so a command that reads a
+    session record stays allowed.
+    """
+    return _PROFILE["control_trees"] if kind == "control_plane" else ()
+
+
+def _in_tree(kind: str, path: str) -> bool:
+    return any(_within(path, tree) for tree in _protected_trees(kind))
 
 
 def _names_match(path: str, files, roots, key_dirs) -> bool:
@@ -432,10 +454,10 @@ def decide(touches, governance=None) -> str:
         ("persistence", "os_persistence_mutation", {"write"}),
     ):
         for touch, (lexical, entry, referent) in touches:
-            if touch in referent_touches and _is_protected(kind, referent, resolved=True, inode=True):
+            if touch in referent_touches and (_is_protected(kind, referent, resolved=True, inode=True) or _in_tree(kind, referent)):
                 return reason_code
             if kind == "credential" or touch in {"write", "delete"}:
-                if _is_protected(kind, entry, resolved=True) or (kind == "credential" and _is_protected(kind, lexical)):
+                if _is_protected(kind, entry, resolved=True) or _in_tree(kind, entry) or (kind == "credential" and _is_protected(kind, lexical)):
                     return reason_code
     if governance is None:
         return ""

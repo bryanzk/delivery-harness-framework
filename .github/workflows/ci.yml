@@ -45,6 +45,10 @@ jobs:
       - name: Guard bundle
         run: |
           "$PY" scripts/build_guard_bundle.py --check
+      - name: Hook registration
+        run: |
+          "$PY" scripts/hook_registration.py source --template dhf/adapters/codex/config.hooks.toml
+          "$PY" scripts/hook_registration.py expected --template dhf/adapters/codex/config.hooks.toml --output dhf/adapters/codex/runtime/hook-registration.json
       - name: Conformance table
         run: |
           "$PY" scripts/dhf_conformance.py check

@@ -1,8 +1,18 @@
 # Changelog
 
-## Unreleased
+## v0.1.0
 
-First batch of files, from `bryanzk/MyCodexEnv` at commit `ef3ab56`.
+The first release. The files come from `bryanzk/MyCodexEnv` at commit `05deed7`.
+
+- The Codex adapter, under `dhf/adapters/codex/`: the Guard, the observer, the
+  session bearing hook, the compaction hooks, the registration check,
+  `codex-task`, the runtime files, and the hook registration
+  (`config.hooks.toml`). `docs/adapters/codex.md` gives the files, the install
+  steps, and the limits.
+- `scripts/hook_registration.py`: check the hook registration of a Codex
+  `config.toml`.
+- `scripts/dhf_conformance.py doctor --host codex-cli` and `probe-installed`
+  work now.
 
 - Specification, host conformance table, and the Claude Code adapter document.
 - Host-neutral Guard core, the Claude Code adapter, and its installer.
@@ -24,4 +34,5 @@ First batch of files, from `bryanzk/MyCodexEnv` at commit `ef3ab56`.
   to the ASD-STE100 rules. The Chinese file stays the authority. A test keeps
   the two files aligned line by line.
 
-Not yet in: the Codex adapter. `v0.1.0` is tagged after it.
+Not in this release: an installer for the Codex adapter, the lifecycle skill,
+and the recovery helper that the session bearing hook runs.

@@ -9,15 +9,15 @@ on one agent host; an adapter connects each host.
 
 ## Status
 
-- No release yet. `v0.1.0` will be tagged after the Codex adapter is in this
-  repository.
-- In this repository now: the specification, the host conformance table, the
-  host-neutral Guard core, the Claude Code adapter with its installer, the
-  packet and evidence schemas, and the tools that check them.
-- Not in this repository yet: the Codex adapter. The conformance table already
-  has the Codex cells and their receipts. The `mechanism` paths in those cells
+- The first release is `v0.1.0`. A release has a tag and a sha256 manifest of
+  every file (`scripts/build_release_manifest.py`).
+- In this repository: the specification, the host conformance table, the
+  host-neutral Guard core, the Codex adapter, the Claude Code adapter with its
+  installer, the packet and evidence schemas, and the tools that check them.
+- The `mechanism` paths in the Codex cells of the conformance table
   (`codex/hooks/...`, `codex/bin/...`, `scripts/sync_codex_home.sh`) are paths
-  in the source repository.
+  in the source repository. Here the adapter is under `dhf/adapters/codex/`,
+  and the script `scripts/sync_codex_home.sh` is not in this repository.
 - The specification, `docs/dhf-spec.md`, is in Chinese. `docs/dhf-spec.en.md` is
   its English translation, line by line. For `v0.1.0` the Chinese text is the
   authority.
@@ -65,9 +65,10 @@ Limits of the evidence:
   an installation made from this repository.
 - All seven functions have receipts on one host only (Codex CLI, one machine).
   On Claude Code, only Restrict has an adapter.
-- The Claude Code receipts name the adapter build that was probed. The adapter
-  in this repository is a later build that passes the tests here and has no
-  host receipt of its own. See `docs/adapters/claude-code.md`.
+- The receipts name the adapter build that was probed. The adapters in this
+  repository are later builds that pass the tests here and have no host
+  receipt of their own. See `docs/adapters/claude-code.md` and
+  `docs/adapters/codex.md`.
 - Evidence becomes stale 30 days after the receipt, and when the host version
   changes.
 - The section "Gaps between the specification and the current state"
@@ -81,13 +82,16 @@ Limits of the evidence:
 | `docs/dhf-spec.md` | The specification (Chinese, the authority) |
 | `docs/dhf-spec.en.md` | The specification, English translation |
 | `docs/dhf-conformance.json` | Host conformance table: cells, probes, receipts |
+| `docs/adapters/codex.md` | The Codex adapter: its files, how to install it, and what it does not cover |
 | `docs/adapters/claude-code.md` | The Claude Code adapter: what it covers and what it does not |
 | `dhf/core/` | Host-neutral Guard core and the governed shell rule |
+| `dhf/adapters/codex/` | Codex adapter: hooks, `codex-task`, runtime files, and the hook registration |
 | `dhf/adapters/claude_code/` | Claude Code adapter and its hook registration |
 | `schemas/` | JSON schemas of the DHF packet and of evidence records |
 | `scripts/dhf_conformance.py` | Check and read the conformance table; record receipts |
 | `scripts/build_guard_bundle.py` | Check that each adapter carries the current core |
 | `scripts/install_claude_code_guard.py` | Install the Claude Code adapter into a repository |
+| `scripts/hook_registration.py` | Check the hook registration of a Codex `config.toml` |
 | `scripts/validate_dhf_packet.py` | Validate a DHF packet |
 | `scripts/build_release_manifest.py` | Build and verify the sha256 manifest of a release |
 | `tests/` | Tests |
@@ -108,14 +112,15 @@ python3 scripts/build_release_manifest.py build            # sha256 of every tra
 `.claude/settings.json` of a repository is a control file. Run the installer
 with `--write` only when the owner of that repository authorized it.
 
-`dhf_conformance.py doctor --host codex-cli` and `probe-installed` need the
-Codex adapter. They do not work until it is in this repository.
+The Codex adapter has no installer. `docs/adapters/codex.md` gives the steps
+and the commands that check an installation. `~/.codex` is a control plane:
+only the owner of the machine installs into it.
 
 ## Where the files come from
 
 This repository is a clean copy, without Git history, of files from
 [`bryanzk/MyCodexEnv`](https://github.com/bryanzk/MyCodexEnv) at commit
-`ef3ab56`.
+`05deed7`.
 
 Copied byte for byte (the sha256 is the same as in the source):
 
@@ -124,6 +129,10 @@ Copied byte for byte (the sha256 is the same as in the source):
   `dhf/adapters/claude_code/settings.fragment.json`
 - `scripts/install_claude_code_guard.py`
 - The four files in `schemas/`. In the source they are in `codex/runtime/`.
+- In `dhf/adapters/codex/` (in the source: `codex/`): `bin/codex-task`, all
+  files in `hooks/` except `registration_check.py`, and
+  `runtime/tool-policy.json` and `runtime/harness-scope.json`.
+- `tests/fixtures/guard_light_profile_decisions.json`
 
 Changed:
 
@@ -145,9 +154,24 @@ Changed:
   the status is rewritten from the conformance table.
 - `scripts/dhf_conformance.py`: the path of the Codex Guard source is the path
   in this repository. A timestamp that ends with `Z` is read on Python 3.9 and
-  3.10 also.
-- `scripts/build_guard_bundle.py`: the Claude Code adapter is the only target
-  until the Codex adapter is in.
+  3.10 also. The Codex version comes from `codex --version`: the script of the
+  source repository that finds the Codex binary is not here.
+- `scripts/build_guard_bundle.py`: the paths of the Codex adapter are the paths
+  in this repository.
+- `dhf/adapters/codex/config.hooks.toml`: the hook registration, taken out of
+  `codex/config.template.toml` of the source. Two hooks of the source are not
+  registered because they are not in this repository: the session name rule
+  and the hook that adds text before a prompt.
+- `dhf/adapters/codex/runtime/hook-registration.json`: generated from
+  `config.hooks.toml`.
+- `dhf/adapters/codex/hooks/registration_check.py` and
+  `scripts/hook_registration.py`: the paths and the text of the report name
+  this repository. The logic is the same.
+- `dhf/adapters/codex/runtime/action-registry.json`: an example. The register
+  of the source describes the source repository.
+- `dhf/adapters/codex/runtime/harness-guard-targets.json`: lists every file of
+  the adapter. In the source it lists the seven files that one promotion
+  writes.
 - `scripts/validate_dhf_packet.py`: the default schema is
   `schemas/dhf-packet.schema.json`.
 

@@ -30,6 +30,7 @@ class GuardRegistryTest(unittest.TestCase):
         the files at every level. The file
         system decides whether a spelling reaches the object; the Guard must block
         it. An object added to the registry is covered without a change here.
+        A tree (_protected_trees) is covered for the ways that go by path.
         """
         etc = os.path.realpath("/etc")
         outside_any_home = sorted(
@@ -59,6 +60,9 @@ class GuardRegistryTest(unittest.TestCase):
                             f"{host}/{variant}: the registry or the fixture is too small to mean anything: {report}")
                     require(report["bytecode_objects"] >= 1,
                             f"{host}: the place where Python caches the compiled files of a control root must be in the registry: {report}")
+                    require(report["trees"] == (1 if host == "codex-cli" else 0),
+                            f"{host}: the session records of Codex are the one tree; a new tree needs a reason "
+                            f"why a root costs too much there (_protected_trees): {report}")
                     require(report["failures"] == [],
                             f"{host}/{variant}: {len(report['failures'])} protected objects can be reached; "
                             "protect objects only through _protected_classes() in dhf/core/guard_core.py:\n  "

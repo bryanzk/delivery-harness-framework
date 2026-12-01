@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "targets": [
+    {"source": "dhf/adapters/codex/hooks/compaction_counter.py", "target": "hooks/compaction_counter.py", "mode": 493},
+    {"source": "dhf/adapters/codex/hooks/compaction_probe.py", "target": "hooks/compaction_probe.py", "mode": 493},
+    {"source": "dhf/adapters/codex/hooks/compaction_recorder.py", "target": "hooks/compaction_recorder.py", "mode": 493},
+    {"source": "dhf/adapters/codex/hooks/context_meter.py", "target": "hooks/context_meter.py", "mode": 493},
+    {"source": "dhf/adapters/codex/hooks/guard_command_rule.py", "target": "hooks/guard_command_rule.py", "mode": 493},
+    {"source": "dhf/adapters/codex/hooks/harness_guard.py", "target": "hooks/harness_guard.py", "mode": 493},
+    {"source": "dhf/adapters/codex/hooks/harness_observer.py", "target": "hooks/harness_observer.py", "mode": 493},
+    {"source": "dhf/adapters/codex/hooks/registration_check.py", "target": "hooks/registration_check.py", "mode": 493},
+    {"source": "dhf/adapters/codex/hooks/session_bearing.py", "target": "hooks/session_bearing.py", "mode": 493},
+    {"source": "dhf/adapters/codex/hooks/task_state.py", "target": "hooks/task_state.py", "mode": 493},
+    {"source": "dhf/adapters/codex/bin/codex-task", "target": "bin/codex-task", "mode": 493},
+    {"source": "dhf/adapters/codex/runtime/action-registry.json", "target": "runtime/action-registry.json", "mode": 420},
+    {"source": "dhf/adapters/codex/runtime/harness-guard-targets.json", "target": "runtime/harness-guard-targets.json", "mode": 420},
+    {"source": "dhf/adapters/codex/runtime/harness-scope.json", "target": "runtime/harness-scope.json", "mode": 420},
+    {"source": "dhf/adapters/codex/runtime/hook-registration.json", "target": "runtime/hook-registration.json", "mode": 420},
+    {"source": "dhf/adapters/codex/runtime/tool-policy.json", "target": "runtime/tool-policy.json", "mode": 420}
+  ]
+}

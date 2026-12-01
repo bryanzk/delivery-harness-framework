@@ -254,9 +254,7 @@ def detect_host_version(host: str, root: Path = ROOT) -> str | None:
     if host != "codex-cli":
         return None
     try:
-        resolver = subprocess.run([str(root / "codex" / "runtime" / "resolve_codex_cli.sh")], capture_output=True, text=True, check=False, timeout=20)
-        binary = resolver.stdout.strip() if resolver.returncode == 0 and resolver.stdout.strip() else "codex"
-        version = subprocess.run([binary, "--version"], capture_output=True, text=True, check=False, timeout=20)
+        version = subprocess.run(["codex", "--version"], capture_output=True, text=True, check=False, timeout=20)
     except (OSError, subprocess.SubprocessError):
         return None
     parts = version.stdout.split()

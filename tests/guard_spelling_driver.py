@@ -48,6 +48,16 @@ for kind, (files, roots, key_dirs) in sorted(load()._protected_classes().items()
             untestable.append(path)
         elif path not in [seen for _, seen in objects]:
             objects.append((kind, path))
+# A tree is protected by path only: a link inside it, and a hard link to a file
+# of it, are not found (_protected_trees). It gets the ways that go by path.
+trees = []
+for kind in ("credential", "control_plane", "persistence"):
+    for tree in load()._protected_trees(kind):
+        path = os.path.join(tree, "2026", "member.txt")
+        if os.path.commonpath((path, root)) == root and path not in [seen for _, seen in objects]:
+            trees.append(path)
+            if variant not in {"symlink_target", "dangling_symlink_target", "hard_link", "nested_links"}:
+                objects.append((kind, path))
 
 # 2. Build one fixture per object for this way of reaching it.
 cases = []
@@ -157,4 +167,4 @@ for spelled in (public_key, public_target):
         failures.append("public key read of %s: got %r, expected no block" % (spelled, got))
 bytecode = [path for kind, path in objects if os.path.commonpath((path, os.path.join(root, "bytecode"))) == os.path.join(root, "bytecode")]
 json.dump({"objects": len(objects), "cases": len(cases), "untestable": sorted(untestable), "failures": failures,
-           "bytecode_objects": len(bytecode)}, sys.stdout)
+           "bytecode_objects": len(bytecode), "trees": len(trees)}, sys.stdout)

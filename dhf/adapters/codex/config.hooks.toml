@@ -1,0 +1,58 @@
+# DHF lifecycle hooks for Codex CLI. Append this file to ~/.codex/config.toml.
+# This file is the single source of the registration;
+# runtime/hook-registration.json is generated from it.
+# ~/.codex/hooks.json belongs to other tools: do not register a DHF hook there.
+
+[[hooks.SessionStart]]
+matcher = "startup"
+[[hooks.SessionStart.hooks]]
+type = "command"
+command = "/usr/bin/python3 ~/.codex/hooks/session_bearing.py"
+statusMessage = "Recovering session bearing"
+
+# Second SessionStart group. It records every session start for the compaction
+# ordinal, whatever the source.
+[[hooks.SessionStart]]
+matcher = "*"
+[[hooks.SessionStart.hooks]]
+type = "command"
+command = "/usr/bin/python3 ~/.codex/hooks/compaction_recorder.py"
+statusMessage = "Recording session start for compaction ordinal"
+
+# Third SessionStart group. It compares the DHF hook registration of
+# config.toml with runtime/hook-registration.json and reports a difference;
+# it never blocks or repairs.
+[[hooks.SessionStart]]
+matcher = "startup"
+[[hooks.SessionStart.hooks]]
+type = "command"
+command = "/usr/bin/python3 ~/.codex/hooks/registration_check.py"
+statusMessage = "Checking DHF hook registration"
+
+[[hooks.UserPromptSubmit]]
+matcher = "*"
+[[hooks.UserPromptSubmit.hooks]]
+type = "command"
+command = "/usr/bin/python3 ~/.codex/hooks/compaction_probe.py"
+statusMessage = "Reading host-observed compaction ordinal"
+
+[[hooks.PostCompact]]
+matcher = "*"
+[[hooks.PostCompact.hooks]]
+type = "command"
+command = "/usr/bin/python3 ~/.codex/hooks/compaction_recorder.py"
+statusMessage = "Recording host compaction"
+
+[[hooks.PreToolUse]]
+matcher = "*"
+[[hooks.PreToolUse.hooks]]
+type = "command"
+command = "/usr/bin/python3 ~/.codex/hooks/harness_guard.py"
+statusMessage = "Checking harness tool policy"
+
+[[hooks.PostToolUse]]
+matcher = "*"
+[[hooks.PostToolUse.hooks]]
+type = "command"
+command = "/usr/bin/python3 ~/.codex/hooks/harness_observer.py"
+statusMessage = "Recording harness evidence"
