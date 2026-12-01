@@ -505,6 +505,7 @@ class CodexGuardTest(unittest.TestCase):
             lone_dir.mkdir()
             shutil.copy2(HARNESS_GUARD, lone_dir / "harness_guard.py")
             shutil.copy2(CODEX / "hooks" / "task_state.py", lone_dir / "task_state.py")
+            shutil.copy2(CODEX / "hooks" / "state_records.py", lone_dir / "state_records.py")
             code, out, err = run_with_input([sys.executable, str(lone_dir / "harness_guard.py")],
                                             json.dumps({"tool_name": "Bash", "cwd": str(workspace), "tool_input": {"command": "git status"}}), env=env)
             require(code == 0 and reason(json.loads(out)) == "governed_command_rule_unavailable",

@@ -4,160 +4,49 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import re
 import sys
-import tempfile
-from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 HOOKS_DIR = Path(__file__).resolve().parent.parent / "hooks"
 sys.path.insert(0, str(HOOKS_DIR))
 import task_state
 
-DEFAULT_TTL = timedelta(hours=8)
-MAX_TTL = timedelta(hours=24)
-TTL_PATTERN = re.compile(r"^(\d+)([hm])$")
-REASON_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,64}$")
-
-
-def parse_ttl(raw: str) -> timedelta | None:
-    match = TTL_PATTERN.fullmatch(raw)
-    if match is None:
-        return None
-    amount = int(match.group(1))
-    ttl = timedelta(hours=amount) if match.group(2) == "h" else timedelta(minutes=amount)
-    return ttl if amount > 0 and ttl <= MAX_TTL else None
+core = task_state._core
 
 
 def state_dir() -> Path:
-    return task_state._codex_home() / "task-state"
-
-
-def atomic_json(path: Path, record: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(record, handle, ensure_ascii=False, indent=2)
-            handle.write("\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.chmod(temporary, 0o600)
-        os.replace(temporary, path)
-    finally:
-        try:
-            os.unlink(temporary)
-        except FileNotFoundError:
-            pass
-
-
-def append_audit(record: dict) -> None:
-    directory = state_dir()
-    directory.mkdir(parents=True, exist_ok=True, mode=0o700)
-    audit = directory / "audit.jsonl"
-    with audit.open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps(record, ensure_ascii=False) + "\n")
-        handle.flush()
-        os.fsync(handle.fileno())
-    os.chmod(audit, 0o600)
-
-
-def valid_reason(raw: str) -> bool:
-    return REASON_PATTERN.fullmatch(raw) is not None
+    return task_state.state_dir()
 
 
 def declare(args: argparse.Namespace) -> int:
-    phase = task_state.DECLARABLE_PHASES.get(args.phase.lower())
-    ttl = parse_ttl(args.ttl)
-    if phase is None or args.phase.lower() == "ship" or ttl is None or not valid_reason(args.reason):
-        print("codex-task: invalid phase, reason code, or ttl", file=sys.stderr)
+    record, reason = core.write_declaration(state_dir(), os.getcwd(), args.phase, args.reason, args.ttl, args.session_id)
+    if record is None:
+        message = {"INVALID_ARGUMENT": "invalid phase, reason code, or ttl", "INVALID_SESSION_ID": "invalid session id"}
+        print(f"codex-task: {message.get(reason, 'cannot resolve workspace')}", file=sys.stderr)
         return 2
-    if args.session_id is not None and task_state.UUID_PATTERN.fullmatch(args.session_id) is None:
-        print("codex-task: invalid session id", file=sys.stderr)
-        return 2
-    workspace = task_state.workspace_key(os.getcwd())
-    path = task_state.declaration_path(os.getcwd())
-    if workspace is None or path is None:
-        print("codex-task: cannot resolve workspace", file=sys.stderr)
-        return 2
-    now = datetime.now(timezone.utc)
-    record = {
-        "schema_version": 1,
-        "phase": phase,
-        "declared_alias": args.phase.lower(),
-        "reason": args.reason,
-        "workspace": str(workspace),
-        "created_at": now.isoformat(),
-        "expires_at": (now + ttl).isoformat(),
-        "ttl_seconds": int(ttl.total_seconds()),
-        "session_id": args.session_id,
-        "declared_from_cwd": os.getcwd(),
-    }
-    atomic_json(path, record)
-    append_audit({"event": "declare", **record})
-    print(f"declared phase={phase} workspace={workspace} until={record['expires_at']}")
+    print(f"declared phase={record['phase']} workspace={record['workspace']} until={record['expires_at']}")
     return 0
 
 
 def revoke(args: argparse.Namespace) -> int:
-    if not valid_reason(args.reason):
-        print("codex-task: invalid reason code", file=sys.stderr)
+    record, reason = core.revoke_declaration(state_dir(), os.getcwd(), args.reason)
+    if record is None:
+        print(f"codex-task: {'invalid reason code' if reason == 'INVALID_ARGUMENT' else 'cannot resolve workspace'}", file=sys.stderr)
         return 2
-    workspace = task_state.workspace_key(os.getcwd())
-    path = task_state.declaration_path(os.getcwd())
-    if workspace is None or path is None:
-        print("codex-task: cannot resolve workspace", file=sys.stderr)
-        return 2
-    existed = path.exists()
-    path.unlink(missing_ok=True)
-    append_audit(
-        {
-            "event": "revoke",
-            "schema_version": 1,
-            "reason": args.reason,
-            "workspace": str(workspace),
-            "revoked_at": datetime.now(timezone.utc).isoformat(),
-            "declaration_existed": existed,
-        }
-    )
-    print(f"revoked workspace={workspace} existed={str(existed).lower()}")
+    print(f"revoked workspace={record['workspace']} existed={str(record['declaration_existed']).lower()}")
     return 0
 
 
 def profile(args: argparse.Namespace) -> int:
-    name = args.profile.lower()
-    ttl = parse_ttl(args.ttl)
-    if name not in task_state.PROFILES or ttl is None or not valid_reason(args.reason):
-        print("codex-task: invalid profile, reason code, or ttl", file=sys.stderr)
+    record, reason = core.write_profile(state_dir(), os.getcwd(), args.profile, args.reason, args.ttl)
+    if record is None:
+        print(f"codex-task: {'invalid profile, reason code, or ttl' if reason == 'INVALID_ARGUMENT' else 'cannot resolve workspace'}", file=sys.stderr)
         return 2
-    workspace = task_state.workspace_key(os.getcwd())
-    path = task_state.profile_path(os.getcwd())
-    if workspace is None or path is None:
-        print("codex-task: cannot resolve workspace", file=sys.stderr)
-        return 2
-    now = datetime.now(timezone.utc)
-    if name == "light":
-        # light is the default: returning to it removes the declaration.
-        existed = path.exists()
-        path.unlink(missing_ok=True)
-        append_audit({"event": "profile", "schema_version": 1, "profile": "light", "reason": args.reason,
-                      "workspace": str(workspace), "created_at": now.isoformat(), "declaration_existed": existed})
-        print(f"profile=light workspace={workspace}")
+    if reason == "PROFILE_REMOVED":
+        print(f"profile=light workspace={record['workspace']}")
         return 0
-    record = {
-        "schema_version": 1,
-        "profile": name,
-        "reason": args.reason,
-        "workspace": str(workspace),
-        "created_at": now.isoformat(),
-        "expires_at": (now + ttl).isoformat(),
-        "ttl_seconds": int(ttl.total_seconds()),
-        "declared_from_cwd": os.getcwd(),
-    }
-    atomic_json(path, record)
-    append_audit({"event": "profile", **record})
-    print(f"profile={name} workspace={workspace} until={record['expires_at']}")
-    if name == "standard":
+    print(f"profile={record['profile']} workspace={record['workspace']} until={record['expires_at']}")
+    if record["profile"] == "standard":
         print("note: standard currently enforces the same rules as light")
     return 0
 
@@ -168,18 +57,7 @@ def status(args: argparse.Namespace) -> int:
         print("codex-task: cannot resolve workspace", file=sys.stderr)
         return 2
     name, profile_reason = task_state.resolve_profile(os.getcwd())
-    phase, phase_reason = None, "NO_DECLARATION"
-    path = task_state.declaration_path(os.getcwd())
-    if path is not None and path.is_file():
-        try:
-            record = json.loads(path.read_text(encoding="utf-8"))
-            expires = datetime.fromisoformat(str(record["expires_at"]).replace("Z", "+00:00"))
-            if datetime.now(timezone.utc) < expires:
-                phase, phase_reason = record.get("phase"), f"SELF_DECLARED until {record['expires_at']}"
-            else:
-                phase_reason = "DECLARATION_EXPIRED"
-        except (OSError, ValueError, TypeError, KeyError):
-            phase_reason = "DECLARATION_INVALID"
+    phase, phase_reason = core.declaration_status(state_dir(), os.getcwd())
     print(f"workspace={workspace}")
     print(f"profile={name} ({profile_reason})")
     print(f"declared_phase={phase} ({phase_reason})")
@@ -201,26 +79,21 @@ def grant_check(args: argparse.Namespace) -> int:
     except (OSError, ValueError) as exc:
         print(f"codex-task: cannot read the action registry: {exc}", file=sys.stderr)
         return 2
-    actions = {item.get("id"): item for item in registry.get("actions", []) if isinstance(item, dict)}
-    action = actions.get(args.action)
-    if action is None:
-        print(f"codex-task: unknown action {args.action!r}; known: {', '.join(sorted(actions))}", file=sys.stderr)
+    profile, _ = task_state.resolve_profile(os.getcwd())
+    need, detail = core.group_grant_requirement(registry, args.action, profile)
+    if need == "unknown":
+        print(f"codex-task: unknown action {args.action!r}; known: {detail}", file=sys.stderr)
         return 2
 
     def refuse(reason: str) -> int:
         print(f"not granted action={args.action} reason={reason}")
         return 3
 
-    if action.get("level") == 0:
+    if need == "not_required":
         print(f"not required action={args.action} level=0")
         return 0
-    if action.get("level") != 1:
-        return refuse("LEVEL_2_NEVER_GROUPED")
-    if action.get("groupable") is not True:
-        return refuse("ACTION_NOT_GROUPABLE")
-    profile, _ = task_state.resolve_profile(os.getcwd())
-    if profile == "governed":
-        return refuse("GOVERNED_FORBIDS_GROUP_GRANT")
+    if need == "refused":
+        return refuse(detail)
     session_id = args.session_id or os.environ.get("CODEX_SESSION_ID")
     if not session_id or task_state.UUID_PATTERN.fullmatch(session_id) is None:
         print("codex-task: --session-id must be this session's id (the session-start context names it)", file=sys.stderr)
@@ -228,21 +101,10 @@ def grant_check(args: argparse.Namespace) -> int:
     granted, reason = task_state.resolve_group_grants(session_id, os.getcwd())
     if granted is None:
         return refuse(reason)
-    groups = sorted(name for name, group in registry.get("groups", {}).items()
-                    if name in granted and args.action in group.get("actions", []))
+    groups = core.covering_groups(registry, args.action, granted)
     if not groups:
         return refuse(reason if reason != "GROUP_GRANTED" else "GROUP_DOES_NOT_COVER_ACTION")
-    workspace = task_state.workspace_key(os.getcwd())
-    append_audit({
-        "event": "group_grant_use",
-        "schema_version": 1,
-        "action": args.action,
-        "group": groups[0],
-        "session_id": session_id,
-        "workspace": str(workspace),
-        "profile": profile,
-        "used_at": datetime.now(timezone.utc).isoformat(),
-    })
+    core.record_group_grant_use(state_dir(), os.getcwd(), args.action, groups[0], session_id, profile)
     print(f"granted action={args.action} group={groups[0]} session={session_id}")
     return 0
 

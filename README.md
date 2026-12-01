@@ -89,7 +89,7 @@ Limits of the evidence:
 | `docs/dhf-conformance.json` | Host conformance table: cells, probes, receipts |
 | `docs/adapters/codex.md` | The Codex adapter: its files, how to install it, and what it does not cover |
 | `docs/adapters/claude-code.md` | The Claude Code adapter: what it covers and what it does not |
-| `dhf/core/` | Host-neutral Guard core and the governed shell rule |
+| `dhf/core/` | Host-neutral Guard core, the governed shell rule, and the records of the owner's declarations |
 | `dhf/adapters/codex/` | Codex adapter: hooks, `codex-task`, runtime files, and the hook registration |
 | `dhf/adapters/claude_code/` | Claude Code adapter and its hook registration |
 | `schemas/` | JSON schemas of the DHF packet and of evidence records |
