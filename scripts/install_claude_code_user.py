@@ -47,7 +47,10 @@ def main(argv: list[str] | None = None) -> int:
         target = target_dir / name
         if not target.exists():
             return "missing"
-        return "current" if target.read_bytes() == sources[name] else "stale"
+        if target.read_bytes() != sources[name]:
+            return "stale"
+        # The owner runs the command by its path: a copy that cannot be executed is not installed.
+        return "current" if name != "dhf-task" or os.access(target, os.X_OK) else "stale"
 
     states = {name: state(name) for _, _, name in FILES}
     if args.write:
