@@ -855,10 +855,10 @@
         "note": "The source and its tests are in the repository. The hook is not installed in any repository yet, and there is no host probe receipt. The hook runs the recovery helper of the workspace for every source of SessionStart and gives phase, next_safe_task, boundary_verdict, dirty_status, confirmed_facts, and blockers. This repository has no recovery helper; a workspace without one gets no text. The hook also reports a missing registration of this adapter; it cannot report when no hook runs."
       },
       "empower": {
-        "status": "absent",
-        "mechanism": "",
+        "status": "registered_unverified",
+        "mechanism": "dhf/adapters/claude_code/bin/dhf-task (grant, revoke-grant, grant-check; core dhf/core/state_records.py), action register ~/.claude/dhf/runtime/action-registry.json",
         "probes": [],
-        "note": "Not part of the Claude Code adapter: SHI-627 covers Restrict only."
+        "note": "Source and tests only: not installed on any machine, and no host probe receipt. A grant record holds the group, the targets, the expiry time, and whether it is for one use; a use writes one audit record; the governed profile refuses every group grant. This leaves an audit trail only; it is not a hard boundary: grant-check is not connected to the action, so a session that does not run it is stopped by nothing here, and a session can reach dhf-task grant through a pseudo terminal or write a grant record with a shell command (SHI-686)."
       },
       "contain": {
         "status": "registered_unverified",
@@ -906,7 +906,7 @@
         "status": "absent",
         "mechanism": "",
         "probes": [],
-        "note": "Not part of the Claude Code adapter: SHI-627 covers Restrict only."
+        "note": "The function applies, and this host has no place for it: a grant is the owner's record on the owner's machine, and a cloud session has no trusted source for it."
       },
       "contain": {
         "status": "absent",

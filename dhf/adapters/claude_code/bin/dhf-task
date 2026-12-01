@@ -4,12 +4,19 @@
     dhf-task profile <light|standard|governed> --reason <code> [--ttl 8h]
     dhf-task declare <phase> --reason <code> [--ttl 8h]
     dhf-task revoke --reason <code>
+    dhf-task grant <group> --reason <code> [--ttl 8h] [--once] [--target <target>] [--session-id <id>]
+    dhf-task revoke-grant <group|all> --reason <code>
+    dhf-task grant-check <action> [--target <target>] [--session-id <id>]
     dhf-task status [--json]
 
-`profile`, `declare`, and `revoke` change a record of the owner. They run only
+`profile`, `declare`, `revoke`, `grant`, and `revoke-grant` change a record of the owner. They run only
 at a terminal, and each run leaves an audit record, also a refused one. This is
 an audit trail and a speed bump, not a hard boundary: a process that makes a
 pseudo terminal, or that writes the record files itself, gets past it.
+
+`grant-check` answers whether a grant record covers an action: exit 0 for yes,
+3 for no, 2 for bad input. A use is audited, and a `--once` grant is spent by
+it. Nothing makes a session run the check before it acts.
 
 `status` reads the records and the installation. It reads no session record
 and no statement of a model.
@@ -27,9 +34,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(os.path.abspath(__file__)).parent
-WRITE_COMMANDS = ("profile", "declare", "revoke")
+WRITE_COMMANDS = ("profile", "declare", "revoke", "grant", "revoke-grant")
 EXIT_INVALID = 2
 EXIT_NO_TERMINAL = 3
+EXIT_NOT_GRANTED = 3
 
 
 def _load_source(name: str):
@@ -124,6 +132,72 @@ def profile(args: argparse.Namespace) -> int:
     return 0
 
 
+def grant(args: argparse.Namespace) -> int:
+    record, reason = core.write_grant(state_dir(), os.getcwd(), args.group, args.reason, args.ttl, args.once, args.session_id, args.target)
+    if record is None:
+        messages = {
+            "NO_WORKSPACE": "cannot resolve the workspace of this directory",
+            "INVALID_SESSION_ID": "invalid session id",
+            "GRANT_BUSY": "another dhf-task holds the grant records; run the command again",
+        }
+        return fail(messages.get(reason, "invalid group, reason code, ttl, or target. Group: a-z 0-9 _, first a letter. "
+                                         "Reason code: 1 to 64 of A-Z a-z 0-9 . _ : -. Ttl: a number and h, m, or s, at most 24h"))
+    print(f"granted group={record['group']} workspace={record['workspace']} until={record['expires_at']} "
+          f"once={str(record['once']).lower()} targets={','.join(record['targets'])} audit_id={record['audit_id']}")
+    try:
+        groups = load_action_registry().get("groups", {})
+    except (OSError, ValueError):
+        groups = None
+    if groups is None or record["group"] not in groups:
+        print(f"note: the action register has no group {record['group']!r}; this grant covers no action until it has one", file=sys.stderr)
+    return 0
+
+
+def revoke_grant(args: argparse.Namespace) -> int:
+    record, reason = core.revoke_grant(state_dir(), os.getcwd(), args.group, args.reason)
+    if record is None:
+        messages = {
+            "NO_WORKSPACE": "cannot resolve the workspace of this directory",
+            "GRANT_BUSY": "another dhf-task holds the grant records; run the command again",
+        }
+        return fail(messages.get(reason, "invalid group or reason code"))
+    print(f"revoked group={record['group']} workspace={record['workspace']} removed={','.join(record['removed']) or 'none'}")
+    return 0
+
+
+def load_action_registry() -> dict:
+    """The action register: next to bin/, under runtime/. The same place when installed and in the source tree."""
+    value = json.loads((HERE.parent / "runtime" / "action-registry.json").read_text(encoding="utf-8"))
+    if not isinstance(value, dict):
+        raise ValueError("the action register must be a JSON object")
+    return value
+
+
+def grant_check(args: argparse.Namespace) -> int:
+    """Exit 0 when a grant record of the owner covers the action on the target. Exit 3 when not, exit 2 on bad input."""
+    try:
+        registry = load_action_registry()
+    except (OSError, ValueError) as error:
+        return fail(f"cannot read the action register: {error}")
+    profile_name, _ = core.resolve_profile(state_dir(), os.getcwd())
+    try:
+        record, reason = core.use_grant(state_dir(), os.getcwd(), registry, args.action, args.target, args.session_id, profile_name)
+    except OSError as error:
+        print(f"not granted action={args.action} reason=GRANT_RECORDS_UNAVAILABLE ({error})")
+        return EXIT_NOT_GRANTED
+    if reason == "UNKNOWN_ACTION":
+        known = ", ".join(sorted(str(item.get("id")) for item in registry.get("actions", []) if isinstance(item, dict)))
+        return fail(f"unknown action {args.action!r}; known: {known}")
+    if reason == "NOT_REQUIRED":
+        print(f"not required action={args.action} level=0")
+        return 0
+    if record is None:
+        print(f"not granted action={args.action} reason={reason}")
+        return EXIT_NOT_GRANTED
+    print(f"granted action={args.action} group={record['group']} once={str(record['once']).lower()} audit_id={record['audit_id']}")
+    return 0
+
+
 def _read_json(path: Path):
     """The JSON object of a file, None when there is no file, or the word "unreadable"."""
     if not path.is_file():
@@ -163,7 +237,7 @@ def report(cwd: str):
         disabled=bool(disabled_by),
     )
     missing = [str(hooks_dir / name) for name in registration.REPOSITORY_FILES if not (hooks_dir / name).is_file()]
-    missing += [str(home / "dhf" / "bin" / name) for name in registration.USER_FILES if not (home / "dhf" / "bin" / name).is_file()]
+    missing += [str(home / "dhf" / name) for name in registration.USER_FILES if not (home / "dhf" / name).is_file()]
     receipt = _read_json(home / "dhf" / "guard-receipt.json")
     count = receipt.get("unrecognized_mutations") if isinstance(receipt, dict) else None
     return {
@@ -217,12 +291,27 @@ def main(argv: list) -> int:
     profile_parser.add_argument("profile", help=", ".join(core.PROFILES))
     profile_parser.add_argument("--reason", required=True)
     profile_parser.add_argument("--ttl", default="8h")
+    grant_parser = commands.add_parser("grant", help="grant an action group for this workspace (terminal only)")
+    grant_parser.add_argument("group", help="a group of runtime/action-registry.json")
+    grant_parser.add_argument("--reason", required=True)
+    grant_parser.add_argument("--ttl", default="8h")
+    grant_parser.add_argument("--once", action="store_true", help="valid for one use")
+    grant_parser.add_argument("--target", action="append", help="what the grant covers; repeat for more (default: the workspace)")
+    grant_parser.add_argument("--session-id", help="bind the grant to one session")
+    revoke_grant_parser = commands.add_parser("revoke-grant", help="remove a grant of this workspace (terminal only)")
+    revoke_grant_parser.add_argument("group", help="a group, or all")
+    revoke_grant_parser.add_argument("--reason", required=True)
+    check_parser = commands.add_parser("grant-check", help="does a grant record of the owner cover an action?")
+    check_parser.add_argument("action", help="an action id of runtime/action-registry.json")
+    check_parser.add_argument("--target", help="the target of the action (default: the workspace)")
+    check_parser.add_argument("--session-id")
     status_parser = commands.add_parser("status", help="show the profile, the phase, and the state of the installation")
     status_parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     if args.command in WRITE_COMMANDS and not at_terminal():
         return refuse_without_terminal(args.command)
-    handlers = {"declare": declare, "revoke": revoke, "profile": profile, "status": status}
+    handlers = {"declare": declare, "revoke": revoke, "profile": profile, "status": status,
+                "grant": grant, "revoke-grant": revoke_grant, "grant-check": grant_check}
     return handlers[args.command](args)
 
 

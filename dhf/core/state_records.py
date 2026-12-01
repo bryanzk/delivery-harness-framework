@@ -16,6 +16,8 @@ import json
 import os
 import re
 import tempfile
+import time
+import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -384,3 +386,248 @@ def record_group_grant_use(state_dir: Path, cwd: str, action_id: str, group: str
     }
     append_audit(state_dir, record)
     return record
+
+
+# --- grant records -----------------------------------------------------------
+# For a host whose session messages cannot carry a grant: the owner's command
+# writes a record, and a check consumes it.
+
+GRANT_LOCK_SECONDS = 2.0
+GRANT_TARGET_LIMIT = 16
+
+
+def grants_path(state_dir: Path, raw_cwd: Any) -> Path | None:
+    name = _record_name(raw_cwd)
+    return None if name is None else Path(state_dir) / "grants" / name
+
+
+class _GrantLock:
+    """One writer or one check at a time for the grant records of a state directory."""
+
+    def __init__(self, state_dir: Path):
+        self.directory = Path(state_dir) / "grants"
+        self.handle = None
+
+    def __enter__(self) -> bool:
+        self.directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+        self.handle = (self.directory / ".lock").open("a")
+        try:
+            import fcntl
+        except ImportError:
+            return True
+        deadline = time.monotonic() + GRANT_LOCK_SECONDS
+        while True:
+            try:
+                fcntl.flock(self.handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return True
+            except OSError:
+                if time.monotonic() >= deadline:
+                    return False
+                time.sleep(0.005)
+
+    def __exit__(self, *_exc) -> None:
+        if self.handle is not None:
+            self.handle.close()
+
+
+def _read_grants(path: Path) -> tuple[dict | None, str]:
+    """The grants of one workspace: ({group: record}, "") or (None, "GRANT_INVALID")."""
+    if not path.is_file():
+        return {}, ""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None, "GRANT_INVALID"
+    grants = data.get("grants") if isinstance(data, dict) else None
+    if not isinstance(grants, dict) or any(not isinstance(record, dict) for record in grants.values()):
+        return None, "GRANT_INVALID"
+    return grants, ""
+
+
+def _write_grants(path: Path, workspace: Path, grants: dict) -> None:
+    atomic_json(path, {"schema_version": 1, "workspace": str(workspace), "grants": grants})
+
+
+def _grant_state(group: str, record: dict, now: datetime) -> str:
+    """"" for a record that is in effect, else GRANT_INVALID or GRANT_EXPIRED.
+
+    Every field that a use or its caller reads is checked here, so a damaged
+    record is refused before anything is spent or audited.
+    """
+    try:
+        if record["group"] != group:
+            return "GRANT_INVALID"
+        expires = datetime.fromisoformat(str(record["expires_at"]).replace("Z", "+00:00"))
+        targets = record["targets"]
+        if expires.tzinfo is None or not isinstance(targets, list) or not targets or any(not isinstance(item, str) or not item for item in targets):
+            return "GRANT_INVALID"
+        if not isinstance(record.get("once"), bool) or not isinstance(record.get("audit_id"), str):
+            return "GRANT_INVALID"
+        # Every field that a use reads must be there: a record with a field missing is damaged.
+        if record["session_id"] is not None and not isinstance(record["session_id"], str):
+            return "GRANT_INVALID"
+        if not isinstance(record["workspace"], str):
+            return "GRANT_INVALID"
+    except (KeyError, ValueError, TypeError):
+        return "GRANT_INVALID"
+    return "GRANT_EXPIRED" if now >= expires else ""
+
+
+def _target_covered(target: str, targets: list) -> bool:
+    """A target is covered when it is one of the granted targets, or a path inside a granted path."""
+    for granted in targets:
+        if target == granted:
+            return True
+        if os.path.isabs(target) and os.path.isabs(granted):
+            real_target, real_granted = os.path.realpath(target), os.path.realpath(granted)
+            if real_target == real_granted or real_target.startswith(real_granted.rstrip(os.sep) + os.sep):
+                return True
+    return False
+
+
+def write_grant(state_dir: Path, cwd: str, group: str, reason: str, ttl_raw: str, once: bool,
+                session_id: str | None, targets: list | None) -> tuple[dict | None, str]:
+    """Write the owner's grant of an action group for the workspace of `cwd` and audit it.
+
+    The targets default to the workspace. Returns the record, or None and one of
+    INVALID_ARGUMENT, INVALID_SESSION_ID, NO_WORKSPACE, GRANT_BUSY. Nothing is
+    written in those cases.
+    """
+    group = group.lower()
+    ttl = parse_ttl(ttl_raw)
+    if GROUP_NAME_PATTERN.fullmatch(group) is None or ttl is None or not valid_reason(reason):
+        return None, "INVALID_ARGUMENT"
+    if session_id is not None and UUID_PATTERN.fullmatch(session_id) is None:
+        return None, "INVALID_SESSION_ID"
+    workspace = workspace_key(cwd)
+    path = grants_path(state_dir, cwd)
+    if workspace is None or path is None:
+        return None, "NO_WORKSPACE"
+    targets = list(targets) if targets else [str(workspace)]
+    if len(targets) > GRANT_TARGET_LIMIT or any(not isinstance(item, str) or not item.strip() or "\n" in item for item in targets):
+        return None, "INVALID_ARGUMENT"
+    now = datetime.now(timezone.utc)
+    record = {
+        "schema_version": 1,
+        "group": group,
+        "targets": targets,
+        "once": bool(once),
+        "reason": reason,
+        "workspace": str(workspace),
+        "session_id": session_id,
+        "created_at": now.isoformat(),
+        "expires_at": (now + ttl).isoformat(),
+        "ttl_seconds": int(ttl.total_seconds()),
+        "audit_id": uuid.uuid4().hex,
+    }
+    with _GrantLock(state_dir) as locked:
+        if not locked:
+            return None, "GRANT_BUSY"
+        grants, _ = _read_grants(path)
+        # A file that cannot be read holds no grant that a check accepts: the owner's new grant replaces it.
+        grants = grants if grants is not None else {}
+        grants[group] = record
+        _write_grants(path, workspace, grants)
+        append_audit(state_dir, {"event": "grant", **record})
+    return record, "GRANTED"
+
+
+def revoke_grant(state_dir: Path, cwd: str, group: str, reason: str) -> tuple[dict | None, str]:
+    """Remove the grant of a group for the workspace of `cwd` and audit it. `all` removes every grant."""
+    group = group.lower()
+    if (group != "all" and GROUP_NAME_PATTERN.fullmatch(group) is None) or not valid_reason(reason):
+        return None, "INVALID_ARGUMENT"
+    workspace = workspace_key(cwd)
+    path = grants_path(state_dir, cwd)
+    if workspace is None or path is None:
+        return None, "NO_WORKSPACE"
+    with _GrantLock(state_dir) as locked:
+        if not locked:
+            return None, "GRANT_BUSY"
+        grants, _ = _read_grants(path)
+        grants = grants if grants is not None else {}
+        removed = sorted(grants) if group == "all" else [name for name in (group,) if name in grants]
+        for name in removed:
+            del grants[name]
+        if path.exists():
+            _write_grants(path, workspace, grants)
+        record = {
+            "event": "revoke_grant",
+            "schema_version": 1,
+            "group": group,
+            "removed": removed,
+            "reason": reason,
+            "workspace": str(workspace),
+            "revoked_at": datetime.now(timezone.utc).isoformat(),
+        }
+        append_audit(state_dir, record)
+    return record, "GRANT_REVOKED"
+
+
+def use_grant(state_dir: Path, cwd: str, registry: dict, action_id: str, target: str | None,
+              session_id: str | None, profile: str) -> tuple[dict | None, str]:
+    """Does a grant record of the owner cover this action on this target? A use is audited.
+
+    Returns (record, "GRANTED"), ({}, "NOT_REQUIRED") for a Level 0 action, or
+    (None, reason). A grant marked `once` is removed by the use that it covers,
+    inside the lock, so a second use and a replay are refused. This reads the
+    grant records only: an evidence record is not a grant.
+    """
+    need, detail = group_grant_requirement(registry, action_id, profile)
+    if need == "unknown":
+        return None, "UNKNOWN_ACTION"
+    if need == "not_required":
+        return {}, "NOT_REQUIRED"
+    if need == "refused":
+        return None, detail
+    workspace = workspace_key(cwd)
+    path = grants_path(state_dir, cwd)
+    if workspace is None or path is None:
+        return None, "NO_WORKSPACE"
+    target = target if isinstance(target, str) and target else str(workspace)
+    with _GrantLock(state_dir) as locked:
+        if not locked:
+            return None, "GRANT_BUSY"
+        grants, problem = _read_grants(path)
+        if grants is None:
+            return None, problem
+        if not grants:
+            return None, "NO_GRANT"
+        covering = covering_groups(registry, action_id, set(grants))
+        if not covering:
+            return None, "GROUP_DOES_NOT_COVER_ACTION"
+        now = datetime.now(timezone.utc)
+        refusal = "NO_GRANT"
+        for group in covering:
+            record = grants[group]
+            state = _grant_state(group, record, now)
+            if state:
+                refusal = state
+                continue
+            if record.get("workspace") != str(workspace):
+                refusal = "GRANT_INVALID"
+                continue
+            if record["session_id"] is not None and record["session_id"] != session_id:
+                refusal = "SESSION_NOT_COVERED"
+                continue
+            if not _target_covered(target, record["targets"]):
+                refusal = "TARGET_NOT_COVERED"
+                continue
+            if record["once"]:
+                del grants[group]
+                _write_grants(path, workspace, grants)
+            append_audit(state_dir, {
+                "event": "group_grant_use",
+                "schema_version": 1,
+                "action": action_id,
+                "group": group,
+                "target": target,
+                "once": record["once"],
+                "grant_audit_id": record["audit_id"],
+                "session_id": session_id,
+                "workspace": str(workspace),
+                "profile": profile,
+                "used_at": now.isoformat(),
+            })
+            return record, "GRANTED"
+        return None, refusal

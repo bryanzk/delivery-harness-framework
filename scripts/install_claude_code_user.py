@@ -3,8 +3,10 @@
 
 The owner's command `dhf-task` and the files that it runs go to `dhf/bin/`
 under the Claude Code configuration directory (`~/.claude` by default). The
-records that `dhf-task` writes go to `dhf/task-state/` next to it. Nothing in
-`settings.json` is changed.
+example of the action register goes to `dhf/runtime/`; it is the owner's file
+from then on, so a copy that is there is never replaced. The records that
+`dhf-task` writes go to `dhf/task-state/`. Nothing in `settings.json` is
+changed.
 
 Default is `--check`: report what differs and change nothing. `--write` applies
 it. Run `--write` only with the owner's authorization for that machine.
@@ -18,12 +20,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ADAPTER_DIR = ROOT / "dhf" / "adapters" / "claude_code"
-# (label of the report line, source path under the adapter directory, name under dhf/bin/).
+# (label of the report line, source path under the adapter directory, path under dhf/).
 FILES = (
-    ("DHF_TASK", "bin/dhf-task", "dhf-task"),
-    ("STATE_RECORDS", "dhf_state_records.py", "dhf_state_records.py"),
-    ("REGISTRATION", "dhf_registration.py", "dhf_registration.py"),
+    ("DHF_TASK", "bin/dhf-task", "bin/dhf-task"),
+    ("STATE_RECORDS", "dhf_state_records.py", "bin/dhf_state_records.py"),
+    ("REGISTRATION", "dhf_registration.py", "bin/dhf_registration.py"),
+    ("ACTION_REGISTRY", "runtime/action-registry.json", "runtime/action-registry.json"),
 )
+# The owner edits these after the first install. A copy that is there counts as current.
+OWNER_FILES = ("runtime/action-registry.json",)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -36,7 +41,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--write and --check are mutually exclusive")
 
     home = Path(os.path.expanduser(args.claude_home or os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude"))
-    target_dir = home / "dhf" / "bin"
+    target_dir = home / "dhf"
     try:
         sources = {name: (ADAPTER_DIR / source).read_bytes() for _, source, name in FILES}
     except OSError as error:
@@ -47,24 +52,26 @@ def main(argv: list[str] | None = None) -> int:
         target = target_dir / name
         if not target.exists():
             return "missing"
+        if name in OWNER_FILES:
+            return "current" if target.read_bytes() == sources[name] else "owner_edited"
         if target.read_bytes() != sources[name]:
             return "stale"
         # The owner runs the command by its path: a copy that cannot be executed is not installed.
-        return "current" if name != "dhf-task" or os.access(target, os.X_OK) else "stale"
+        return "current" if name != "bin/dhf-task" or os.access(target, os.X_OK) else "stale"
 
     states = {name: state(name) for _, _, name in FILES}
     if args.write:
-        target_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         for _, _, name in FILES:
-            if states[name] != "current":
+            if states[name] in {"missing", "stale"}:
                 target = target_dir / name
+                target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
                 target.write_bytes(sources[name])
-                target.chmod(0o755 if name == "dhf-task" else 0o644)
+                target.chmod(0o755 if name == "bin/dhf-task" else 0o644)
                 states[name] = "current"
 
     for label, _, name in FILES:
         print(f"{label}:{states[name]}:{target_dir / name}")
-    if all(value == "current" for value in states.values()):
+    if all(value in {"current", "owner_edited"} for value in states.values()):
         print("claude code user files installed and current")
         return 0
     print("run with --write to install (owner authorization required for this machine)", file=sys.stderr)

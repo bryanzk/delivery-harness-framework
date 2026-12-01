@@ -28,9 +28,9 @@ protected file on this host, and no probe uses one.
 
 Contract: `docs/dhf-spec.md`, sections 7 to 9. The adapter covers Restrict in
 the default profile, with host probe receipts, and Observe and Thread, with no
-host probe receipt yet. Position, Contain, and the governed part of Restrict
-have source and tests, and no host probe receipt yet. Empower and Transact have
-no Claude Code adapter.
+host probe receipt yet. Position, Contain, Empower, and the governed part of
+Restrict have source and tests, and no host probe receipt yet. Transact has no
+Claude Code adapter.
 
 ## Files
 
@@ -45,7 +45,8 @@ no Claude Code adapter.
 | `dhf/core/bearing.py` | Host-neutral rules of the session bearing |
 | `dhf/adapters/claude_code/dhf_bearing_core.py` | A verbatim copy of that core file. The bearing hook runs it from source |
 | `dhf/adapters/claude_code/dhf_registration.py` | The list of this adapter's files, and the comparison of a repository's settings with the registrations. Used by the bearing hook and by `dhf-task status` |
-| `dhf/adapters/claude_code/bin/dhf-task` | Position: the owner's command for the profile and the phase of a workspace |
+| `dhf/adapters/claude_code/bin/dhf-task` | Position and Empower: the owner's command for the profile, the phase, and the grants of a workspace |
+| `dhf/adapters/claude_code/runtime/action-registry.json` | Empower: an example of the action register, in the format of the Codex adapter |
 | `dhf/core/state_records.py` | Host-neutral rules of the owner's records |
 | `dhf/adapters/claude_code/dhf_state_records.py` | A verbatim copy of that core file. `dhf-task` and the Guard run it from source |
 | `dhf/core/command_rule.py` | Host-neutral check of the text of a shell command for protected paths |
@@ -182,7 +183,7 @@ the known gap of specification section 8. The Guard reads the text of a
 command for two things.
 
 - Every profile: a command that runs `dhf-task` with `profile`, `declare`,
-  `revoke`, or `grant` is blocked (`owner_command_from_session`). These
+  `revoke`, `grant`, or `revoke-grant` is blocked (`owner_command_from_session`). These
   subcommands state the owner's decision. `dhf-task status` and
   `dhf-task grant-check` are not blocked by this rule. In the light profile
   this is the only check of a shell command, and no rule file is loaded.
@@ -192,8 +193,9 @@ command for two things.
 
 Limits. Both checks compare text:
 
-- The check for `dhf-task` does not see a call inside a script file, through
-  an alias or a function, or with the name built at run time. A command that
+- The check for `dhf-task` reads a command as the shell joins it: quotes and
+  escapes are removed first. It does not see a call inside a script file,
+  through an alias or a function, or with the name built at run time. A command that
   only mentions the words, in a commit message for example, is blocked too.
 - The check for protected paths does not see a path built at run time with a
   variable, a command substitution, `eval`, or decoding; a path in a script
@@ -340,8 +342,8 @@ terminal:
   record counts as no record. A damaged profile record is read as governed: a
   damaged record must not lower the profile. A damaged phase record is
   `unknown`.
-- `profile`, `declare`, and `revoke` run only when the input and the error
-  stream are a terminal. Without one the command changes nothing, exits with 3,
+- `profile`, `declare`, `revoke`, `grant`, and `revoke-grant` run only when
+  the input and the error stream are a terminal. Without one the command changes nothing, exits with 3,
   and writes an audit record. Every run that changes a record writes an audit
   record too: `~/.claude/dhf/task-state/audit.jsonl`.
 - `status` shows the profile and the phase with the source of each, whether
@@ -370,6 +372,55 @@ Limits. This is an audit trail and a speed bump. It is not a hard boundary:
   `settings.local.json` of the user. It does not see a managed settings file or
   a value from `--settings`.
 
+## Empower
+
+The owner grants a group of actions for a workspace with `dhf-task`, in a
+terminal. A session asks whether a grant covers an action before it acts:
+
+```
+~/.claude/dhf/bin/dhf-task grant feature_delivery --reason <reason code> --ttl 2h
+~/.claude/dhf/bin/dhf-task grant feature_delivery --reason <reason code> --once
+~/.claude/dhf/bin/dhf-task revoke-grant feature_delivery --reason <reason code>
+dhf-task grant-check push_feature_branch --target <target>
+```
+
+- The groups and the actions are in the action register,
+  `~/.claude/dhf/runtime/action-registry.json`. The installer copies an
+  example there once; after that the file is the owner's, and the installer
+  does not replace it.
+- A grant record holds the group, the targets, the expiry time, whether it is
+  for one use, the session when the owner binds it to one, and the id of the
+  audit record of the command that made it. Records:
+  `~/.claude/dhf/task-state/grants/`, one file for each workspace.
+- `--target` names what the grant covers, and can be given more than once.
+  The default is the workspace. A target of a check is covered when it is the
+  same text, or a path inside a granted path. The file that the system reaches
+  is compared, so a link that leads out is not covered.
+- `--ttl` is as for `declare`; the default is 8 hours. `--once` makes the grant
+  valid for one use: the use removes it. `--session-id` binds it to one session.
+- `grant-check <action>` exits with 0 when a grant covers the action, with 3
+  when not, and with 2 on bad input. Exit 0 writes one audit record
+  (`group_grant_use`). A refused check spends nothing.
+- A check and a write of the grant records hold one lock. When two checks use
+  one single-use grant, one gets it. A check after a revocation is refused.
+- The governed profile allows no group grant: every check is refused.
+- An action of level 0 needs no grant. An action of level 2, or one that the
+  register does not mark `groupable`, is never covered.
+- A record that cannot be read grants nothing. Only the grant records are
+  read: an evidence record, a receipt, or a line of the audit trail is not a
+  grant, and no session message is read.
+
+Limits. This leaves an audit trail only; it is not a hard boundary:
+
+- `grant-check` is not connected to the action. A session that does not run
+  it, and acts, is stopped by nothing here.
+- A session can run `dhf-task grant` through a pseudo terminal, or write a
+  grant record with a `Bash` command. See the limits of "Position".
+- The target is the text that the session gives. Nothing compares it with what
+  the session does next.
+- The session id is the one that the session gives. A session can give the id
+  of another session.
+
 ## Install
 
 ```
@@ -392,7 +443,8 @@ python3 scripts/install_claude_code_user.py --write  # apply
 ```
 
 This copies `dhf-task`, `dhf_state_records.py`, and `dhf_registration.py` to
-`~/.claude/dhf/bin/`. It changes no settings file. It is not installed on any
+`~/.claude/dhf/bin/`, and the example of the action register to
+`~/.claude/dhf/runtime/` when no register is there. It changes no settings file. It is not installed on any
 machine yet; the tests run it in a temporary home directory.
 
 ## Host facts
@@ -441,7 +493,8 @@ What follows for the adapter:
 - No host probe of Observe or Thread. Both hooks are tested with the stdin
   samples of "Host facts" only; they are not installed in any repository.
 - `dhf-task` is not installed on any machine. No host probe of the governed
-  profile, of Contain, or of the rule for the owner's command.
+  profile, of Contain, of the grant records, or of the rule for the owner's
+  command.
 - No `permissions.deny` rules as a second layer. The rule syntax has to be
   checked against the Claude Code permissions documentation first.
 - No probe of these host facts in an interactive session or in a cloud

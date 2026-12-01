@@ -767,7 +767,7 @@ UNJUDGED_TOOLS = {
     "AskUserQuestion", "ExitPlanMode", "BashOutput", "KillShell",
 }
 # The owner's command, and its subcommands that change a record of the owner.
-OWNER_COMMANDS = (("dhf-task", ("profile", "declare", "revoke", "grant")),)
+OWNER_COMMANDS = (("dhf-task", ("profile", "declare", "revoke", "grant", "revoke-grant")),)
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _CLAUDE_HOME_INPUT = os.path.expanduser(os.environ.get("CLAUDE_CONFIG_DIR", os.path.join(_HOME_INPUT, ".claude")))
 _CLAUDE_HOME = os.path.realpath(_CLAUDE_HOME_INPUT)
@@ -783,7 +783,7 @@ _HINTS.update({
     "governed_unrecognized_mutation": "the governed profile blocks a write call that it cannot read; the target is not resolved",
     "governed_command_names_protected_path": "the governed profile blocks a shell command whose text names a credential, control-plane, or OS persistence path, also a read-only one; the owner runs such a command in a terminal",
     "governed_command_rule_unavailable": "dhf_command_rule.py next to the Guard could not be loaded, so the governed profile blocks shell commands; the owner installs the adapter again",
-    "owner_command_from_session": "dhf-task profile, declare, revoke, and grant state the owner's decision; the owner runs them in a terminal. This rule does not block dhf-task status",
+    "owner_command_from_session": "dhf-task profile, declare, revoke, grant, and revoke-grant state the owner's decision; the owner runs them in a terminal. This rule does not block dhf-task status and grant-check",
 })
 _STATE = {"project": None, "profile": "light", "phase": None, "scope": "absent", "extra_write_roots": ()}
 

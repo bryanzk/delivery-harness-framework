@@ -109,6 +109,7 @@ class ClaudeCodeGovernedTest(unittest.TestCase):
             '"$HOME/.claude/dhf/bin/dhf-task" revoke --reason X',
             "python3 ~/.claude/dhf/bin/dhf-task declare development --reason X",
             "cd /tmp && dhf-task grant deploy --once",
+            "dhf-task revoke-grant feature_delivery --reason X",
             "true; dhf-task --help declare",
             "dhf-task 'declare' development --reason X",
             'dhf-task "pro""file" governed --reason X',
