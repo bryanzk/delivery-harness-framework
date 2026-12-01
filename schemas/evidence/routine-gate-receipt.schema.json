@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.local/codex/harness/evidence/routine-gate-receipt.schema.json",
+  "title": "Codex Harness Routine Gate Receipt Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "timestamp", "event_type", "cwd", "phase", "evidence_kind"],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+    },
+    "session_id": {
+      "type": "string"
+    },
+    "cwd": {
+      "type": "string",
+      "minLength": 1
+    },
+    "phase": {
+      "type": "string",
+      "enum": ["research", "requirements", "planning", "development", "validation", "review", "ship", "handoff", "unknown"]
+    },
+    "event_type": {
+      "type": "string",
+      "enum": ["startup_probe", "tool_call", "verification_result", "browser_smoke", "subagent_report"]
+    },
+    "evidence_kind": {
+      "type": "string",
+      "const": "routine"
+    },
+    "tool_name": {
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "exit_code": {
+      "type": "integer"
+    },
+    "key_output": {
+      "type": "string"
+    },
+    "approval_state": {
+      "type": "string",
+      "enum": ["not_required", "required", "approved", "denied", "blocked", "unknown"]
+    },
+    "failure_class": {
+      "type": "string",
+      "enum": ["none", "missing_source", "malformed_input", "forbidden_input", "empty_dataset", "auth_required", "boundary_breach", "external_unavailable", "partial_write_risk", "sandbox_blocked", "unknown"]
+    },
+    "message": {
+      "type": "string"
+    },
+    "metadata": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "event_type": {
+            "const": "verification_result"
+          }
+        }
+      },
+      "then": {
+        "required": ["command", "exit_code", "key_output"]
+      }
+    }
+  ]
+}

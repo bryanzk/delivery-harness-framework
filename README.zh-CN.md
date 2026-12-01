@@ -1,0 +1,101 @@
+# Delivery Harness Framework（DHF）
+
+DHF 是一套规则和参考代码，用在由 AI 编程 agent 完成的交付工作上。七个功能让 agent 留在 owner 设定的边界里，并留下新会话可以接着用的记录。规则不依赖某一个宿主（运行 agent 的程序）；每个宿主由一个适配器接入。
+
+English: [README.md](README.md)
+
+## 现状
+
+- 还没有发布版本。Codex 适配器放进本仓库之后，才打 `v0.1.0`。
+- 本仓库现在有：规范、宿主一致性表、不依赖宿主的 Guard 核心、Claude Code 适配器和它的安装脚本、packet 与证据的 schema，以及检查这些内容的工具。
+- 本仓库现在没有：Codex 适配器。一致性表里已经有 Codex 的格子和回执。这些格子的 `mechanism` 路径（`codex/hooks/...`、`codex/bin/...`、`scripts/sync_codex_home.sh`）是来源仓库里的路径。
+- 规范 `docs/dhf-spec.md` 用中文写。在 `v0.1.0`，中文文本是权威来源。
+
+## DHF 不变的六条
+
+这六条的出处是 `docs/dhf-spec.md`。
+
+1. **七个功能全部保留。** Position、Restrict、Observe、Thread、Empower、Contain、Transact（PROTECT）。功能不变。每个功能的接线可以按宿主不同。
+2. **落点分三档。** 宿主外：CI、分支保护、凭据范围。宿主内：hook。文字：规范、`AGENTS.md`、`CLAUDE.md`、skill。没有 hook 的宿主也能用 DHF，靠宿主外的落点和文字。
+3. **核心出错时默认拦截。** 核心出错时，写和删被拦截，原因写明是核心故障。其他调用放行，并留下记录。
+4. **档位只由 owner 设定。** 档位有 light、standard、governed。owner 按工作区明确声明。agent 不得设定档位，prompt 里的词也不能改变档位。
+5. **每个 hook 都可以由 owner 单独打开或关闭。** owner 关闭的 hook，DHF 如实报告为已关闭。DHF 不把它报告为故障，也不自动重新打开。
+6. **「源码已实现」不等于「运行时已生效」。** 一致性表的格子，只有在宿主探针通过、回执入表之后，才写 `enforced_verified`。一条回执只对它写明的宿主版本和机器有效。
+
+## 证据覆盖到哪里
+
+`docs/dhf-conformance.json` 记录每个功能在每个宿主上的格子、探针和回执。用下面的命令读：
+
+```
+python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-version 2.1.332
+```
+
+证据的边界：
+
+- 全部回执来自来源仓库的参考环境：Codex CLI 0.172.0 在一台 Mac 上，Claude Code 2.1.332 在私有的探测仓库 `bryanzk/dhf-host-probe` 上。没有一条回执来自用本仓库做的安装。
+- 七个功能全部有回执的宿主只有一个（Codex CLI，一台机器）。Claude Code 上只有 Restrict 有适配器。
+- Claude Code 的回执写明了当时探测的适配器版本。本仓库里的适配器是之后的版本：它通过了本仓库的测试，但没有自己的宿主回执。见 `docs/adapters/claude-code.md`。
+- 回执超过 30 天，或宿主版本变化后，证据过期。
+- 规范的「规范与现状的差距」一节，列出规范已经规定、代码还没有做到的地方。
+
+## 内容
+
+| 路径 | 内容 |
+| --- | --- |
+| `docs/dhf-spec.md` | 规范（中文） |
+| `docs/dhf-conformance.json` | 宿主一致性表：格子、探针、回执 |
+| `docs/adapters/claude-code.md` | Claude Code 适配器：覆盖什么，不覆盖什么（英文） |
+| `dhf/core/` | 不依赖宿主的 Guard 核心，和 governed 档的 shell 规则 |
+| `dhf/adapters/claude_code/` | Claude Code 适配器和它的 hook 登记 |
+| `schemas/` | DHF packet 和证据记录的 JSON schema |
+| `scripts/dhf_conformance.py` | 检查和读取一致性表；记录回执 |
+| `scripts/build_guard_bundle.py` | 检查每个适配器带的是不是当前的核心 |
+| `scripts/install_claude_code_guard.py` | 把 Claude Code 适配器装进一个仓库 |
+| `scripts/validate_dhf_packet.py` | 校验 DHF packet |
+| `scripts/build_release_manifest.py` | 生成和核对发布版本的 sha256 清单 |
+| `tests/` | 测试 |
+
+## 使用
+
+需要 Python 3.9 或更高版本。只用标准库。
+
+```
+python3 -m unittest discover -s tests                      # 全部测试
+python3 scripts/dhf_conformance.py check                   # 一致性表自洽
+python3 scripts/build_guard_bundle.py --check              # 适配器带的是当前核心
+python3 scripts/install_claude_code_guard.py --repo <path> # 只报告；加 --write 才写入
+python3 scripts/validate_dhf_packet.py <packet.json>       # 校验一个 packet
+python3 scripts/build_release_manifest.py build            # 每个受 Git 跟踪的文件的 sha256
+```
+
+仓库的 `.claude/settings.json` 是控制文件。只有那个仓库的 owner 授权后，才能带 `--write` 运行安装脚本。
+
+`dhf_conformance.py doctor --host codex-cli` 和 `probe-installed` 依赖 Codex 适配器。Codex 适配器放进本仓库之前，这两个命令不能用。
+
+## 文件从哪里来
+
+本仓库是 [`bryanzk/MyCodexEnv`](https://github.com/bryanzk/MyCodexEnv) 在提交 `abdfc3c` 的一份干净拷贝，不带 Git 历史。
+
+逐字拷贝（sha256 与来源一致）：
+
+- `dhf/core/guard_core.py`、`dhf/core/command_rule.py`
+- `dhf/adapters/claude_code/dhf_guard.py`、`dhf/adapters/claude_code/settings.fragment.json`
+- `scripts/install_claude_code_guard.py`
+- `schemas/` 下的四个文件。它们在来源仓库的 `codex/runtime/` 下。
+
+有改动：
+
+- `docs/dhf-conformance.json`，只有两处改动。回执一条没有改。
+  1. `supporting` 里的 `source` 路径。会放进本仓库的文件，写它在本仓库的路径。留在来源仓库的文件，写成 `bryanzk/MyCodexEnv@abdfc3c:<路径>`。
+  2. 一条格子备注，`cells.claude-code-project.restrict.note`：原文「a thread of the … Project」写了一个内部项目的名字，现在是「a thread of a claude.ai Project」。
+- `docs/dhf-spec.md`：第 1 到 10 节没有改。文件头里讲公开站页面的那一行改了。「规范与现状的差距」去掉了票号，更新了一处路径。「已确认」一节删掉了：它唯一的一条指向公开站的页面。
+- `docs/adapters/claude-code.md`（来源是 `docs/dhf-claude-code-adapter.md`）：状态按一致性表重写。
+- `scripts/dhf_conformance.py`：Codex Guard 的源路径改成本仓库里的路径。以 `Z` 结尾的时间戳在 Python 3.9 和 3.10 上也能读。
+- `scripts/build_guard_bundle.py`：Codex 适配器放进来之前，目标只有 Claude Code 适配器。
+- `scripts/validate_dhf_packet.py`：默认的 schema 是 `schemas/dhf-packet.schema.json`。
+
+拷贝来的文件和一致性表里，留有来源仓库任务系统的编号（例如 `SHI-627`）。保留它们，是因为回执记录了这些文件的 sha256。
+
+## 许可证
+
+Apache-2.0。见 `LICENSE` 和 `NOTICE`。

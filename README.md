@@ -1,0 +1,153 @@
+# Delivery Harness Framework (DHF)
+
+DHF is a set of rules and reference code for delivery work done by AI coding
+agents. Seven functions keep the agent inside limits that the owner sets, and
+they keep a record that a new session can continue from. The rules do not depend
+on one agent host; an adapter connects each host.
+
+中文说明：[README.zh-CN.md](README.zh-CN.md)
+
+## Status
+
+- No release yet. `v0.1.0` will be tagged after the Codex adapter is in this
+  repository.
+- In this repository now: the specification, the host conformance table, the
+  host-neutral Guard core, the Claude Code adapter with its installer, the
+  packet and evidence schemas, and the tools that check them.
+- Not in this repository yet: the Codex adapter. The conformance table already
+  has the Codex cells and their receipts. The `mechanism` paths in those cells
+  (`codex/hooks/...`, `codex/bin/...`, `scripts/sync_codex_home.sh`) are paths
+  in the source repository.
+- The specification, `docs/dhf-spec.md`, is in Chinese. For `v0.1.0` the Chinese
+  text is the authority.
+
+## What DHF holds constant
+
+The source of these six points is `docs/dhf-spec.md`.
+
+1. **Seven functions, always all seven.** Position, Restrict, Observe, Thread,
+   Empower, Contain, Transact (PROTECT). The functions do not change. How a
+   function is wired can differ on each host.
+2. **Three kinds of landing point.** Outside the host: CI, branch protection,
+   credential scope. Inside the host: a hook. In text: the specification,
+   `AGENTS.md`, `CLAUDE.md`, a skill. A host that has no hooks can still use
+   DHF, with the points outside the host and the text.
+3. **A fault in the core blocks by default.** When the core fails, a write or a
+   delete is blocked and the reason says that the core failed. Other calls
+   continue and leave a record.
+4. **Only the owner sets the profile.** The profiles are light, standard, and
+   governed. The owner declares one for a workspace. An agent cannot set it,
+   and a word in a prompt cannot change it.
+5. **The owner can turn each hook on or off.** DHF reports a hook that the owner
+   turned off as turned off. DHF does not report it as a fault and does not
+   turn it back on.
+6. **"Implemented in source" is not "active at runtime".** A cell of the
+   conformance table says `enforced_verified` only after a probe passed on the
+   host and its receipt is in the table. A receipt counts for the host version
+   and the machine that it names.
+
+## What the evidence covers
+
+`docs/dhf-conformance.json` has one cell for each function on each host, the
+probes, and the receipts. Read it with:
+
+```
+python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-version 2.1.332
+```
+
+Limits of the evidence:
+
+- All receipts come from the reference setup of the source repository: one Mac
+  for Codex CLI 0.172.0, and the private probe repository
+  `bryanzk/dhf-host-probe` for Claude Code 2.1.332. No receipt was taken from
+  an installation made from this repository.
+- All seven functions have receipts on one host only (Codex CLI, one machine).
+  On Claude Code, only Restrict has an adapter.
+- The Claude Code receipts name the adapter build that was probed. The adapter
+  in this repository is a later build that passes the tests here and has no
+  host receipt of its own. See `docs/adapters/claude-code.md`.
+- Evidence becomes stale 30 days after the receipt, and when the host version
+  changes.
+- The section 「规范与现状的差距」 of the specification lists the rules that the
+  code does not do yet.
+
+## Contents
+
+| Path | Content |
+| --- | --- |
+| `docs/dhf-spec.md` | The specification (Chinese) |
+| `docs/dhf-conformance.json` | Host conformance table: cells, probes, receipts |
+| `docs/adapters/claude-code.md` | The Claude Code adapter: what it covers and what it does not |
+| `dhf/core/` | Host-neutral Guard core and the governed shell rule |
+| `dhf/adapters/claude_code/` | Claude Code adapter and its hook registration |
+| `schemas/` | JSON schemas of the DHF packet and of evidence records |
+| `scripts/dhf_conformance.py` | Check and read the conformance table; record receipts |
+| `scripts/build_guard_bundle.py` | Check that each adapter carries the current core |
+| `scripts/install_claude_code_guard.py` | Install the Claude Code adapter into a repository |
+| `scripts/validate_dhf_packet.py` | Validate a DHF packet |
+| `scripts/build_release_manifest.py` | Build and verify the sha256 manifest of a release |
+| `tests/` | Tests |
+
+## Use
+
+Python 3.9 or later. The standard library is sufficient.
+
+```
+python3 -m unittest discover -s tests                      # all tests
+python3 scripts/dhf_conformance.py check                   # the table is consistent
+python3 scripts/build_guard_bundle.py --check              # adapters carry the current core
+python3 scripts/install_claude_code_guard.py --repo <path> # report only; add --write to apply
+python3 scripts/validate_dhf_packet.py <packet.json>       # validate a packet
+python3 scripts/build_release_manifest.py build            # sha256 of every tracked file
+```
+
+`.claude/settings.json` of a repository is a control file. Run the installer
+with `--write` only when the owner of that repository authorized it.
+
+`dhf_conformance.py doctor --host codex-cli` and `probe-installed` need the
+Codex adapter. They do not work until it is in this repository.
+
+## Where the files come from
+
+This repository is a clean copy, without Git history, of files from
+[`bryanzk/MyCodexEnv`](https://github.com/bryanzk/MyCodexEnv) at commit
+`abdfc3c`.
+
+Copied byte for byte (the sha256 is the same as in the source):
+
+- `dhf/core/guard_core.py`, `dhf/core/command_rule.py`
+- `dhf/adapters/claude_code/dhf_guard.py`,
+  `dhf/adapters/claude_code/settings.fragment.json`
+- `scripts/install_claude_code_guard.py`
+- The four files in `schemas/`. In the source they are in `codex/runtime/`.
+
+Changed:
+
+- `docs/dhf-conformance.json`, two changes only. No receipt was changed.
+  1. The `source` paths in `supporting`. A file that will be in this repository
+     has its path here. A file that stays in the source repository is written
+     as `bryanzk/MyCodexEnv@abdfc3c:<path>`.
+  2. One cell note, `cells.claude-code-project.restrict.note`: "a thread of the
+     … Project", which named an internal project, is now "a thread of a
+     claude.ai Project".
+- `docs/dhf-spec.md`: sections 1 to 10 are the same. In the header, the line
+  about the public site pages changed. In 「规范与现状的差距」, ticket numbers
+  are removed and one path is updated. The section 「已确认」 is removed: its
+  one item referred to pages of the public site.
+- `docs/adapters/claude-code.md` (in the source: `docs/dhf-claude-code-adapter.md`):
+  the status is rewritten from the conformance table.
+- `scripts/dhf_conformance.py`: the path of the Codex Guard source is the path
+  in this repository. A timestamp that ends with `Z` is read on Python 3.9 and
+  3.10 also.
+- `scripts/build_guard_bundle.py`: the Claude Code adapter is the only target
+  until the Codex adapter is in.
+- `scripts/validate_dhf_packet.py`: the default schema is
+  `schemas/dhf-packet.schema.json`.
+
+Some identifiers of the source repository's issue tracker stay in the copied
+files and in the conformance table (for example `SHI-627`). They are kept
+because receipts record the sha256 of those files.
+
+## License
+
+Apache-2.0. See `LICENSE` and `NOTICE`.
