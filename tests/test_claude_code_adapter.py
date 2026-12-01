@@ -27,6 +27,10 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
         adapter_only = source.replace(body, "")
         for word in ("apply_patch", "CODEX_HOME", "codex"):
             require(word not in adapter_only, f"the Claude Code adapter must not carry another host's vocabulary: {word!r}")
+        for word in ("spec_from_file_location", "exec_module", "import_module", "SourceFileLoader"):
+            require(word not in source,
+                    f"the adapter must not load a file through the import system ({word}): the import system runs a cached "
+                    "compiled file in place of the source; use _load_source() of dhf/core/guard_core.py")
         for word in ('".ssh"', '".aws"', '".netrc"', "SHELL_STARTUP_FILES", "LaunchAgents", "_resolved_too(", "_resolved_class("):
             require(word not in adapter_only,
                     f"the adapter must not protect or resolve an object itself ({word}): pass the name to configure() "

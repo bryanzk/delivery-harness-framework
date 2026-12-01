@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-First batch of files, from `bryanzk/MyCodexEnv` at commit `abdfc3c`.
+First batch of files, from `bryanzk/MyCodexEnv` at commit `ef3ab56`.
 
 - Specification, host conformance table, and the Claude Code adapter document.
 - Host-neutral Guard core, the Claude Code adapter, and its installer.
@@ -13,6 +13,10 @@ First batch of files, from `bryanzk/MyCodexEnv` at commit `abdfc3c`.
   path by the file the system reaches: a symlinked name, its destination, and a
   symlink followed by `..` are all covered. A generated test checks every
   object in the registry under nine ways of reaching it.
+- The Guard runs the files it loads from source only, and the place where the
+  interpreter keeps the compiled files of a protected directory is protected.
+- Conformance table: receipts of the Restrict probes on the new Guard
+  (2026-12-01), and two new probes in their cells.
 - Known limit: a content search is judged by the directory it searches. A hard
   link to a credential file inside that directory is not found.
 - Tests, and CI on Ubuntu with Python 3.12 and on macOS with the system Python.

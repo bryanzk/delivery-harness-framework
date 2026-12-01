@@ -7,18 +7,24 @@ working repository.
 Host probes ran on 2026-11-27 on Claude Code 2.1.332, and their receipts are in
 `docs/dhf-conformance.json`:
 
-- Local session: Restrict is `enforced_verified`. Three probes passed.
+- Local session: Restrict is `enforced_verified`. Four probes passed.
 - Cloud session with one repository, outside a Project: Restrict is
   `enforced_verified`. Three probes passed.
 - Cloud thread in a claude.ai Project: Restrict is `text_only`. Repository hooks
   do not run there.
 
-The receipts name the adapter build that was probed (`guard_sha256` starts with
-`46a376de`). The adapter in this repository is a later build: the core changed
-on 2026-11-29 and on 2026-11-30 and was inlined again. The later build passes the repository
-tests; it has no host probe receipt of its own. A receipt counts only for the
-host version and machine it names. `docs/dhf-conformance.json` holds the current
+Each receipt names the adapter build that was probed. The local probes of
+2026-12-01 ran on build `71517763` with Claude Code 2.1.333. The cloud probes
+and the on-failure probe of 2026-11-27 ran on build `46a376de`. The adapter in
+this repository is a later build (`a5ea24e3`): the core changed once more after
+the probes and was inlined again. The later build passes the repository tests;
+it has no host probe receipt of its own. A receipt counts only for the host
+version and machine it names. `docs/dhf-conformance.json` holds the current
 state of every cell.
+
+Claude Code 2.1.333 folds `..` in a file path before it calls the hook. A path
+with a symlink followed by `..` therefore reaches neither the Guard nor the
+protected file on this host, and no probe uses one.
 
 Contract: `docs/dhf-spec.md`, sections 7 to 9. The adapter covers Restrict in
 the default profile. Position, Empower, Contain, Observe, Thread, and Transact
