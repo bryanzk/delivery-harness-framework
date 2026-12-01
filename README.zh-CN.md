@@ -4,6 +4,8 @@ DHF 是一套规则和参考代码，用在由 AI 编程 agent 完成的交付�
 
 English: [README.md](README.md)
 
+公开指南：[deliveryharness.com](https://deliveryharness.com)。其中的[架构状态页](https://deliveryharness.com/dhf-architecture-status-cn.html)写明参考环境里哪些已经实现、哪些在运行、哪些没有验证。
+
 ## 现状
 
 - 第一个发布版本是 `v0.1.0`。每个发布版本有一个 tag，和一份所有文件的 sha256 清单（`scripts/build_release_manifest.py`）。

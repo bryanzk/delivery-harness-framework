@@ -7,6 +7,11 @@ on one agent host; an adapter connects each host.
 
 中文说明：[README.zh-CN.md](README.zh-CN.md)
 
+Public guide: [deliveryharness.com](https://deliveryharness.com). Its
+[Architecture Status page](https://deliveryharness.com/dhf-architecture-status-en.html)
+says what is implemented, what runs, and what is not verified in the reference
+setup.
+
 ## Status
 
 - The first release is `v0.1.0`. A release has a tag and a sha256 manifest of
