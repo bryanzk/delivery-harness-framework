@@ -87,7 +87,8 @@ class ConformanceTest(unittest.TestCase):
         require(code == 1 and "missing host probe receipt for codex-cli 0.147.0" in err,
                 f"require-receipt must say which receipt is missing: {err!r}")
         code, out, err = run([sys.executable, str(SCRIPT), "doctor", "--host", "claude-code-local", "--host-version", "2.1.332"], cwd=ROOT)
-        require(code == 0 and "## restrict: enforced_verified" in out and "## position: absent" in out,
+        require(code == 0 and "## restrict: enforced_verified" in out
+                and all(f"## {function}: " in out for function in data["functions"]),
                 f"doctor must print every function of a Claude Code host: {err or out}")
 
         with tempfile.TemporaryDirectory() as tmp:

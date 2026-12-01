@@ -37,7 +37,7 @@ UUID_PATTERN = re.compile(
 )
 DEFAULT_TTL = timedelta(hours=8)
 MAX_TTL = timedelta(hours=24)
-TTL_PATTERN = re.compile(r"^(\d+)([hm])$")
+TTL_PATTERN = re.compile(r"^(\d+)([hms])$")
 REASON_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,64}$")
 GROUP_GRANT_PATTERN = re.compile(
     r"^\s*(?:成组授权|group-grant)\s*[:：]\s*(.+?)\s*$",
@@ -173,7 +173,7 @@ def parse_ttl(raw: str) -> timedelta | None:
     if match is None:
         return None
     amount = int(match.group(1))
-    ttl = timedelta(hours=amount) if match.group(2) == "h" else timedelta(minutes=amount)
+    ttl = timedelta(**{{"h": "hours", "m": "minutes", "s": "seconds"}[match.group(2)]: amount})
     return ttl if amount > 0 and ttl <= MAX_TTL else None
 
 

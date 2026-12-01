@@ -23,6 +23,11 @@
 - Thread for Claude Code: `dhf/adapters/claude_code/dhf_bearing.py` gives a
   starting session the state of the workspace and reports a missing
   registration of this adapter. No host probe receipt yet.
+- Position for Claude Code, the owner's side: `dhf-task` (`profile`, `declare`,
+  `revoke`, `status`) and `scripts/install_claude_code_user.py`. The commands
+  that change a record run only at a terminal. No hook reads the records yet.
+- `dhf/core/state_records.py`: a duration takes seconds too (`30s`), so
+  `codex-task --ttl` accepts it as well.
 - `dhf/core/bearing.py`: `run()` takes a length limit for each item and can
   record a workspace that has no recovery helper. The defaults keep the
   behaviour of the Codex adapter.

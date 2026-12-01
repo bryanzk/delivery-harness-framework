@@ -28,8 +28,9 @@ protected file on this host, and no probe uses one.
 
 Contract: `docs/dhf-spec.md`, sections 7 to 9. The adapter covers Restrict in
 the default profile, with host probe receipts, and Observe and Thread, with no
-host probe receipt yet. Position, Empower, Contain, and Transact have no Claude
-Code adapter.
+host probe receipt yet. Position has the owner's command, `dhf-task`; no hook
+reads its records yet. Empower, Contain, and Transact have no Claude Code
+adapter.
 
 ## Files
 
@@ -43,15 +44,20 @@ Code adapter.
 | `dhf/adapters/claude_code/dhf_bearing.py` | Thread: gives a starting session the state of the workspace, and checks the registrations |
 | `dhf/core/bearing.py` | Host-neutral rules of the session bearing |
 | `dhf/adapters/claude_code/dhf_bearing_core.py` | A verbatim copy of that core file. The bearing hook runs it from source |
+| `dhf/adapters/claude_code/dhf_registration.py` | The list of this adapter's files, and the comparison of a repository's settings with the registrations. Used by the bearing hook and by `dhf-task status` |
+| `dhf/adapters/claude_code/bin/dhf-task` | Position: the owner's command for the profile and the phase of a workspace |
+| `dhf/core/state_records.py` | Host-neutral rules of the owner's records |
+| `dhf/adapters/claude_code/dhf_state_records.py` | A verbatim copy of that core file. `dhf-task` runs it from source |
+| `scripts/install_claude_code_user.py` | Copies `dhf-task` and the two files that it runs to `dhf/bin/` under the Claude Code configuration directory |
 | `dhf/adapters/claude_code/settings.fragment.json` | The registrations: two for `PreToolUse`, one each for `PostToolUse`, `PostToolUseFailure`, and `SessionStart` |
 | `scripts/install_claude_code_guard.py` | Copies the hook files and a copy of the registrations into a repository, and merges the registrations |
 
 ## Where the Guard runs
 
-The hooks travel with the repository: six files in `.claude/hooks/`
+The hooks travel with the repository: seven files in `.claude/hooks/`
 (`dhf_guard.py`, `dhf_observer.py`, `dhf_evidence_records.py`, `dhf_bearing.py`,
-`dhf_bearing_core.py`, and `dhf_settings.fragment.json`), plus five entries in
-`.claude/settings.json`.
+`dhf_bearing_core.py`, `dhf_registration.py`, and `dhf_settings.fragment.json`),
+plus five entries in `.claude/settings.json`.
 
 | Kind of session | Repository hooks | Source |
 | --- | --- | --- |
@@ -201,6 +207,54 @@ when its own registration is missing or when the host has turned every hook
 off; then no hook runs and nothing is reported. A setting from
 `--settings` or from another settings file is not read.
 
+## Position
+
+The owner states the profile and the phase of a workspace with `dhf-task`, in a
+terminal:
+
+```
+~/.claude/dhf/bin/dhf-task profile governed --reason <reason code>
+~/.claude/dhf/bin/dhf-task declare development --reason <reason code> --ttl 8h
+~/.claude/dhf/bin/dhf-task revoke --reason <reason code>
+~/.claude/dhf/bin/dhf-task status
+```
+
+- Records: `~/.claude/dhf/task-state/`. A workspace is a repository root, or
+  the directory itself outside a repository. `--ttl` takes a number and `h`,
+  `m`, or `s`, at most 24 hours; the default is 8 hours.
+- With no record the profile is light and the phase is `unknown`. An expired
+  record counts as no record. A damaged profile record is read as governed: a
+  damaged record must not lower the profile. A damaged phase record is
+  `unknown`.
+- `profile`, `declare`, and `revoke` run only when the input and the error
+  stream are a terminal. Without one the command changes nothing, exits with 3,
+  and writes an audit record. Every run that changes a record writes an audit
+  record too: `~/.claude/dhf/task-state/audit.jsonl`.
+- `status` shows the profile and the phase with the source of each, whether
+  the phase is determinate, each registration of this adapter in the workspace
+  (`on`, `missing`, or `off` when a settings file has `disableAllHooks`), the
+  files of the installation that are missing, and the count of unrecognized
+  calls from the Guard's receipt. `--json` gives the same as JSON.
+- `status` reads the records and the installation only. It reads no session
+  record and no statement of a model: with the same records it gives the same
+  phase.
+- The Guard denies a `Write`, `Edit`, or `MultiEdit` of `~/.claude/dhf/`, so of
+  `bin/` and `task-state/` too.
+
+Limits. This is an audit trail and a speed bump. It is not a hard boundary:
+
+- No hook reads the profile or the phase yet. Until one does, a record changes
+  what `status` shows and nothing else.
+- A session can run `dhf-task` from `Bash`. The terminal check stops the plain
+  call. It does not stop a call through a pseudo terminal (`script`, `expect`,
+  Python's `pty`).
+- A session can write the record files with a `Bash` command, with no
+  `dhf-task` at all. The Guard does not parse shell commands.
+- `status` reads `disableAllHooks` in four files: `.claude/settings.json` and
+  `.claude/settings.local.json` of the workspace, and `settings.json` and
+  `settings.local.json` of the user. It does not see a managed settings file or
+  a value from `--settings`.
+
 ## Install
 
 ```
@@ -212,8 +266,19 @@ python3 scripts/install_claude_code_guard.py --repo <path> --write  # apply
 only the entries that run `.claude/hooks/dhf_guard.py`,
 `.claude/hooks/dhf_observer.py`, or `.claude/hooks/dhf_bearing.py`. A repository's
 `.claude/settings.json` is a control file: run `--write` only with the owner's
-authorization for that repository, and commit the seven files so cloud sessions
+authorization for that repository, and commit the eight files so cloud sessions
 get them.
+
+The owner's command is a user-level file. It does not travel with a repository:
+
+```
+python3 scripts/install_claude_code_user.py          # report only
+python3 scripts/install_claude_code_user.py --write  # apply
+```
+
+This copies `dhf-task`, `dhf_state_records.py`, and `dhf_registration.py` to
+`~/.claude/dhf/bin/`. It changes no settings file. It is not installed on any
+machine yet; the tests run it in a temporary home directory.
 
 ## Host facts
 
@@ -260,6 +325,7 @@ What follows for the adapter:
   private probe repository `bryanzk/dhf-host-probe`.
 - No host probe of Observe or Thread. Both hooks are tested with the stdin
   samples of "Host facts" only; they are not installed in any repository.
+- `dhf-task` is not installed on any machine, and no hook reads its records.
 - No `permissions.deny` rules as a second layer. The rule syntax has to be
   checked against the Claude Code permissions documentation first.
 - No probe of these host facts in an interactive session or in a cloud

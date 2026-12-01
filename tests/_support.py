@@ -14,8 +14,8 @@ def run(cmd, cwd=None, env=None):
     return proc.returncode, proc.stdout.strip(), proc.stderr.strip()
 
 
-def run_with_input(cmd, input_text, env=None):
-    proc = subprocess.run(cmd, input=input_text, capture_output=True, text=True, check=False, env=env)
+def run_with_input(cmd, input_text, env=None, cwd=None):
+    proc = subprocess.run(cmd, input=input_text, capture_output=True, text=True, check=False, env=env, cwd=cwd)
     return proc.returncode, proc.stdout.strip(), proc.stderr.strip()
 
 
