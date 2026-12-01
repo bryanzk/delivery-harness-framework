@@ -28,10 +28,14 @@ def tree(root: Path) -> dict:
     found = {}
     for directory, names, files in os.walk(str(root)):
         for name in names:
-            found[os.path.join(directory, name)] = "dir"
+            path = os.path.join(directory, name)
+            found[path] = ("link", os.readlink(path)) if os.path.islink(path) else "dir"
         for name in files:
             path = Path(directory) / name
-            found[str(path)] = (hashlib.sha256(path.read_bytes()).hexdigest(), stat.S_IMODE(path.stat().st_mode))
+            if path.is_symlink():
+                found[str(path)] = ("link", os.readlink(path))
+            else:
+                found[str(path)] = (hashlib.sha256(path.read_bytes()).hexdigest(), stat.S_IMODE(path.stat().st_mode))
     return found
 
 
@@ -289,7 +293,7 @@ class ClaudeCodeInstallTest(unittest.TestCase):
         code, out, err = self.release()
         self.assertEqual(code, 5, err)
         self.assertIn(f"NOT_RESTORED:{guard}", err)
-        self.assertIn("restore these targets by hand", err)
+        self.assertIn("restore these targets by hand from the backup", err)
         record = self.last_record()
         self.assertEqual(record["outcome"], "restore_failed")
         self.assertEqual(len(record["unrestored"]), 1)
@@ -298,6 +302,87 @@ class ClaudeCodeInstallTest(unittest.TestCase):
         self.assertEqual((backup / "000").read_bytes(), old, "the backup stays: the owner restores from it")
         # The other target that was written is restored.
         self.assertFalse((self.hooks / "dhf_observer.py").exists())
+
+    def test_a_release_that_cannot_be_recorded_is_restored(self):
+        self.existing_installation()
+        before = self.outside_the_records()
+        real = transaction._write_record
+        self.addCleanup(setattr, transaction, "_write_record", real)
+        calls = []
+
+        def no_space(path, record):
+            calls.append(record["outcome"])
+            if len(calls) == 1:
+                raise OSError("injected: no space left on device")
+            real(path, record)
+
+        transaction._write_record = no_space
+        code, out, err = self.release()
+        self.assertEqual(code, 4, err)
+        self.assertIn("no space left on device", err)
+        self.assertEqual(self.outside_the_records(), before, "an installation with no record does not stay")
+        self.assertEqual(calls, ["committed", "restored"])
+        self.assertEqual(self.last_record()["outcome"], "restored")
+        self.assertFalse(list(self.records.glob("*.backup")))
+
+        # The record cannot be written at all: every target is restored, and the backup stays.
+        transaction._write_record = lambda path, record: (_ for _ in ()).throw(OSError("injected: read-only file system"))
+        code, out, err = self.release()
+        self.assertEqual(code, 4, err)
+        self.assertIn("no record could be written; the backup stays", err)
+        self.assertEqual(self.outside_the_records(), before)
+        backups = list(self.records.glob("*.backup"))
+        self.assertEqual(len(backups), 1)
+        self.assertEqual((backups[0] / "000").read_bytes(), b"# an older guard\n")
+        self.assertEqual(len(self.record_files()), 1, "no second record")
+
+    def test_a_target_that_is_a_link_or_a_directory_is_refused(self):
+        self.existing_installation()
+        elsewhere = self.root / "elsewhere"
+        elsewhere.mkdir()
+        guard = self.hooks / "dhf_guard.py"
+        observer = self.hooks / "dhf_observer.py"
+        cases = {
+            "a dangling link": lambda: os.symlink(elsewhere / "not-there.py", observer),
+            "a link to a file": lambda: (write(elsewhere / "real.py", "# real\n"), os.symlink(elsewhere / "real.py", observer)),
+            "a directory": lambda: observer.mkdir(),
+            "a link in the place of a file that was there": lambda: (guard.unlink(), os.symlink(elsewhere / "guard.py", guard)),
+            "a hook directory that is a link": lambda: (os.rename(self.hooks, elsewhere / "hooks-moved"), os.symlink(elsewhere / "hooks-moved", self.hooks)),
+            "a dhf directory of the home that is a link": lambda: (os.rename(self.claude_home / "dhf", elsewhere / "dhf-moved"), os.symlink(elsewhere / "dhf-moved", self.claude_home / "dhf")),
+        }
+        for name, prepare in cases.items():
+            prepare()
+            before = tree(self.root)
+            for extra in ((), ("--write",)):
+                code, out, err = install_claude_code([*self.args, *extra])
+                self.assertEqual(code, 2, f"{name}: {out} {err}")
+                self.assertIn("UNSAFE:", err)
+                self.assertIn("nothing was written", err)
+            self.assertEqual(tree(self.root), before, f"{name}: nothing changed, also not at the destination of a link")
+            # Put the fixture back.
+            for link, moved in ((self.hooks, elsewhere / "hooks-moved"), (self.claude_home / "dhf", elsewhere / "dhf-moved")):
+                if link.is_symlink():
+                    link.unlink()
+                    os.rename(moved, link)
+            for path in (observer, guard):
+                if path.is_symlink():
+                    path.unlink()
+                elif path.is_dir():
+                    path.rmdir()
+            (elsewhere / "real.py").unlink() if (elsewhere / "real.py").exists() else None
+            write(guard, "# an older guard\n")
+        self.assertEqual(self.record_files(), [])
+        # The configuration directory itself can be a link.
+        os.symlink(self.claude_home, self.root / "home-link")
+        code, out, err = install_claude_code(["--user", "--claude-home", self.root / "home-link"])
+        self.assertEqual(code, 1, err)
+        # The core refuses too, when a caller did not look first.
+        os.symlink(elsewhere / "not-there.py", observer)
+        plan = installer.build_plan(TARGETS, self.repo, None)
+        result = transaction.run(plan, record_dir=self.records, approved_digest=DIGEST, source_digest=DIGEST)
+        self.assertEqual(result["outcome"], "unsafe_target")
+        self.assertIn("is a symbolic link", result["error"])
+        self.assertFalse((elsewhere / "not-there.py").exists())
 
     @unittest.skipUnless(os.name == "posix", "the lock needs fcntl")
     def test_one_release_at_a_time(self):

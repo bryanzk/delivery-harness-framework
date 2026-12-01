@@ -466,6 +466,13 @@ The installer writes these targets and its record directory
 - Release record: one file for each release that changed or tried to change a
   target. It holds the transaction id, the digest, the outcome, and the hash of
   each target before and after. A release that changes nothing writes no record.
+  The record is a part of the release: when it cannot be written, every target
+  is restored. When no record can be written at all, the backup stays.
+- A target that is a symbolic link, or that is there and is not a regular
+  file, is refused before the first write (exit code 2). The same for a target
+  below a directory that is a link, inside the repository or inside the
+  configuration directory. A write through a link changes a file that is not
+  in the list. The configuration directory itself can be a link.
 - A restore that fails: exit code 5. The error lists each target that was not
   restored, and the record names the backup directory, which is kept.
 - The action register is the owner's file after the first release: a copy that

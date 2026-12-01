@@ -24,7 +24,10 @@ source files do not have that value, nothing is written.
 A release is a transaction: every target is backed up first, a failure restores
 every target in the reverse order, every target is read back after the last
 write, and a release record goes to `dhf/install-records/` of the configuration
-directory. Entries of `.claude/settings.json` that other tools registered are
+directory. A release that cannot write its record is restored too. A target
+that is a symbolic link, or that is there and is not a regular file, is
+refused before the first write: the installer writes only the targets of its
+list. Entries of `.claude/settings.json` that other tools registered are
 kept; only the entries whose command runs one of this adapter's hooks are
 replaced. The action register is the owner's file after the first install: a
 copy that is there is not replaced. On macOS the user-level targets get the
@@ -178,7 +181,7 @@ def build_plan(targets: dict, repo: Path | None, claude_home: Path | None) -> li
     if repo is not None:
         group = targets["repository"]
         for entry in group["targets"]:
-            plan.append({"group": "repository", "label": entry["label"], "path": repo / group["root"] / entry["target"],
+            plan.append({"group": "repository", "label": entry["label"], "path": repo / group["root"] / entry["target"], "root": repo,
                          "data": (ROOT / entry["source"]).read_bytes(), "mode": entry["mode"]})
         # Files first, registration last: a registered hook must find its file.
         settings_path = repo / group["settings"]
@@ -190,12 +193,12 @@ def build_plan(targets: dict, repo: Path | None, claude_home: Path | None) -> li
         else:
             data = (json.dumps(wanted, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
         mode = settings_path.stat().st_mode & 0o777 if settings_path.exists() else 0o644
-        plan.append({"group": "repository", "label": "SETTINGS", "path": settings_path, "data": data, "mode": mode,
+        plan.append({"group": "repository", "label": "SETTINGS", "path": settings_path, "root": repo, "data": data, "mode": mode,
                      "verify": settings_verifier(current, fragment)})
     if claude_home is not None:
         group = targets["user"]
         for entry in group["targets"]:
-            plan.append({"group": "user", "label": entry["label"], "path": claude_home / group["root"] / entry["target"],
+            plan.append({"group": "user", "label": entry["label"], "path": claude_home / group["root"] / entry["target"], "root": claude_home,
                          "data": (ROOT / entry["source"]).read_bytes(), "mode": entry["mode"],
                          "keep": bool(entry.get("keep")), "immutable": bool(group.get("immutable"))})
     return plan
@@ -229,11 +232,20 @@ def main(argv: list[str] | None = None) -> int:
         if repo is not None and not repo.is_dir():
             print(f"ERROR:{repo} is not a directory", file=sys.stderr)
             return 2
-        claude_home = Path(os.path.expanduser(args.claude_home or os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude"))
+        # The configuration directory itself can be a link (a dotfiles setup); what is below it cannot.
+        claude_home = Path(os.path.realpath(os.path.expanduser(args.claude_home or os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude")))
         plan = build_plan(targets, repo, claude_home if args.user else None)
         source_digest = local_digest(targets)
     except (OSError, ValueError, KeyError) as error:
         print(f"ERROR:{error}", file=sys.stderr)
+        return 2
+
+    unsafe = [f"{target['path']}: {reason}" for target in plan for reason in [transaction.target_unsafe(target)] if reason]
+    if unsafe:
+        for item in unsafe:
+            print(f"UNSAFE:{item}", file=sys.stderr)
+        print("ERROR:the installer writes only the targets of its list, as regular files; nothing was written. "
+              "Remove the link or the directory, or install by hand", file=sys.stderr)
         return 2
 
     outcome = None
@@ -244,17 +256,21 @@ def main(argv: list[str] | None = None) -> int:
             print("ERROR:the source files do not have the approved digest; nothing was written. "
                   "Compare this checkout with the release: scripts/build_release_manifest.py verify <manifest>", file=sys.stderr)
             return 2
+        if outcome == transaction.UNSAFE_TARGET:
+            print(f"ERROR:{result['error']}; nothing was written", file=sys.stderr)
+            return 2
         if outcome == transaction.BUSY:
             print("ERROR:another release runs; nothing was written", file=sys.stderr)
             return 3
         if outcome in {transaction.RESTORED, transaction.RESTORE_FAILED}:
             print(f"ERROR:the release failed: {result['error']}", file=sys.stderr)
+            where = f"record: {result['record']}" if result["record"] else f"no record could be written; the backup stays: {result['backup']}"
             if outcome == transaction.RESTORED:
-                print(f"every target was restored; record: {result['record']}", file=sys.stderr)
+                print(f"every target was restored; {where}", file=sys.stderr)
                 return 4
             for item in result["unrestored"]:
                 print(f"NOT_RESTORED:{item}", file=sys.stderr)
-            print(f"restore these targets by hand from the backup that the record names: {result['record']}", file=sys.stderr)
+            print(f"restore these targets by hand from the backup: {result['backup']}; {where}", file=sys.stderr)
             return 5
         if result["record"]:
             print(f"RECORD:{result['record']}")

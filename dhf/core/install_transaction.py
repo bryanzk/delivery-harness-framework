@@ -13,11 +13,14 @@ same for every host:
   and after.
 
 It writes the targets, and files in the record directory. It writes no other
-place. Standard library only; Python 3.9.
+place: a target that is a symbolic link, or that is there and is not a regular
+file, is refused before the first write. Standard library only; Python 3.9.
 
 A target is a dict:
 
     path       the file to write
+    root       optional: the directory that the target belongs to; no directory
+               between it and the file may be a symbolic link
     data       its content (bytes)
     mode       its permission bits
     keep       True: a file that is there is the owner's, and is not replaced
@@ -43,6 +46,7 @@ DIGEST_MISMATCH = "digest_mismatch"
 BUSY = "busy"
 RESTORED = "restored"
 RESTORE_FAILED = "restore_failed"
+UNSAFE_TARGET = "unsafe_target"
 
 IMMUTABLE_FLAG = getattr(stat, "UF_IMMUTABLE", 0)
 
@@ -101,6 +105,33 @@ def write_file(path: Path, data: bytes, mode: int) -> None:
     path.chmod(mode)
 
 
+def unsafe_reason(path: Path, root: Path | None = None) -> str:
+    """Why a release must not write this path, or "".
+
+    A write through a symbolic link changes a file that is not in the list, and
+    a restore cannot put a directory or a link back. With `root`, a directory
+    below it on the way to the file must not be a link either.
+    """
+    if path.is_symlink():
+        return "is a symbolic link"
+    if root is not None:
+        for parent in path.parents:
+            if parent == root or root not in parent.parents:
+                break
+            if parent.is_symlink():
+                return f"is below a symbolic link ({parent})"
+    if path.exists() and not path.is_file():
+        return "is there and is not a regular file"
+    if path.is_file() and not os.access(path, os.R_OK):
+        return "cannot be read, so it cannot be backed up"
+    return ""
+
+
+def target_unsafe(target: dict) -> str:
+    root = target.get("root")
+    return unsafe_reason(Path(target["path"]), Path(root) if root is not None else None)
+
+
 def snapshot(path: Path) -> dict:
     """What is at a target now: content, mode, and immutable flag."""
     if not path.is_file():
@@ -110,7 +141,9 @@ def snapshot(path: Path) -> dict:
 
 
 def target_state(target: dict, before: dict | None = None) -> str:
-    """missing, stale, current, or owner_edited (a kept file that differs from the source)."""
+    """missing, stale, current, owner_edited (a kept file that differs from the source), or unsafe."""
+    if before is None and target_unsafe(target):
+        return "unsafe"
     before = before or snapshot(Path(target["path"]))
     if not before["exists"]:
         return "missing"
@@ -189,12 +222,12 @@ def _restore(touched: list, created_dirs: list) -> list:
     return unrestored
 
 
-def _write_record(record_dir: Path, record: dict) -> Path:
-    record_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    path = record_dir / f"{stamp}-{record['transaction_id']}.json"
-    path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    return path
+def _write_record(path: Path, record: dict) -> None:
+    """Write the release record so that a reader never finds a part of it."""
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(temporary, path)
 
 
 def run(targets: list, *, record_dir: Path, approved_digest: str, source_digest: str) -> dict:
@@ -220,6 +253,10 @@ def run(targets: list, *, record_dir: Path, approved_digest: str, source_digest:
 
 
 def _run_locked(targets: list, record_dir: Path, source_digest: str, result: dict) -> dict:
+    unsafe = [f"{target['path']}: {reason}" for target in targets for reason in [target_unsafe(target)] if reason]
+    if unsafe:
+        result.update(outcome=UNSAFE_TARGET, error="; ".join(unsafe))
+        return result
     befores = [snapshot(Path(target["path"])) for target in targets]
     states = [target_state(target, before) for target, before in zip(targets, befores)]
     writes = [state in {"missing", "stale"} for state in states]
@@ -238,18 +275,30 @@ def _run_locked(targets: list, record_dir: Path, source_digest: str, result: dic
         return result
 
     transaction_id = uuid.uuid4().hex
-    started = datetime.now(timezone.utc).isoformat()
-    # The backup is on disk before the first write, so a release that is killed leaves it behind.
+    now = datetime.now(timezone.utc)
+    started = now.isoformat()
+    record_path = record_dir / f"{now.strftime('%Y%m%dT%H%M%SZ')}-{transaction_id}.json"
     backup_dir = record_dir / f"{transaction_id}.backup"
-    backup_dir.mkdir(parents=True, mode=0o700)
-    for index, (before, write, flag) in enumerate(zip(befores, writes, flags)):
-        if (write or flag) and before["exists"]:
-            (backup_dir / f"{index:03d}").write_bytes(before["data"])
 
     touched: list = []
     created_dirs: list = []
+    record = {
+        "schema_version": 1,
+        "transaction_id": transaction_id,
+        "started_at": started,
+        "source_digest": source_digest,
+        "outcome": COMMITTED,
+        "error": "",
+        "targets": entries,
+        "unrestored": [],
+    }
     error = ""
     try:
+        # The backup is on disk before the first write, so a release that is killed leaves it behind.
+        backup_dir.mkdir(parents=True, mode=0o700)
+        for index, (before, write, flag) in enumerate(zip(befores, writes, flags)):
+            if (write or flag) and before["exists"]:
+                (backup_dir / f"{index:03d}").write_bytes(before["data"])
         for target, before, write, flag in zip(targets, befores, writes, flags):
             if not write and not flag:
                 continue
@@ -279,34 +328,34 @@ def _run_locked(targets: list, record_dir: Path, source_digest: str, result: dic
                     entry["immutable"] = "set"
                 else:
                     entry["immutable"] = "not_supported_on_this_system"
+        # The record is a part of the release: a release that cannot be recorded is restored.
+        record["finished_at"] = datetime.now(timezone.utc).isoformat()
+        _write_record(record_path, record)
     except Exception as failure:  # any failure restores: a half release must not stay
         error = f"{type(failure).__name__}: {failure}"
 
-    record = {
-        "schema_version": 1,
-        "transaction_id": transaction_id,
-        "started_at": started,
-        "source_digest": source_digest,
-        "outcome": COMMITTED,
-        "error": error,
-        "targets": entries,
-        "unrestored": [],
-    }
+    recorded = not error
     if error:
         unrestored = _restore(touched, created_dirs)
         for entry in entries:
-            entry["after_sha256"] = snapshot(Path(entry["path"]))["sha256"]
+            entry["after_sha256"] = snapshot(Path(entry["path"]))["sha256"] if not unsafe_reason(Path(entry["path"])) else None
             entry["action"] = "restored" if entry["action"] == "written" else entry["action"]
             entry["immutable"] = "as_before"
-        record.update(outcome=RESTORE_FAILED if unrestored else RESTORED, unrestored=unrestored)
-    record["finished_at"] = datetime.now(timezone.utc).isoformat()
-    if record["outcome"] != RESTORE_FAILED:
-        # The backup is kept when a restore failed: it is what the owner restores from.
+        record.update(outcome=RESTORE_FAILED if unrestored else RESTORED, error=error, unrestored=unrestored)
+        record["finished_at"] = datetime.now(timezone.utc).isoformat()
+        if unrestored:
+            record["backup"] = str(backup_dir)
+        try:
+            _write_record(record_path, record)
+            recorded = True
+        except OSError as failure:
+            error += f"; the release record could not be written: {failure}"
+    # The backup goes only when every target is as the record says. After a restore that failed,
+    # or with no record, it is what the owner restores from.
+    if recorded and record["outcome"] != RESTORE_FAILED and backup_dir.is_dir():
         for item in backup_dir.iterdir():
             item.unlink()
         backup_dir.rmdir()
-    else:
-        record["backup"] = str(backup_dir)
-    result.update(outcome=record["outcome"], error=error, unrestored=record["unrestored"], transaction_id=transaction_id)
-    result["record"] = str(_write_record(record_dir, record))
+    result.update(outcome=record["outcome"], error=error, unrestored=record["unrestored"], transaction_id=transaction_id,
+                  record=str(record_path) if recorded else None, backup=str(backup_dir) if backup_dir.exists() else None)
     return result
