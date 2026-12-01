@@ -457,7 +457,10 @@ def _grant_state(record: dict, now: datetime) -> str:
             return "GRANT_INVALID"
         if not isinstance(record.get("once"), bool) or not isinstance(record.get("audit_id"), str):
             return "GRANT_INVALID"
-        if record.get("session_id") is not None and not isinstance(record.get("session_id"), str):
+        # Every field that a use reads must be there: a record with a field missing is damaged.
+        if record["session_id"] is not None and not isinstance(record["session_id"], str):
+            return "GRANT_INVALID"
+        if not isinstance(record["workspace"], str):
             return "GRANT_INVALID"
     except (KeyError, ValueError, TypeError):
         return "GRANT_INVALID"

@@ -207,6 +207,8 @@ class ClaudeCodeGrantTest(unittest.TestCase):
                    with_change(lambda r: r.update(expires_at="2999-01-01T00:00:00")), with_change(lambda r: r.update(targets=[])),
                    with_change(lambda r: r.update(targets="everything")), with_change(lambda r: r.update(once="no")),
                    with_change(lambda r: r.pop("audit_id")), with_change(lambda r: r.update(session_id=5)),
+                   with_change(lambda r: r.pop("session_id")), with_change(lambda r: r.pop("workspace")), with_change(lambda r: r.pop("once")),
+                   with_change(lambda r: r.pop("targets")), with_change(lambda r: r.update(workspace=None)),
                    with_change(lambda r: r.update(workspace=str(self.other)))]
         for text in damaged:
             write(self.grant_file(), text)
@@ -217,6 +219,14 @@ class ClaudeCodeGrantTest(unittest.TestCase):
         other_file = state_records.grants_path(self.state, str(self.other))
         write(other_file, json.dumps(record))
         self.assertEqual(self.check(cwd=self.other)[0], 3)
+        # A damaged grant of one group does not stop a good grant of another group that covers the action.
+        data = json.loads(good)
+        data["grants"]["a_damaged_group"] = {"group": "a_damaged_group"}
+        write(self.grant_file(), json.dumps(data))
+        registry = json.loads((ADAPTER_DIR / "runtime" / "action-registry.json").read_text(encoding="utf-8"))
+        registry["groups"]["a_damaged_group"] = {"actions": ["push_feature_branch"]}
+        used, reason = state_records.use_grant(self.state, str(self.repo), registry, "push_feature_branch", None, None, "light")
+        self.assertEqual((reason, used["group"]), ("GRANTED", "feature_delivery"))
         # The owner's new grant replaces a damaged file.
         write(self.grant_file(), "{ not json")
         self.grant()
