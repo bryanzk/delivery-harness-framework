@@ -193,6 +193,17 @@ def cell_view(data: dict[str, Any], host: str, function: str, host_version: str 
     return view
 
 
+def claude_installer(root: Path = ROOT) -> dict[str, Any] | None:
+    """The installer of the Claude Code adapter in this checkout, run from source. None when it is not there."""
+    path = root / "scripts" / "install_claude_code_guard.py"
+    namespace: dict[str, Any] = {"__file__": str(path), "__name__": "dhf_install_claude_code_guard"}
+    try:
+        exec(compile(path.read_bytes(), str(path), "exec"), namespace)
+    except (OSError, ValueError, KeyError):
+        return None
+    return namespace
+
+
 def adapter_digest(host: str, root: Path = ROOT) -> str | None:
     """The digest of the adapter build in this checkout, for a host whose installer has one.
 
@@ -201,13 +212,39 @@ def adapter_digest(host: str, root: Path = ROOT) -> str | None:
     """
     if host not in CLAUDE_HOSTS:
         return None
-    path = root / "scripts" / "install_claude_code_guard.py"
-    namespace: dict[str, Any] = {"__file__": str(path), "__name__": "dhf_install_claude_code_guard"}
+    installer = claude_installer(root)
     try:
-        exec(compile(path.read_bytes(), str(path), "exec"), namespace)
-        return namespace["local_digest"]()
+        return installer["local_digest"]() if installer else None
     except (OSError, ValueError, KeyError):
         return None
+
+
+def installed_differences(repo: Path | None, claude_home: Path | None, root: Path = ROOT) -> list[str] | None:
+    """The install targets that are not the build of this checkout. None when that cannot be found out.
+
+    Every target of the fixed list is compared, also the registrations in the
+    settings file. A kept file of the owner (the action register) is not
+    compared: the installer does not replace it either.
+    """
+    installer = claude_installer(root)
+    if installer is None:
+        return None
+    try:
+        plan = installer["build_plan"](installer["load_targets"](), repo, claude_home)
+    except (OSError, ValueError, KeyError):
+        return None
+    different = []
+    for target in plan:
+        if target.get("keep"):
+            continue
+        path = Path(target["path"])
+        try:
+            same = path.is_file() and not path.is_symlink() and path.read_bytes() == target["data"]
+        except OSError:
+            same = False
+        if not same:
+            different.append(f"{target['label']}:{path}")
+    return different
 
 
 def cells_without_probe(data: dict[str, Any], host: str) -> list[str]:
@@ -216,17 +253,23 @@ def cells_without_probe(data: dict[str, Any], host: str) -> list[str]:
             if data["cells"][host][function].get("status") not in NO_MECHANISM and not data["cells"][host][function].get("probes")]
 
 
-def receipts_of_another_build(data: dict[str, Any], host: str, digest: str | None) -> list[str]:
-    """Probes of enforced_verified cells whose latest receipt was taken on another adapter build."""
+def receipts_of_another_build(data: dict[str, Any], host: str, digest: str | None, host_version: str | None = None) -> list[str]:
+    """Probes of enforced_verified cells whose latest receipt was taken on another adapter build.
+
+    For a host probe the receipt is the newest one on the given host version:
+    the same receipt has to show the host version and the build. A pass of
+    this build on another host version does not count.
+    """
     if digest is None:
         return []
+    kinds = {probe["id"]: probe.get("kind") for probe in data.get("probes", [])}
     found = []
     for function in FUNCTIONS:
         cell = data["cells"][host][function]
         if cell.get("status") != "enforced_verified":
             continue
         for probe_id in cell.get("probes", []):
-            receipt = latest_receipt(data, host, probe_id) or {}
+            receipt = latest_receipt(data, host, probe_id, host_version if kinds.get(probe_id) == "host" else None) or {}
             if receipt.get("adapter_digest") != digest:
                 found.append(f"{function}: {probe_id} was probed on adapter build {str(receipt.get('adapter_digest') or 'unknown')[:12]}, this checkout is {digest[:12]}")
     return found
@@ -378,20 +421,28 @@ def run_claude_guard(interpreter: str, guard: Path, payload: dict[str, Any], env
     return "guard_fault" if "guard_fault" in reason.split() else "block"
 
 
-def probe_installed_claude(repo: Path, interpreter: str) -> dict[str, Any]:
+def probe_installed_claude(repo: Path, interpreter: str, claude_home: Path | None = None) -> dict[str, Any]:
     """Run the Guard that is installed in a repository, healthy and faulted, in a temporary home.
 
     The hook files are copied to a temporary directory first, so nothing in the
-    repository and nothing in the real home is written.
+    repository and nothing in the real home is written. `matches_source` is
+    about every repository target of the install list, not the Guard file
+    alone. `build_installed` is true only when the user targets in the
+    configuration directory are this build too: only then is the probe one of
+    the adapter build of this checkout.
     """
     hooks = repo / ".claude" / "hooks"
     installed = hooks / "dhf_guard.py"
     source = installed.read_text(encoding="utf-8")
     outcome: dict[str, Any] = {
         "guard_sha256": hashlib.sha256(installed.read_bytes()).hexdigest(),
-        "matches_source": installed.read_bytes() == (ROOT / "dhf" / "adapters" / "claude_code" / "dhf_guard.py").read_bytes(),
         "interpreter": interpreter,
     }
+    repository_differences = installed_differences(repo, None)
+    user_differences = installed_differences(None, claude_home_of(claude_home))
+    outcome["differences"] = (repository_differences or []) + (user_differences or [])
+    outcome["matches_source"] = repository_differences == []
+    outcome["build_installed"] = repository_differences == [] and user_differences == []
     if source.count(CORE_END_MARKER) != 1:
         outcome["summary"] = "unsupported: the installed Guard carries no core end marker"
         outcome["passed"] = False
@@ -500,6 +551,7 @@ def main(argv: list[str] | None = None) -> int:
     installed.add_argument("--host", default="codex-cli", choices=sorted(INSTALLED_PROBES))
     installed.add_argument("--codex-home", type=Path, help="codex-cli: the Codex home that holds the installed Guard")
     installed.add_argument("--repo", type=Path, help="claude-code-local: the repository that holds the installed Guard")
+    installed.add_argument("--claude-home", type=Path, help="claude-code-local: the configuration directory that holds the user targets (default: $CLAUDE_CONFIG_DIR or ~/.claude)")
     installed.add_argument("--interpreter", default="/usr/bin/python3")
     installed.add_argument("--record", action="store_true")
     installed.add_argument("--host-version")
@@ -552,7 +604,8 @@ def main(argv: list[str] | None = None) -> int:
                 return 2
             try:
                 if args.host in CLAUDE_HOSTS:
-                    outcome = probe_installed_claude(place.expanduser().resolve(), args.interpreter)
+                    outcome = probe_installed_claude(place.expanduser().resolve(), args.interpreter,
+                                                     args.claude_home.expanduser() if args.claude_home else None)
                 else:
                     outcome = probe_installed(place.expanduser(), args.interpreter)
             except (OSError, subprocess.SubprocessError) as error:
@@ -560,12 +613,14 @@ def main(argv: list[str] | None = None) -> int:
                 return 2
             print(outcome["summary"])
             print(f"guard_sha256={outcome['guard_sha256']} matches_source={outcome['matches_source']} interpreter={outcome['interpreter']}")
+            for item in outcome.get("differences", []):
+                print(f"not the build of this checkout: {item}")
             if not args.record:
                 return 0 if outcome["passed"] else 1
             result, key_output, guard_sha = ("pass" if outcome["passed"] else "fail"), outcome["summary"], outcome["guard_sha256"][:8]
             timestamp = now_iso()
-            # The installed Guard equals the source of this checkout, or the probe failed: the build is this one.
-            build = adapter_digest(host, root) if outcome["matches_source"] else None
+            # The receipt names the build of this checkout only when every install target is that build.
+            build = adapter_digest(host, root) if outcome.get("build_installed") else None
         else:
             result, key_output, guard_sha, timestamp = args.result, args.key_output, args.guard_sha256, args.timestamp or now_iso()
             build = args.adapter_digest
@@ -601,7 +656,7 @@ def main(argv: list[str] | None = None) -> int:
         unprobed = cells_without_probe(data, args.host)
         for function in unprobed:
             print(f"no probe is defined for {args.host} {function}: the cell claims a mechanism, so define a probe and list it in the cell", file=sys.stderr)
-        other_build = receipts_of_another_build(data, args.host, adapter_digest(args.host, root))
+        other_build = receipts_of_another_build(data, args.host, adapter_digest(args.host, root), host_version)
         for item in other_build:
             print(f"receipt of another adapter build for {args.host}: {item}; run the probe again on this build", file=sys.stderr)
         if not missing and not unprobed and not other_build:

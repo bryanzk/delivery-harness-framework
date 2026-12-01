@@ -117,6 +117,45 @@ class ConformanceClaudeCodeTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("needs --repo", err)
 
+    def test_the_build_of_an_installation_is_every_target_not_the_guard_alone(self):
+        code, out, err = install_claude_code(["--repo", str(self.repo), "--user", "--write", "--claude-home", self.home])
+        self.assertEqual(code, 0, err)
+        probe = lambda: self.conformance.probe_installed_claude(self.repo, sys.executable, self.home)
+        outcome = probe()
+        self.assertEqual((outcome["passed"], outcome["matches_source"], outcome["build_installed"], outcome["differences"]), (True, True, True, []))
+
+        # An older companion file: the Guard file is the same, the build is not.
+        companion = self.repo / ".claude" / "hooks" / "dhf_state_records.py"
+        text = companion.read_text(encoding="utf-8")
+        write(companion, text + "\n# an older build\n")
+        outcome = probe()
+        self.assertEqual((outcome["passed"], outcome["matches_source"], outcome["build_installed"]), (False, False, False))
+        self.assertEqual(outcome["differences"], [f"STATE_RECORDS:{companion}"])
+        companion.unlink()
+        self.assertEqual(probe()["matches_source"], False, "a missing companion file is not this build")
+        write(companion, text)
+        self.assertEqual(probe()["build_installed"], True)
+
+        # A registration that was removed: not this build.
+        settings = self.repo / ".claude" / "settings.json"
+        registered = settings.read_text(encoding="utf-8")
+        write(settings, "{}\n")
+        self.assertEqual(probe()["matches_source"], False)
+        write(settings, registered)
+
+        # A user target of another build: the Guard of the repository passes, and the receipt names no build.
+        clear_immutable(self.home)
+        task = self.home / "dhf" / "bin" / "dhf-task"
+        write(task, task.read_text(encoding="utf-8") + "\n# changed\n")
+        outcome = probe()
+        self.assertEqual((outcome["passed"], outcome["matches_source"], outcome["build_installed"]), (True, True, False))
+        self.assertEqual(outcome["differences"], [f"DHF_TASK:{task}"])
+        # The owner's kept file is not a part of the comparison.
+        task.write_bytes((ROOT / "dhf" / "adapters" / "claude_code" / "bin" / "dhf-task").read_bytes())
+        register = self.home / "dhf" / "runtime" / "action-registry.json"
+        write(register, register.read_text(encoding="utf-8") + "\n")
+        self.assertEqual(probe()["build_installed"], True)
+
     def test_a_recorded_probe_of_the_installed_guard_names_the_adapter_build(self):
         code, out, err = install_claude_code(["--repo", str(self.repo), "--write", "--claude-home", self.home])
         self.assertEqual(code, 0, err)
@@ -156,6 +195,19 @@ class ConformanceClaudeCodeTest(unittest.TestCase):
         del newest["adapter_digest"]
         self.assertIn("unknown", self.conformance.receipts_of_another_build(data, HOST, digest)[0], "a receipt that names no build is of another build")
         self.assertEqual(self.conformance.receipts_of_another_build(data, HOST, None), [])
+
+        # Build A was probed on host version V1, and this build on V2: nothing shows this build on V1.
+        data = copy.deepcopy(self.data)
+        for receipt in data["receipts"]:
+            if receipt["host"] == HOST:
+                receipt["adapter_digest"] = digest
+        current = self.conformance.latest_receipt(data, HOST, probes[0])
+        version = current["host_version"]
+        older = dict(current, host_version="1.0.0", adapter_digest="c" * 64, timestamp="2026-01-01T00:00:00Z")
+        data["receipts"].append(older)
+        found = self.conformance.receipts_of_another_build(data, HOST, digest, "1.0.0")
+        self.assertTrue(any(probes[0] in item and "cccccccccccc" in item for item in found), found)
+        self.assertEqual([item for item in self.conformance.receipts_of_another_build(data, HOST, digest, version) if probes[0] in item], [])
 
     def test_a_cell_that_claims_a_mechanism_names_a_probe(self):
         data = copy.deepcopy(self.data)

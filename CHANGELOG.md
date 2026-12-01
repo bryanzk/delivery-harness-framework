@@ -70,7 +70,10 @@ they are not a hard boundary.
   version, the Guard receipt, `disableAllHooks`, and `probe-installed --host
   claude-code-local --repo <path>`. `require-receipt` also fails when a cell
   that claims a mechanism names no probe, and when a receipt is of another
-  adapter build (`adapter_digest`).
+  adapter build (`adapter_digest`). The same receipt has to show the host
+  version and the build. `probe-installed` names the build only when every
+  install target, in the repository and under the configuration directory, is
+  that build.
 - Conformance table: `absent` now means that the function is not wired on the
   host. Transact on the two cloud hosts is `not_applicable`.
 - `dhf-task grant-check`: a refused check of a known action writes one audit

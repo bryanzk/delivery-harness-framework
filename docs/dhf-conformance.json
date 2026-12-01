@@ -1011,6 +1011,17 @@
       "timestamp": "2026-12-01T12:15:29-05:00",
       "guard_sha256": "d71f5a8a",
       "adapter_digest": "370dd41cafdea2f09b323009adf598a5a476ae530170a20fe9b5e79212b8055b"
+    },
+    {
+      "probe": "restrict.cc-local-installed-guard-fault",
+      "host": "claude-code-local",
+      "host_version": "2.1.333",
+      "machine": "Mac Studio",
+      "result": "pass",
+      "key_output": "healthy=block fault_write=guard_fault fault_read=allow matches_source=True",
+      "timestamp": "2026-12-01T12:48:44-05:00",
+      "guard_sha256": "d71f5a8a",
+      "adapter_digest": "370dd41cafdea2f09b323009adf598a5a476ae530170a20fe9b5e79212b8055b"
     }
   ],
   "cells": {
