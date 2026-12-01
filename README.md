@@ -18,12 +18,14 @@ on one agent host; an adapter connects each host.
   has the Codex cells and their receipts. The `mechanism` paths in those cells
   (`codex/hooks/...`, `codex/bin/...`, `scripts/sync_codex_home.sh`) are paths
   in the source repository.
-- The specification, `docs/dhf-spec.md`, is in Chinese. For `v0.1.0` the Chinese
-  text is the authority.
+- The specification, `docs/dhf-spec.md`, is in Chinese. `docs/dhf-spec.en.md` is
+  its English translation, line by line. For `v0.1.0` the Chinese text is the
+  authority.
 
 ## What DHF holds constant
 
-The source of these six points is `docs/dhf-spec.md`.
+The source of these six points is `docs/dhf-spec.md` (English:
+`docs/dhf-spec.en.md`).
 
 1. **Seven functions, always all seven.** Position, Restrict, Observe, Thread,
    Empower, Contain, Transact (PROTECT). The functions do not change. How a
@@ -68,14 +70,16 @@ Limits of the evidence:
   host receipt of its own. See `docs/adapters/claude-code.md`.
 - Evidence becomes stale 30 days after the receipt, and when the host version
   changes.
-- The section 「规范与现状的差距」 of the specification lists the rules that the
-  code does not do yet.
+- The section "Gaps between the specification and the current state"
+  (「规范与现状的差距」) of the specification lists the rules that the code does
+  not do yet.
 
 ## Contents
 
 | Path | Content |
 | --- | --- |
-| `docs/dhf-spec.md` | The specification (Chinese) |
+| `docs/dhf-spec.md` | The specification (Chinese, the authority) |
+| `docs/dhf-spec.en.md` | The specification, English translation |
 | `docs/dhf-conformance.json` | Host conformance table: cells, probes, receipts |
 | `docs/adapters/claude-code.md` | The Claude Code adapter: what it covers and what it does not |
 | `dhf/core/` | Host-neutral Guard core and the governed shell rule |
@@ -134,6 +138,9 @@ Changed:
   about the public site pages changed. In 「规范与现状的差距」, ticket numbers
   are removed and one path is updated. The section 「已确认」 is removed: its
   one item referred to pages of the public site.
+- `docs/dhf-spec.en.md` is not in the source. It was written in this repository
+  as a translation of `docs/dhf-spec.md`, and a test keeps the two files
+  aligned line by line.
 - `docs/adapters/claude-code.md` (in the source: `docs/dhf-claude-code-adapter.md`):
   the status is rewritten from the conformance table.
 - `scripts/dhf_conformance.py`: the path of the Codex Guard source is the path
