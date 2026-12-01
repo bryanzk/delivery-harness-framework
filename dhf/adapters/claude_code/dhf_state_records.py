@@ -1,0 +1,375 @@
+#!/usr/bin/env python3
+"""Host-neutral records of the owner's declarations for a workspace.
+
+Three kinds of record: the governance profile, the phase declaration, and the
+use of a group grant. Each function takes the directory that holds the
+records; a host adapter decides where that directory is and how the owner
+reaches these functions. This file names no host.
+
+An adapter runs this file from a verbatim copy next to its hooks
+(`scripts/build_guard_bundle.py`). Standard library only; Python 3.9.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import tempfile
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+PROFILES = ("light", "standard", "governed")
+DECLARABLE_PHASES = {
+    "planning": "planning",
+    "plan": "planning",
+    "development": "development",
+    "implementation": "development",
+    "review": "review",
+    "validation": "validation",
+    "handoff": "handoff",
+    "report-only": "review",
+}
+UUID_PATTERN = re.compile(
+    r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+    flags=re.IGNORECASE,
+)
+DEFAULT_TTL = timedelta(hours=8)
+MAX_TTL = timedelta(hours=24)
+TTL_PATTERN = re.compile(r"^(\d+)([hms])$")
+REASON_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,64}$")
+GROUP_GRANT_PATTERN = re.compile(
+    r"^\s*(?:成组授权|group-grant)\s*[:：]\s*(.+?)\s*$",
+    flags=re.IGNORECASE,
+)
+GROUP_NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
+GROUP_GRANT_NONE = {"none", "无"}
+
+
+# --- workspace ---------------------------------------------------------------
+
+def git_root_from_cwd(raw_cwd: Any) -> Path | None:
+    if not isinstance(raw_cwd, str) or not raw_cwd.strip():
+        return None
+    try:
+        cwd = Path(raw_cwd).expanduser().resolve(strict=False)
+    except (OSError, RuntimeError, ValueError):
+        return None
+    for candidate in (cwd, *cwd.parents):
+        marker = candidate / ".git"
+        try:
+            if marker.exists() or marker.is_symlink():
+                return candidate
+        except OSError:
+            return None
+    return None
+
+
+def canonical_cwd(raw_cwd: Any) -> Path | None:
+    if not isinstance(raw_cwd, str) or not raw_cwd.strip():
+        return None
+    try:
+        return Path(raw_cwd).expanduser().resolve(strict=False)
+    except (OSError, RuntimeError, ValueError):
+        return None
+
+
+def workspace_key(raw_cwd: Any) -> Path | None:
+    """The repository root of a directory, or the directory itself outside a repository."""
+    return git_root_from_cwd(raw_cwd) or canonical_cwd(raw_cwd)
+
+
+def _record_name(raw_cwd: Any) -> str | None:
+    key = workspace_key(raw_cwd)
+    if key is None:
+        return None
+    return hashlib.sha256(str(key).encode("utf-8")).hexdigest() + ".json"
+
+
+def declaration_path(state_dir: Path, raw_cwd: Any) -> Path | None:
+    name = _record_name(raw_cwd)
+    return None if name is None else Path(state_dir) / name
+
+
+def profile_path(state_dir: Path, raw_cwd: Any) -> Path | None:
+    name = _record_name(raw_cwd)
+    return None if name is None else Path(state_dir) / "profiles" / name
+
+
+# --- reading -----------------------------------------------------------------
+
+def resolve_profile(state_dir: Path, raw_cwd: Any) -> tuple[str, str]:
+    """Return the governance profile the owner declared for this workspace.
+
+    No declaration, or an expired one, is `light`. A declaration that cannot be
+    read is `governed`: a damaged record must not lower the profile.
+    """
+    path = profile_path(state_dir, raw_cwd)
+    if path is None:
+        return "light", "NO_WORKSPACE"
+    if not path.is_file():
+        return "light", "NO_PROFILE"
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+        expires = datetime.fromisoformat(str(record["expires_at"]).replace("Z", "+00:00"))
+        profile = record["profile"]
+        if expires.tzinfo is None or profile not in PROFILES:
+            return "governed", "PROFILE_INVALID"
+        if datetime.now(timezone.utc) >= expires:
+            return "light", "PROFILE_EXPIRED"
+        return profile, "OWNER_DECLARED"
+    except (OSError, ValueError, TypeError, KeyError):
+        return "governed", "PROFILE_INVALID"
+
+
+def resolve_self_declared(state_dir: Path, raw_cwd: Any, policy: dict[str, Any]) -> tuple[str | None, str]:
+    """Return the phase of the declaration record, or None and a reason.
+
+    The phase must be one that `policy["phases"]` names. An expired, damaged,
+    or empty record gives no phase.
+    """
+    try:
+        path = declaration_path(state_dir, raw_cwd)
+        if path is None:
+            return None, "NO_WORKSPACE"
+        if not path.is_file():
+            return None, "NO_DECLARATION"
+        record = json.loads(path.read_text(encoding="utf-8"))
+        expires_raw = record.get("expires_at") if isinstance(record, dict) else None
+        if not isinstance(expires_raw, str):
+            return None, "DECLARATION_INVALID"
+        expires = datetime.fromisoformat(expires_raw.replace("Z", "+00:00"))
+        if expires.tzinfo is None or datetime.now(timezone.utc) >= expires:
+            return None, "DECLARATION_EXPIRED" if expires.tzinfo is not None else "DECLARATION_INVALID"
+        phase = record.get("phase")
+        phases = policy.get("phases")
+        if not isinstance(phase, str) or not isinstance(phases, dict) or phase not in phases:
+            return None, "DECLARATION_INVALID"
+        return phase, "SELF_DECLARED"
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        return None, "DECLARATION_INVALID"
+
+
+def declaration_status(state_dir: Path, raw_cwd: Any) -> tuple[Any, str]:
+    """The phase of the declaration record as a status report shows it, with no policy at hand."""
+    path = declaration_path(state_dir, raw_cwd)
+    if path is None or not path.is_file():
+        return None, "NO_DECLARATION"
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+        expires = datetime.fromisoformat(str(record["expires_at"]).replace("Z", "+00:00"))
+        if datetime.now(timezone.utc) < expires:
+            return record.get("phase"), f"SELF_DECLARED until {record['expires_at']}"
+        return None, "DECLARATION_EXPIRED"
+    except (OSError, ValueError, TypeError, KeyError):
+        return None, "DECLARATION_INVALID"
+
+
+# --- writing -----------------------------------------------------------------
+
+def parse_ttl(raw: str) -> timedelta | None:
+    match = TTL_PATTERN.fullmatch(raw)
+    if match is None:
+        return None
+    amount = int(match.group(1))
+    ttl = timedelta(**{{"h": "hours", "m": "minutes", "s": "seconds"}[match.group(2)]: amount})
+    return ttl if amount > 0 and ttl <= MAX_TTL else None
+
+
+def valid_reason(raw: str) -> bool:
+    return REASON_PATTERN.fullmatch(raw) is not None
+
+
+def atomic_json(path: Path, record: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(record, handle, ensure_ascii=False, indent=2)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(temporary, 0o600)
+        os.replace(temporary, path)
+    finally:
+        try:
+            os.unlink(temporary)
+        except FileNotFoundError:
+            pass
+
+
+def append_audit(state_dir: Path, record: dict) -> None:
+    directory = Path(state_dir)
+    directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+    audit = directory / "audit.jsonl"
+    with audit.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.chmod(audit, 0o600)
+
+
+def write_declaration(state_dir: Path, cwd: str, alias: str, reason: str, ttl_raw: str, session_id: str | None) -> tuple[dict | None, str]:
+    """Write the phase declaration of the workspace of `cwd` and audit it.
+
+    Returns the record, or None and one of INVALID_ARGUMENT, INVALID_SESSION_ID,
+    NO_WORKSPACE. Nothing is written in those three cases.
+    """
+    alias = alias.lower()
+    phase = DECLARABLE_PHASES.get(alias)
+    ttl = parse_ttl(ttl_raw)
+    if phase is None or ttl is None or not valid_reason(reason):
+        return None, "INVALID_ARGUMENT"
+    if session_id is not None and UUID_PATTERN.fullmatch(session_id) is None:
+        return None, "INVALID_SESSION_ID"
+    workspace = workspace_key(cwd)
+    path = declaration_path(state_dir, cwd)
+    if workspace is None or path is None:
+        return None, "NO_WORKSPACE"
+    now = datetime.now(timezone.utc)
+    record = {
+        "schema_version": 1,
+        "phase": phase,
+        "declared_alias": alias,
+        "reason": reason,
+        "workspace": str(workspace),
+        "created_at": now.isoformat(),
+        "expires_at": (now + ttl).isoformat(),
+        "ttl_seconds": int(ttl.total_seconds()),
+        "session_id": session_id,
+        "declared_from_cwd": cwd,
+    }
+    atomic_json(path, record)
+    append_audit(state_dir, {"event": "declare", **record})
+    return record, "DECLARED"
+
+
+def revoke_declaration(state_dir: Path, cwd: str, reason: str) -> tuple[dict | None, str]:
+    """Remove the phase declaration of the workspace of `cwd` and audit it."""
+    if not valid_reason(reason):
+        return None, "INVALID_ARGUMENT"
+    workspace = workspace_key(cwd)
+    path = declaration_path(state_dir, cwd)
+    if workspace is None or path is None:
+        return None, "NO_WORKSPACE"
+    existed = path.exists()
+    try:
+        path.unlink()
+    except FileNotFoundError:
+        pass
+    record = {
+        "event": "revoke",
+        "schema_version": 1,
+        "reason": reason,
+        "workspace": str(workspace),
+        "revoked_at": datetime.now(timezone.utc).isoformat(),
+        "declaration_existed": existed,
+    }
+    append_audit(state_dir, record)
+    return record, "REVOKED"
+
+
+def write_profile(state_dir: Path, cwd: str, name: str, reason: str, ttl_raw: str) -> tuple[dict | None, str]:
+    """Write the profile declaration of the workspace of `cwd` and audit it.
+
+    `light` is the default, so declaring it removes the record.
+    """
+    name = name.lower()
+    ttl = parse_ttl(ttl_raw)
+    if name not in PROFILES or ttl is None or not valid_reason(reason):
+        return None, "INVALID_ARGUMENT"
+    workspace = workspace_key(cwd)
+    path = profile_path(state_dir, cwd)
+    if workspace is None or path is None:
+        return None, "NO_WORKSPACE"
+    now = datetime.now(timezone.utc)
+    if name == "light":
+        existed = path.exists()
+        try:
+            path.unlink()
+        except FileNotFoundError:
+            pass
+        record = {"event": "profile", "schema_version": 1, "profile": "light", "reason": reason,
+                  "workspace": str(workspace), "created_at": now.isoformat(), "declaration_existed": existed}
+        append_audit(state_dir, record)
+        return record, "PROFILE_REMOVED"
+    record = {
+        "schema_version": 1,
+        "profile": name,
+        "reason": reason,
+        "workspace": str(workspace),
+        "created_at": now.isoformat(),
+        "expires_at": (now + ttl).isoformat(),
+        "ttl_seconds": int(ttl.total_seconds()),
+        "declared_from_cwd": cwd,
+    }
+    atomic_json(path, record)
+    append_audit(state_dir, {"event": "profile", **record})
+    return record, "PROFILE_DECLARED"
+
+
+# --- group grants ------------------------------------------------------------
+
+def groups_from_owner_texts(texts: list[str]) -> tuple[set[str], str]:
+    """The groups that the owner's messages grant. The adapter supplies the messages.
+
+    The last grant line wins; `none` withdraws every grant. A line with a name
+    that is not a group name is ignored.
+    """
+    granted: set[str] | None = None
+    for text in texts:
+        for line in text.splitlines():
+            match = GROUP_GRANT_PATTERN.fullmatch(line)
+            if match is None:
+                continue
+            names = {name.strip().lower() for name in re.split(r"[,，\s]+", match.group(1)) if name.strip()}
+            if names & GROUP_GRANT_NONE:
+                granted = set()
+            elif names and all(GROUP_NAME_PATTERN.fullmatch(name) for name in names):
+                granted = names
+    if granted is None:
+        return set(), "NO_GROUP_GRANT"
+    return granted, "GROUP_GRANTED" if granted else "GROUP_GRANT_WITHDRAWN"
+
+
+def group_grant_requirement(registry: dict, action_id: str, profile: str) -> tuple[str, str]:
+    """What an action needs before a group grant can cover it.
+
+    Returns ("unknown", ""), ("not_required", ""), ("refused", reason), or
+    ("needs_grant", ""). The rule: only a Level 1 action that the register marks
+    groupable can be covered, and never in the governed profile.
+    """
+    actions = {item.get("id"): item for item in registry.get("actions", []) if isinstance(item, dict)}
+    action = actions.get(action_id)
+    if action is None:
+        return "unknown", ", ".join(sorted(actions))
+    if action.get("level") == 0:
+        return "not_required", ""
+    if action.get("level") != 1:
+        return "refused", "LEVEL_2_NEVER_GROUPED"
+    if action.get("groupable") is not True:
+        return "refused", "ACTION_NOT_GROUPABLE"
+    if profile == "governed":
+        return "refused", "GOVERNED_FORBIDS_GROUP_GRANT"
+    return "needs_grant", ""
+
+
+def covering_groups(registry: dict, action_id: str, granted: set[str]) -> list[str]:
+    return sorted(name for name, group in registry.get("groups", {}).items()
+                  if name in granted and action_id in group.get("actions", []))
+
+
+def record_group_grant_use(state_dir: Path, cwd: str, action_id: str, group: str, session_id: str, profile: str) -> dict:
+    record = {
+        "event": "group_grant_use",
+        "schema_version": 1,
+        "action": action_id,
+        "group": group,
+        "session_id": session_id,
+        "workspace": str(workspace_key(cwd)),
+        "profile": profile,
+        "used_at": datetime.now(timezone.utc).isoformat(),
+    }
+    append_audit(state_dir, record)
+    return record

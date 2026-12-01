@@ -28,14 +28,14 @@ FRAGMENT_NAME = "dhf_settings.fragment.json"
 REGISTRATION_HEADER = "DHF adapter registration (this repository):"
 
 
-def _load_core():
-    """Run the core copy next to this file from its source, never from a bytecode cache."""
+def _load_source(name: str):
+    """Run a file next to this one from its source, never from a bytecode cache."""
     import types
 
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dhf_bearing_core.py")
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), name)
     with open(path, "rb") as handle:
         source = handle.read()
-    module = types.ModuleType("dhf_bearing_core")
+    module = types.ModuleType(name[:-3])
     module.__file__ = path
     exec(compile(source, path, "exec"), module.__dict__)
     return module
@@ -46,41 +46,18 @@ def receipt_dir() -> Path:
     return Path(home) / "dhf"
 
 
-def _hook_file(hook: Any) -> str:
-    command = str(hook.get("command", "")) if isinstance(hook, dict) else ""
-    return os.path.basename(command.rstrip('"')) or "unknown"
-
-
-def registration_lines(settings: Any, fragment: Any) -> list:
+def registration_lines(registration: Any, settings: Any, fragment: Any) -> list:
     """One line for each registration of the fragment that the settings do not have.
 
     `disableAllHooks` is the owner's switch: it is reported as disabled, not as a fault.
     """
-    if not isinstance(fragment, dict) or not isinstance(fragment.get("hooks"), dict):
-        return []
-    if not isinstance(settings, dict):
-        settings = {}
-    if settings.get("disableAllHooks") is True:
+    if registration.hooks_disabled(settings):
         return ["- registration=disabled_by_owner (disableAllHooks)"]
-    registered = settings.get("hooks") if isinstance(settings.get("hooks"), dict) else {}
-    lines = []
-    for event in sorted(fragment["hooks"]):
-        groups = fragment["hooks"][event] if isinstance(fragment["hooks"][event], list) else []
-        present = registered.get(event) if isinstance(registered.get(event), list) else []
-        for group in groups:
-            if not isinstance(group, dict):
-                continue
-            matcher = group.get("matcher")
-            for hook in group.get("hooks") or []:
-                found = any(
-                    isinstance(other, dict) and other.get("matcher") == matcher
-                    and isinstance(other.get("hooks"), list) and hook in other["hooks"]
-                    for other in present
-                )
-                if not found:
-                    shown = matcher if matcher is not None else "(none)"
-                    lines.append(f"- registration_missing={event} matcher={shown} hook={_hook_file(hook)}")
-    return lines
+    return [
+        f"- registration_missing={entry['event']} matcher={entry['matcher']} hook={entry['hook']}"
+        for entry in registration.registration_state(settings, fragment)
+        if entry["state"] == "missing"
+    ]
 
 
 def check_registration() -> list:
@@ -94,15 +71,16 @@ def check_registration() -> list:
     if here.name != "hooks" or here.parent.name != ".claude" or not fragment_path.is_file():
         return []
     try:
+        registration = _load_source("dhf_registration.py")
         fragment = json.loads(fragment_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (OSError, ValueError, SyntaxError):
         return []
     settings_path = here.parent / "settings.json"
     try:
         settings = json.loads(settings_path.read_text(encoding="utf-8")) if settings_path.is_file() else {}
     except (OSError, ValueError):
         return ["- registration=unreadable (.claude/settings.json)"]
-    return registration_lines(settings, fragment)
+    return registration_lines(registration, settings, fragment)
 
 
 def main() -> int:
@@ -118,8 +96,11 @@ def main() -> int:
             os.makedirs(target, mode=0o700, exist_ok=True)
         except OSError:
             pass
-        context = _load_core().run(payload.get("cwd"), target, BUDGET_SECONDS, value_limit=VALUE_LIMIT, record_missing_helper=True)
-        lines = check_registration()
+        context = _load_source("dhf_bearing_core.py").run(payload.get("cwd"), target, BUDGET_SECONDS, value_limit=VALUE_LIMIT, record_missing_helper=True)
+        try:
+            lines = check_registration()
+        except Exception:
+            lines = []
         if context is None and not lines:
             return 0
         parts = ([context] if context else []) + ([REGISTRATION_HEADER] + lines if lines else [])

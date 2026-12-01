@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""dhf-task: the owner's command for the DHF adapter of Claude Code.
+
+    dhf-task profile <light|standard|governed> --reason <code> [--ttl 8h]
+    dhf-task declare <phase> --reason <code> [--ttl 8h]
+    dhf-task revoke --reason <code>
+    dhf-task status [--json]
+
+`profile`, `declare`, and `revoke` change a record of the owner. They run only
+at a terminal, and each run leaves an audit record, also a refused one. This is
+an audit trail and a speed bump, not a hard boundary: a process that makes a
+pseudo terminal, or that writes the record files itself, gets past it.
+
+`status` reads the records and the installation. It reads no session record
+and no statement of a model.
+
+The rules of the records are in the core (`dhf/core/state_records.py`); a
+verbatim copy, `dhf_state_records.py`, is run from source.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+HERE = Path(os.path.abspath(__file__)).parent
+WRITE_COMMANDS = ("profile", "declare", "revoke")
+EXIT_INVALID = 2
+EXIT_NO_TERMINAL = 3
+
+
+def _load_source(name: str):
+    """Run a file of this adapter from its source. Installed: next to this file. In the source tree: one level up."""
+    import types
+
+    for directory in (HERE, HERE.parent):
+        path = directory / name
+        if path.is_file():
+            module = types.ModuleType(name[:-3])
+            module.__file__ = str(path)
+            exec(compile(path.read_bytes(), str(path), "exec"), module.__dict__)
+            return module
+    raise SystemExit(f"dhf-task: {name} is missing next to {HERE / 'dhf-task'}; install the adapter again")
+
+
+core = _load_source("dhf_state_records.py")
+registration = _load_source("dhf_registration.py")
+PHASES = tuple(sorted(set(core.DECLARABLE_PHASES.values())))
+
+
+def config_home() -> Path:
+    return Path(os.path.expanduser(os.environ.get("CLAUDE_CONFIG_DIR", os.path.join(os.path.expanduser("~"), ".claude"))))
+
+
+def state_dir() -> Path:
+    return config_home() / "dhf" / "task-state"
+
+
+def at_terminal() -> bool:
+    """True when a person can be at the keyboard: the input and the error stream are both a terminal."""
+    try:
+        return os.isatty(0) and os.isatty(2)
+    except OSError:
+        return False
+
+
+def fail(message: str, code: int = EXIT_INVALID) -> int:
+    print(f"dhf-task: {message}", file=sys.stderr)
+    return code
+
+
+def refuse_without_terminal(command: str) -> int:
+    workspace = core.workspace_key(os.getcwd())
+    try:
+        core.append_audit(state_dir(), {
+            "event": "refused",
+            "schema_version": 1,
+            "command": command,
+            "reason": "NO_TERMINAL",
+            "workspace": str(workspace) if workspace is not None else None,
+            "refused_at": datetime.now(timezone.utc).isoformat(),
+        })
+    except OSError:
+        pass
+    return fail(f"'{command}' changes a record of the owner and runs only at a terminal. "
+                "Run it yourself in a terminal window. Nothing was changed.", EXIT_NO_TERMINAL)
+
+
+def declare(args: argparse.Namespace) -> int:
+    record, reason = core.write_declaration(state_dir(), os.getcwd(), args.phase, args.reason, args.ttl, None)
+    if record is None:
+        if reason == "NO_WORKSPACE":
+            return fail("cannot resolve the workspace of this directory")
+        return fail(f"invalid phase, reason code, or ttl. Phases: {', '.join(sorted(core.DECLARABLE_PHASES))}. "
+                    "Reason code: 1 to 64 of A-Z a-z 0-9 . _ : -. Ttl: a number and h, m, or s, at most 24h")
+    print(f"declared phase={record['phase']} workspace={record['workspace']} until={record['expires_at']}")
+    return 0
+
+
+def revoke(args: argparse.Namespace) -> int:
+    record, reason = core.revoke_declaration(state_dir(), os.getcwd(), args.reason)
+    if record is None:
+        if reason == "NO_WORKSPACE":
+            return fail("cannot resolve the workspace of this directory")
+        return fail("invalid reason code: 1 to 64 of A-Z a-z 0-9 . _ : -")
+    print(f"revoked workspace={record['workspace']} existed={str(record['declaration_existed']).lower()}")
+    return 0
+
+
+def profile(args: argparse.Namespace) -> int:
+    record, reason = core.write_profile(state_dir(), os.getcwd(), args.profile, args.reason, args.ttl)
+    if record is None:
+        if reason == "NO_WORKSPACE":
+            return fail("cannot resolve the workspace of this directory")
+        return fail(f"invalid profile, reason code, or ttl. Profiles: {', '.join(core.PROFILES)}. "
+                    "Reason code: 1 to 64 of A-Z a-z 0-9 . _ : -. Ttl: a number and h, m, or s, at most 24h")
+    if reason == "PROFILE_REMOVED":
+        print(f"profile=light workspace={record['workspace']}")
+        return 0
+    print(f"profile={record['profile']} workspace={record['workspace']} until={record['expires_at']}")
+    return 0
+
+
+def _read_json(path: Path):
+    """The JSON object of a file, None when there is no file, or the word "unreadable"."""
+    if not path.is_file():
+        return None
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "unreadable"
+    return value if isinstance(value, dict) else "unreadable"
+
+
+def report(cwd: str):
+    workspace = core.workspace_key(cwd)
+    if workspace is None:
+        return None
+    home = config_home()
+    profile_name, profile_source = core.resolve_profile(state_dir(), cwd)
+    phase, phase_source = core.declaration_status(state_dir(), cwd)
+    if phase is not None and phase not in PHASES:
+        phase, phase_source = None, "DECLARATION_INVALID"
+
+    hooks_dir = workspace / ".claude" / "hooks"
+    settings_files = [
+        workspace / ".claude" / "settings.json",
+        workspace / ".claude" / "settings.local.json",
+        home / "settings.json",
+        home / "settings.local.json",
+    ]
+    settings = {path: _read_json(path) for path in settings_files}
+    disabled_by = [str(path) for path, value in settings.items() if registration.hooks_disabled(value)]
+    unreadable = [str(path) for path, value in settings.items() if value == "unreadable"]
+    fragment = _read_json(hooks_dir / registration.FRAGMENT_NAME)
+    project_settings = settings[settings_files[0]]
+    hooks = registration.registration_state(
+        project_settings if isinstance(project_settings, dict) else {},
+        fragment if isinstance(fragment, dict) else None,
+        disabled=bool(disabled_by),
+    )
+    missing = [str(hooks_dir / name) for name in registration.REPOSITORY_FILES if not (hooks_dir / name).is_file()]
+    missing += [str(home / "dhf" / "bin" / name) for name in registration.USER_FILES if not (home / "dhf" / "bin" / name).is_file()]
+    receipt = _read_json(home / "dhf" / "guard-receipt.json")
+    count = receipt.get("unrecognized_mutations") if isinstance(receipt, dict) else None
+    return {
+        "workspace": str(workspace),
+        "profile": {"value": profile_name, "source": profile_source},
+        "phase": {"value": phase if phase is not None else "unknown", "source": phase_source, "determinate": phase is not None},
+        "hooks": hooks,
+        "hooks_disabled_by": disabled_by,
+        "settings_unreadable": unreadable,
+        "missing_install_targets": missing,
+        "unrecognized_calls": count if isinstance(count, int) and not isinstance(count, bool) else None,
+    }
+
+
+def status(args: argparse.Namespace) -> int:
+    data = report(os.getcwd())
+    if data is None:
+        return fail("cannot resolve the workspace of this directory")
+    if args.json:
+        print(json.dumps(data, ensure_ascii=False, sort_keys=True, indent=2))
+        return 0
+    print(f"workspace={data['workspace']}")
+    print(f"profile={data['profile']['value']} ({data['profile']['source']})")
+    phase = data["phase"]
+    print(f"phase={phase['value']} ({phase['source']}) determinate={str(phase['determinate']).lower()}")
+    if not data["hooks"]:
+        print("hooks: the adapter is not installed in this repository")
+    for entry in data["hooks"]:
+        print(f"hook {entry['event']} matcher={entry['matcher']} {entry['hook']}: {entry['state']}")
+    for path in data["hooks_disabled_by"]:
+        print(f"hooks_disabled_by={path} (disableAllHooks)")
+    for path in data["settings_unreadable"]:
+        print(f"settings_unreadable={path}")
+    for path in data["missing_install_targets"]:
+        print(f"missing_install_target={path}")
+    count = data["unrecognized_calls"]
+    print(f"unrecognized_calls={count if count is not None else 'unknown (no Guard receipt)'}")
+    return 0
+
+
+def main(argv: list) -> int:
+    parser = argparse.ArgumentParser(prog="dhf-task", description="The owner's command for the DHF adapter of Claude Code.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    declare_parser = commands.add_parser("declare", help="declare the phase of the work in this workspace (terminal only)")
+    declare_parser.add_argument("phase", help=", ".join(sorted(core.DECLARABLE_PHASES)))
+    declare_parser.add_argument("--reason", required=True)
+    declare_parser.add_argument("--ttl", default="8h")
+    revoke_parser = commands.add_parser("revoke", help="remove the phase declaration of this workspace (terminal only)")
+    revoke_parser.add_argument("--reason", required=True)
+    profile_parser = commands.add_parser("profile", help="set the governance profile of this workspace (terminal only)")
+    profile_parser.add_argument("profile", help=", ".join(core.PROFILES))
+    profile_parser.add_argument("--reason", required=True)
+    profile_parser.add_argument("--ttl", default="8h")
+    status_parser = commands.add_parser("status", help="show the profile, the phase, and the state of the installation")
+    status_parser.add_argument("--json", action="store_true")
+    args = parser.parse_args(argv)
+    if args.command in WRITE_COMMANDS and not at_terminal():
+        return refuse_without_terminal(args.command)
+    handlers = {"declare": declare, "revoke": revoke, "profile": profile, "status": status}
+    return handlers[args.command](args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

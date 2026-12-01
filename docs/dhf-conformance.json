@@ -826,10 +826,10 @@
     },
     "claude-code-local": {
       "position": {
-        "status": "absent",
-        "mechanism": "",
+        "status": "installed_not_wired",
+        "mechanism": "dhf/adapters/claude_code/bin/dhf-task (core dhf/core/state_records.py), installed by scripts/install_claude_code_user.py",
         "probes": [],
-        "note": "Not part of the Claude Code adapter: SHI-627 covers Restrict only."
+        "note": "The owner's command and its tests are in the repository. It is not installed on any machine, and no hook reads the profile or the phase yet. The commands that change a record run only at a terminal and leave an audit record. This leaves an audit trail only; it is not a hard boundary: a session can reach the command through a pseudo terminal or write the record files with a shell command."
       },
       "restrict": {
         "status": "enforced_verified",

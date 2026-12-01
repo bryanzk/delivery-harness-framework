@@ -137,6 +137,10 @@ class CoreStateRecordsTest(unittest.TestCase):
         self.assertFalse(self.state.exists(), "a refused call must write no record and no audit line")
         self.assertEqual(state_records.parse_ttl("24h"), timedelta(hours=24))
         self.assertEqual(state_records.parse_ttl("90m"), timedelta(minutes=90))
+        self.assertEqual(state_records.parse_ttl("45s"), timedelta(seconds=45))
+        self.assertEqual(state_records.parse_ttl("86400s"), timedelta(hours=24))
+        for refused in ("0s", "86401s", "1d", "s", "-5s", "1.5h"):
+            self.assertIsNone(state_records.parse_ttl(refused), refused)
 
     def test_group_grant_lines(self):
         groups = state_records.groups_from_owner_texts
