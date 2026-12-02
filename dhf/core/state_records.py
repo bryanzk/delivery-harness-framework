@@ -103,28 +103,61 @@ def profile_path(state_dir: Path, raw_cwd: Any) -> Path | None:
 
 # --- reading -----------------------------------------------------------------
 
-def resolve_profile(state_dir: Path, raw_cwd: Any) -> tuple[str, str]:
-    """Return the governance profile the owner declared for this workspace.
+# A profile record is a few hundred bytes. A larger file is not one.
+PROFILE_READ_LIMIT = 65536
+EXPIRING_SOON_SECONDS = 3600
 
+
+def profile_status(state_dir: Path, raw_cwd: Any, *, now: datetime | None = None) -> dict[str, Any]:
+    """The governance profile of this workspace, with where it comes from and when it ends.
+
+    Keys: `profile`, `source`, `expires_at` (an aware datetime, or None), and
+    `remaining_seconds` (an int, or None). `source` is NO_WORKSPACE,
+    NO_PROFILE, OWNER_DECLARED, PROFILE_EXPIRED, or PROFILE_INVALID.
     No declaration, or an expired one, is `light`. A declaration that cannot be
     read is `governed`: a damaged record must not lower the profile.
+    Read-only. `now` is for tests.
     """
+    def status(profile: str, source: str, expires: datetime | None = None, remaining: int | None = None) -> dict[str, Any]:
+        return {"profile": profile, "source": source, "expires_at": expires, "remaining_seconds": remaining}
+
     path = profile_path(state_dir, raw_cwd)
     if path is None:
-        return "light", "NO_WORKSPACE"
+        return status("light", "NO_WORKSPACE")
     if not path.is_file():
-        return "light", "NO_PROFILE"
+        return status("light", "NO_PROFILE")
     try:
-        record = json.loads(path.read_text(encoding="utf-8"))
+        with open(path, "rb") as handle:
+            raw = handle.read(PROFILE_READ_LIMIT + 1)
+        if len(raw) > PROFILE_READ_LIMIT:
+            return status("governed", "PROFILE_INVALID")
+        record = json.loads(raw.decode("utf-8"))
         expires = datetime.fromisoformat(str(record["expires_at"]).replace("Z", "+00:00"))
         profile = record["profile"]
         if expires.tzinfo is None or profile not in PROFILES:
-            return "governed", "PROFILE_INVALID"
-        if datetime.now(timezone.utc) >= expires:
-            return "light", "PROFILE_EXPIRED"
-        return profile, "OWNER_DECLARED"
-    except (OSError, ValueError, TypeError, KeyError):
-        return "governed", "PROFILE_INVALID"
+            return status("governed", "PROFILE_INVALID")
+        current = now if now is not None else datetime.now(timezone.utc)
+        if current >= expires:
+            return status("light", "PROFILE_EXPIRED", expires)
+        return status(profile, "OWNER_DECLARED", expires, int((expires - current).total_seconds()))
+    except (OSError, ValueError, TypeError, KeyError, RecursionError):
+        return status("governed", "PROFILE_INVALID")
+
+
+def resolve_profile(state_dir: Path, raw_cwd: Any) -> tuple[str, str]:
+    """Return the governance profile the owner declared for this workspace, and the source of that answer."""
+    status = profile_status(state_dir, raw_cwd)
+    return status["profile"], status["source"]
+
+
+def profile_expiry_text(status: Any) -> str | None:
+    """`<local time with offset>`, with a note when less than an hour is left; None when there is no end time."""
+    if not isinstance(status, dict) or not isinstance(status.get("expires_at"), datetime):
+        return None
+    stamp = status["expires_at"].astimezone().replace(microsecond=0).isoformat()
+    remaining = status.get("remaining_seconds")
+    soon = status.get("source") == "OWNER_DECLARED" and isinstance(remaining, int) and remaining < EXPIRING_SOON_SECONDS
+    return stamp + (", less than 1 hour left" if soon else "")
 
 
 def resolve_self_declared(state_dir: Path, raw_cwd: Any, policy: dict[str, Any]) -> tuple[str | None, str]:

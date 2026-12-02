@@ -4,7 +4,8 @@
 The rules are in the core (`dhf/core/bearing.py`); a verbatim copy of that file
 is next to this one and is run from source. This file holds what only this
 host has: the payload, the place of the receipt under the Codex home, the time
-budget of this host's session start, and the shape of the answer.
+budget of this host's session start, the place of the owner's profile record,
+and the shape of the answer.
 """
 from __future__ import annotations
 
@@ -18,17 +19,38 @@ from typing import Any
 BUDGET_SECONDS = 0.18
 
 
-def _load_core():
-    """Run the core copy next to this file from its source, never from a bytecode cache."""
+def _load_sibling(filename: str, name: str):
+    """Run a core copy next to this file from its source, never from a bytecode cache."""
     import types
 
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bearing.py")
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), filename)
     with open(path, "rb") as handle:
         source = handle.read()
-    module = types.ModuleType("dhf_bearing")
+    module = types.ModuleType(name)
     module.__file__ = path
     exec(compile(source, path, "exec"), module.__dict__)
     return module
+
+
+def _load_core():
+    return _load_sibling("bearing.py", "dhf_bearing")
+
+
+def profile_loader(cwd: Any):
+    """Read the owner's profile record with the workspace input of the Guard: the payload's cwd."""
+    def load():
+        return _load_sibling("state_records.py", "dhf_state_records").profile_status(codex_home() / "task-state", cwd)
+    return load
+
+
+def bearing_text(payload: dict[str, Any]) -> Any:
+    core = _load_core()
+    receipts = codex_home() / "harness"
+    try:
+        return core.run(payload.get("cwd"), receipts, BUDGET_SECONDS, profile_loader=profile_loader(payload.get("cwd")))
+    except TypeError:
+        # The copy of the core next to this file is older than this file: it gives the items without the profile line.
+        return core.run(payload.get("cwd"), receipts, BUDGET_SECONDS)
 
 
 def load_payload() -> dict[str, Any]:
@@ -48,7 +70,7 @@ def codex_home() -> Path:
 def main() -> int:
     try:
         payload = load_payload()
-        context = _load_core().run(payload.get("cwd"), codex_home() / "harness", BUDGET_SECONDS)
+        context = bearing_text(payload)
         if context is None:
             return 0
         response = {

@@ -46,6 +46,23 @@ def receipt_dir() -> Path:
     return Path(home) / "dhf"
 
 
+def profile_loader(payload: dict):
+    """Read the owner's profile record with the workspace input of the Guard, or None on a cloud session.
+
+    The Guard keys the record by `CLAUDE_PROJECT_DIR`, and by the payload's cwd
+    when the host does not export it. A cloud session has no record of the
+    owner: there the line is left out.
+    """
+    if os.environ.get("CLAUDE_CODE_REMOTE") == "true":
+        return None
+    raw = os.environ.get("CLAUDE_PROJECT_DIR") or payload.get("cwd")
+    where = os.path.expanduser(raw) if isinstance(raw, str) and raw.strip() else None
+
+    def load():
+        return _load_source("dhf_state_records.py").profile_status(receipt_dir() / "task-state", where)
+    return load
+
+
 def registration_lines(registration: Any, settings: Any, fragment: Any) -> list:
     """One line for each registration of the fragment that the settings do not have.
 
@@ -96,7 +113,8 @@ def main() -> int:
             os.makedirs(target, mode=0o700, exist_ok=True)
         except OSError:
             pass
-        context = _load_source("dhf_bearing_core.py").run(payload.get("cwd"), target, BUDGET_SECONDS, value_limit=VALUE_LIMIT, record_missing_helper=True)
+        context = _load_source("dhf_bearing_core.py").run(payload.get("cwd"), target, BUDGET_SECONDS, value_limit=VALUE_LIMIT,
+                                                         record_missing_helper=True, profile_loader=profile_loader(payload))
         try:
             lines = check_registration()
         except Exception:

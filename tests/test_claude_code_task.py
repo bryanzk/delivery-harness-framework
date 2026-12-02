@@ -109,6 +109,9 @@ class ClaudeCodeTaskTest(unittest.TestCase):
         code, out, err = self.owner("profile", "governed", "--reason", "T5-TEST", "--ttl", "10m")
         self.assertEqual((code, err), (0, ""), out)
         self.assertEqual(self.status()["profile"], {"value": "governed", "source": "OWNER_DECLARED"})
+        # Status shows when the record ends: the session-start line may be shown to the model only.
+        self.assertRegex(self.status()["profile_expiry"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d, less than 1 hour left$")
+        self.assertRegex(self.agent("status")[1], r"(?m)^profile=governed \(OWNER_DECLARED\)\nprofile_expires_at=.*, less than 1 hour left$")
         # A damaged record must not lower the profile.
         record = next(path for path in (self.state / "profiles").glob("*.json"))
         for damaged in ("{ not json", "[]", json.dumps({"profile": "light"}), json.dumps({"profile": "fast", "expires_at": "2999-01-01T00:00:00+00:00"}), ""):
@@ -116,6 +119,8 @@ class ClaudeCodeTaskTest(unittest.TestCase):
             self.assertEqual(self.status()["profile"], {"value": "governed", "source": "PROFILE_INVALID"}, damaged)
         self.assertEqual(self.owner("profile", "light", "--reason", "T5-TEST")[0], 0)
         self.assertEqual(self.status()["profile"], {"value": "light", "source": "NO_PROFILE"})
+        self.assertIsNone(self.status()["profile_expiry"])
+        self.assertNotIn("profile_expire", self.agent("status")[1])
         self.assertEqual([entry["event"] for entry in self.audit()], ["profile", "profile"])
 
     def test_damaged_declaration_is_unknown(self):

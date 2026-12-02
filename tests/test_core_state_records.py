@@ -48,6 +48,48 @@ class CoreStateRecordsTest(unittest.TestCase):
         self.assertEqual((ROOT / copies[source]).read_bytes(), (ROOT / source).read_bytes(),
                          "run: python3 scripts/build_guard_bundle.py --write")
 
+    def test_profile_status_sources_and_remaining_time(self):
+        from datetime import datetime, timedelta, timezone
+        status = state_records.profile_status
+        self.assertEqual(status(self.state, None), {"profile": "light", "source": "NO_WORKSPACE", "expires_at": None, "remaining_seconds": None})
+        self.assertEqual(status(self.state, self.cwd), {"profile": "light", "source": "NO_PROFILE", "expires_at": None, "remaining_seconds": None})
+        state_records.write_profile(self.state, self.cwd, "governed", "T-1", "2h")
+        path = state_records.profile_path(self.state, self.cwd)
+        end = datetime(2030, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
+        self._rewrite(path, expires_at="2030-01-01T12:00:00Z")
+        for seconds, soon in ((3601, False), (3600, False), (3599, True), (1, True)):
+            answer = status(self.state, self.cwd, now=end - timedelta(seconds=seconds))
+            self.assertEqual(answer, {"profile": "governed", "source": "OWNER_DECLARED", "expires_at": end, "remaining_seconds": seconds})
+            text = state_records.profile_expiry_text(answer)
+            self.assertEqual(text.endswith(", less than 1 hour left"), soon, seconds)
+            self.assertEqual(datetime.fromisoformat(text.split(",")[0]), end, "the time is the same instant, written with an offset")
+        for late in (0, 5):
+            answer = status(self.state, self.cwd, now=end + timedelta(seconds=late))
+            self.assertEqual(answer, {"profile": "light", "source": "PROFILE_EXPIRED", "expires_at": end, "remaining_seconds": None})
+            self.assertNotIn("left", state_records.profile_expiry_text(answer))
+        self._rewrite(path, profile="standard")
+        self.assertEqual(status(self.state, self.cwd, now=end - timedelta(hours=3))["profile"], "standard")
+        invalid = {"profile": "governed", "source": "PROFILE_INVALID", "expires_at": None, "remaining_seconds": None}
+        for damaged in ("", "{", "[]", "{}", "7", json.dumps({"profile": "light"}),
+                        json.dumps({"profile": "open", "expires_at": "2999-01-01T00:00:00+00:00"}),
+                        json.dumps({"profile": "light", "expires_at": "2999-01-01T00:00:00"}),
+                        "[" * 100000, json.dumps({"profile": "light", "expires_at": "2999-01-01T00:00:00+00:00", "pad": "x" * 70000})):
+            path.write_text(damaged, encoding="utf-8")
+            self.assertEqual(status(self.state, self.cwd), invalid, damaged[:40])
+            self.assertEqual(state_records.resolve_profile(self.state, self.cwd), ("governed", "PROFILE_INVALID"))
+        path.write_bytes(b"\xff\xfe{")
+        self.assertEqual(status(self.state, self.cwd), invalid)
+        self.assertIsNone(state_records.profile_expiry_text(invalid))
+        self.assertIsNone(state_records.profile_expiry_text(None))
+
+    def test_profile_status_is_a_small_read(self):
+        import time
+        state_records.write_profile(self.state, self.cwd, "governed", "T-1", "2h")
+        started = time.monotonic()
+        for _ in range(50):
+            state_records.profile_status(self.state, self.cwd)
+        self.assertLess((time.monotonic() - started) / 50, 0.01, "reading the profile record must stay far below the session-start budget")
+
     def test_workspace_key_is_the_repository_root(self):
         nested = self.workspace / "a" / "b"
         nested.mkdir(parents=True)

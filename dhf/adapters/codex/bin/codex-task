@@ -56,10 +56,13 @@ def status(args: argparse.Namespace) -> int:
     if workspace is None:
         print("codex-task: cannot resolve workspace", file=sys.stderr)
         return 2
-    name, profile_reason = task_state.resolve_profile(os.getcwd())
+    profile = core.profile_status(state_dir(), os.getcwd())
     phase, phase_reason = core.declaration_status(state_dir(), os.getcwd())
     print(f"workspace={workspace}")
-    print(f"profile={name} ({profile_reason})")
+    print(f"profile={profile['profile']} ({profile['source']})")
+    expiry = core.profile_expiry_text(profile)
+    if expiry is not None:
+        print(f"profile_{'expires_at' if profile['source'] == 'OWNER_DECLARED' else 'expired_at'}={expiry}")
     print(f"declared_phase={phase} ({phase_reason})")
     return 0
 
