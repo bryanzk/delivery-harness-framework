@@ -15,8 +15,8 @@ No code change. Host receipts for `v0.4.1`, all of 2026-12-02.
   answered that there is no such line, and one refused to quote. The hook's
   receipt says `delivered` for all four.
 - Codex, found on the host: `codex-task note set` fails in a session started
-  with the `workspace-write` sandbox, because the notes directory is outside
-  the workspace. `fact add` from a session is blocked by the Guard.
+  with the `workspace-write` sandbox, because the note file and its audit file
+  are outside the workspace. `fact add` from a session is blocked by the Guard.
 - The cloud probes were not run again; their receipts are of the build of
   `v0.3.0`.
 - Corrected: both adapter pages said that session hooks do not inject the

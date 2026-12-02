@@ -81,7 +81,7 @@ Limits of the evidence:
   that build: the profile line at session start. The five cloud probes were
   not run again; their receipts are of the build of `v0.3.0`.
 - On Codex, `codex-task note set` failed in a session started with the
-  `workspace-write` sandbox: the notes directory is outside the workspace. See
+  `workspace-write` sandbox: the note file and its audit file are outside the workspace. See
   `docs/adapters/codex.md`.
 - On Claude Code, Position, Empower, and Contain leave an audit trail only;
   they are not a hard boundary.

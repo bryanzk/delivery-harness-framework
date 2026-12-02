@@ -233,8 +233,12 @@ registration. Nothing is injected again after a compaction.
 Limit found on the host on 2026-12-02 (Codex CLI 0.172.0, `codex exec
 --sandbox workspace-write`): `codex-task note set` fails in a session with
 `STATE_IO_ERROR: the record file cannot be written`, exit 2. `note show` runs,
-and `fact add` is blocked by the Guard. The cause was not isolated; the
-sandbox of that mode does not allow a write outside the workspace, and
-`$CODEX_HOME/thread-state` is outside it. Until the owner adds that directory
-to the writable roots of the sandbox, an agent in such a session cannot write
-a note on Codex. No host probe covers a successful note write on Codex.
+and `fact add` is blocked by the Guard. The cause was not isolated. The
+sandbox of that mode does not allow a write outside the workspace, and a note
+write goes to two places outside it: the note file under
+`$CODEX_HOME/thread-state` and the audit file
+`$CODEX_HOME/task-state/audit.jsonl`. The second directory also holds the
+owner's records (profile, declarations, grants, facts), so it must not become
+writable for a session. An agent in such a session cannot write a note on
+Codex, and this release has no supported way to change that. No host probe
+covers a successful note write on Codex.
