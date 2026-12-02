@@ -120,6 +120,14 @@ class CoreBearingTest(unittest.TestCase):
         self.assertIn("- helper_phase=\"review\"", bearing.run(str(self.repo), absent, 5.0))
         self.assertFalse(absent.exists())
 
+    def test_required_lines_over_the_limit_keep_the_ones_that_fit(self):
+        marker = "- truncated=additional lines omitted [computed now]"
+        lines = [("head", 0), ("x" * 60, 0), ("short", 0), ("optional", 1)]
+        self.assertEqual(bearing._fit(lines, 200), "head\n" + "x" * 60 + "\nshort\noptional")
+        self.assertEqual(bearing._fit(lines, len(marker) + 12), "head\nshort\n" + marker)
+        self.assertLessEqual(len(bearing._fit(lines, len(marker) + 12)), len(marker) + 12)
+        self.assertIsNone(bearing._fit(lines, len(marker)))
+
     def test_profile_line_sentences(self):
         from datetime import datetime, timezone
         end = datetime(2030, 1, 1, 12, 0, 0, tzinfo=timezone.utc)

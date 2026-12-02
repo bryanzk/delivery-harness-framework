@@ -128,8 +128,14 @@ def _fit(lines: list[tuple[str, int]], limit: int) -> str | None:
         dropped.add(index)
         size -= len(lines[index][0]) + 1
     if size > limit:
-        # shortcut: escape-heavy mandatory values can exhaust the budget, revisit with the encoded-length follow-up
-        return None
+        # Values full of quotes or backslashes double in length when encoded, and the
+        # required lines alone can pass the limit. Keep the required lines that fit, in order.
+        kept, used = [], len(marker)
+        for index, (line, _) in enumerate(lines):
+            if index not in dropped and used + len(line) + 1 <= limit:
+                kept.append(line)
+                used += len(line) + 1
+        return "\n".join(kept + [marker]) if kept else None
     return "\n".join([line for index, (line, _) in enumerate(lines) if index not in dropped] + [marker])
 
 
