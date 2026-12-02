@@ -739,6 +739,9 @@ _CODEX_HOME_INPUT = os.path.expanduser(os.environ.get("CODEX_HOME", os.path.join
 _CODEX_HOME = os.path.realpath(
     _CODEX_HOME_INPUT
 )
+# The owner's command, and its subcommands that change a record of the owner.
+# status only reads. grant-check appends an audit record when it answers from a grant.
+OWNER_COMMANDS = (("codex-task", ("profile", "declare", "revoke")),)
 configure(
     path_variables=(("CODEX_HOME", _CODEX_HOME),),
     root_aliases=((_CODEX_HOME_INPUT, _CODEX_HOME),),
@@ -771,11 +774,13 @@ configure(
     control_trees=(os.path.join(_CODEX_HOME, "sessions"),),
     # Loaded only for shell calls in the governed profile.
     command_rule_file=os.path.join(os.path.dirname(os.path.abspath(__file__)), "guard_command_rule.py"),
+    owner_commands=OWNER_COMMANDS,
 )
 _PROFILE_DIR = os.path.join(_CODEX_HOME_INPUT, "task-state", "profiles")
-_GOVERNED_HINTS = {
-    "governed_write_without_phase": "declare a phase first: codex-task declare development --reason <CODE>, or open the session with the line 任务模式: development",
-    "governed_phase_forbids_write": "the declared phase does not permit writes; declare development to write",
+_HINTS = {
+    "owner_command_from_session": "this command text names codex-task with profile, declare, or revoke; those state the owner's decision, and the owner runs them in a terminal. Ask the owner. The bare commands codex-task status and codex-task grant-check <action> --session-id <id> are not affected",
+    "governed_write_without_phase": "no phase is declared for this workspace; ask the owner to declare one. The owner runs in a terminal: codex-task declare development --reason <CODE>. A session that runs codex-task declare is blocked, and a phase line in the session is not read on this host version",
+    "governed_phase_forbids_write": "the declared phase does not permit writes; only the owner changes it, in a terminal: codex-task declare development --reason <CODE>",
     "governed_write_outside_workspace": "the target is outside this workspace, the temp directories, and extra_write_roots in harness-scope.json",
     "governed_unrecognized_mutation": "the governed profile blocks write calls it cannot classify",
     "governed_command_names_protected_path": "the governed profile blocks shell commands that name a credential, control-plane, or OS persistence path, even read-only ones; the owner runs such commands in a terminal",
@@ -911,7 +916,7 @@ def structured_action(payload: dict[str, object]) -> list[tuple[str, tuple[str, 
     return touches
 
 def block(reason_code: str) -> dict[str, str]:
-    hint = _GOVERNED_HINTS.get(reason_code)
+    hint = _HINTS.get(reason_code)
     return {"decision": "block", "reason": f"[harness] {reason_code}" + (f" ({hint})" if hint else "")}
 
 
@@ -979,7 +984,8 @@ def decision(payload: dict[str, object]) -> dict[str, str]:
     if touches is None:
         command = shell_command(payload)
         if command is not None and tool_name(payload) not in MUTATION_TOOLS:
-            # Shell commands are parsed only in the governed profile, and only for protected paths.
+            # Every profile: the owner's command with a subcommand that changes a record.
+            # Governed profile only: protected paths named in the command text.
             governed = governance(payload)
             base = tool_input(payload).get("workdir") or tool_input(payload).get("cwd") or payload.get("cwd")
             reason_code = decide_command(command, governed, _lexical_path(base) if isinstance(base, str) else None)

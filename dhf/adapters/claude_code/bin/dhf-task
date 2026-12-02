@@ -214,7 +214,8 @@ def report(cwd: str):
     if workspace is None:
         return None
     home = config_home()
-    profile_name, profile_source = core.resolve_profile(state_dir(), cwd)
+    profile = core.profile_status(state_dir(), cwd)
+    profile_name, profile_source = profile["profile"], profile["source"]
     phase, phase_source = core.declaration_status(state_dir(), cwd)
     if phase is not None and phase not in PHASES:
         phase, phase_source = None, "DECLARATION_INVALID"
@@ -243,6 +244,8 @@ def report(cwd: str):
     return {
         "workspace": str(workspace),
         "profile": {"value": profile_name, "source": profile_source},
+        # The end time of the owner's profile record, past or future; None when there is no record with one.
+        "profile_expiry": core.profile_expiry_text(profile),
         "phase": {"value": phase if phase is not None else "unknown", "source": phase_source, "determinate": phase is not None},
         "hooks": hooks,
         "hooks_disabled_by": disabled_by,
@@ -261,6 +264,8 @@ def status(args: argparse.Namespace) -> int:
         return 0
     print(f"workspace={data['workspace']}")
     print(f"profile={data['profile']['value']} ({data['profile']['source']})")
+    if data["profile_expiry"] is not None:
+        print(f"profile_{'expires_at' if data['profile']['source'] == 'OWNER_DECLARED' else 'expired_at'}={data['profile_expiry']}")
     phase = data["phase"]
     print(f"phase={phase['value']} ({phase['source']}) determinate={str(phase['determinate']).lower()}")
     if not data["hooks"]:

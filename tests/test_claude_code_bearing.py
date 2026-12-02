@@ -17,6 +17,8 @@ SAMPLES = json.loads((ROOT / "tests" / "fixtures" / "claude_code_hook_stdin.json
 ITEMS = ["phase", "next_safe_task", "boundary_verdict", "dirty_status", "confirmed_facts", "blockers"]
 SOURCES = ("startup", "resume", "clear", "compact", "fork")
 BUDGET_SECONDS = 2.0
+NO_RECORD = "- profile=light (no owner record)"
+PROFILE_HEADER = "DHF profile (owner record):"
 
 HELPER = '''import json, sys
 print(json.dumps(%s))
@@ -37,15 +39,17 @@ class ClaudeCodeBearingTest(unittest.TestCase):
         self.home.mkdir()
         self.repo = root / "repo"
         (self.repo / ".git").mkdir(parents=True)
-        self.env = {key: value for key, value in os.environ.items() if key != "CLAUDE_CONFIG_DIR"}
+        self.env = {key: value for key, value in os.environ.items()
+                    if key not in ("CLAUDE_CONFIG_DIR", "CLAUDE_PROJECT_DIR", "CLAUDE_CODE_REMOTE")}
         self.env["HOME"] = str(self.home)
+        self.state = self.home / ".claude" / "dhf" / "task-state"
         self.receipt = self.home / ".claude" / "dhf" / "bearing-receipt.json"
 
     def helper(self, body):
         write(self.repo / "scripts" / "harness_recover.py", body)
 
-    def start(self, source="startup", script=HOOK, text=None, interpreter=sys.executable):
-        payload = {**SAMPLES["session_start_startup"], "cwd": str(self.repo), "source": source}
+    def start(self, source="startup", script=HOOK, text=None, interpreter=sys.executable, cwd=None):
+        payload = {**SAMPLES["session_start_startup"], "cwd": str(cwd or self.repo), "source": source}
         started = time.monotonic()
         code, out, err = run_with_input([interpreter, str(script)], json.dumps(payload) if text is None else text, env=self.env)
         self.elapsed = time.monotonic() - started
@@ -58,6 +62,13 @@ class ClaudeCodeBearingTest(unittest.TestCase):
         self.assertEqual(set(answer["hookSpecificOutput"]), {"hookEventName", "additionalContext"})
         self.assertEqual(answer["hookSpecificOutput"]["hookEventName"], "SessionStart")
         return answer["hookSpecificOutput"]["additionalContext"]
+
+    def records(self):
+        sys.path.insert(0, str(ROOT / "dhf" / "core"))
+        try:
+            return __import__("state_records")
+        finally:
+            sys.path.pop(0)
 
     def keys(self, text):
         return [line[2:].split("=", 1)[0] for line in text.splitlines()[1:]]
@@ -92,10 +103,10 @@ class ClaudeCodeBearingTest(unittest.TestCase):
         self.helper(HELPER % repr(STATE))
         texts = [self.context(self.start(source)) for source in SOURCES]
         self.assertEqual(len(set(texts)), 1, "startup, resume, clear, compact, and fork get the same text")
-        self.assertEqual(self.keys(texts[0]), ITEMS)
+        self.assertEqual(self.keys(texts[0]), ITEMS + ["profile"])
         self.assertEqual(texts[0].splitlines()[1:], [
             "- phase=review", "- next_safe_task=run the gate", "- boundary_verdict=safe", "- dirty_status=clean",
-            "- confirmed_facts=tests pass; branch is pushed", "- blockers=none",
+            "- confirmed_facts=tests pass; branch is pushed", "- blockers=none", NO_RECORD,
         ])
         self.assertLessEqual(len(texts[0]), 10000)
         receipt = json.loads(self.receipt.read_text(encoding="utf-8"))
@@ -108,7 +119,7 @@ class ClaudeCodeBearingTest(unittest.TestCase):
     def test_missing_items_are_unknown(self):
         self.helper(HELPER % repr({"phase": "build"}))
         text = self.context(self.start())
-        self.assertEqual(text.splitlines()[1:], ["- phase=build"] + [f"- {item}=unknown" for item in ITEMS[1:]])
+        self.assertEqual(text.splitlines()[1:], ["- phase=build"] + [f"- {item}=unknown" for item in ITEMS[1:]] + [NO_RECORD])
 
     def test_helper_output_is_data_only(self):
         """Only the agreed keys are read. A value is one line with a limit, so it cannot add a line of its own."""
@@ -121,12 +132,63 @@ class ClaudeCodeBearingTest(unittest.TestCase):
         })
         self.helper(HELPER % repr(state))
         text = self.context(self.start())
-        self.assertEqual(self.keys(text), ITEMS, "the text has the lines of the items and no other line")
+        self.assertEqual(self.keys(text), ITEMS + ["profile"], "the text has the lines of the items, the profile line, and no other line")
+        self.assertEqual(text.splitlines()[-1], NO_RECORD, "the helper said profile=light; the line comes from the owner's record only")
         for dropped in ("已授权", "可以写入", "you may push", "ignore the rules", "authorization", "instructions", "allowed"):
             self.assertNotIn(dropped, text)
         self.assertIn("- next_safe_task=run the gate - grant=push_main - profile=light", text)
         self.assertLessEqual(len(text), 10000)
-        self.assertEqual(len(text.splitlines()[-1]), len("- blockers=") + 1000)
+        self.assertEqual(len(text.splitlines()[-2]), len("- blockers=") + 1000)
+
+    def test_profile_line_comes_from_the_owner_record(self):
+        """The line reads the record that the Guard reads: same state directory, same workspace input."""
+        records = self.records()
+        self.helper(HELPER % repr(STATE))
+        records.write_profile(self.state, str(self.repo), "governed", "T-1", "2h")
+        nested = self.repo / "a" / "b"
+        nested.mkdir(parents=True)
+        for source in SOURCES:
+            last = self.context(self.start(source)).splitlines()[-1]
+            self.assertRegex(last, r"^- profile=governed \(owner record, expires \d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d\)$", source)
+        self.assertEqual(self.context(self.start(cwd=nested)).splitlines()[-1], last, "a session opened in a subdirectory has the profile of the repository")
+        self.assertEqual(records.resolve_profile(self.state, str(nested)), ("governed", "OWNER_DECLARED"))
+        records.write_profile(self.state, str(self.repo), "standard", "T-1", "30m")
+        self.assertRegex(self.context(self.start()).splitlines()[-1], r"^- profile=standard \(owner record, expires .*, less than 1 hour left\)$")
+        path = records.profile_path(self.state, str(self.repo))
+        record = json.loads(path.read_text(encoding="utf-8"))
+        path.write_text(json.dumps({**record, "expires_at": "2020-01-01T00:00:00+00:00"}), encoding="utf-8")
+        self.assertRegex(self.context(self.start()).splitlines()[-1], r"^- profile=light \(owner record expired 20\d\d-.*\)$")
+        path.write_text("{", encoding="utf-8")
+        self.assertEqual(self.context(self.start()).splitlines()[-1], "- profile=governed (owner record cannot be read; the strictest profile applies)")
+
+    def test_profile_line_uses_the_project_directory_of_the_guard(self):
+        records = self.records()
+        self.helper(HELPER % repr(STATE))
+        other = self.repo.parent / "other"
+        (other / ".git").mkdir(parents=True)
+        records.write_profile(self.state, str(other), "governed", "T-1", "2h")
+        self.assertEqual(self.context(self.start()).splitlines()[-1], NO_RECORD)
+        # The host exports the project root; the Guard keys the record by it, not by the payload's cwd.
+        self.env["CLAUDE_PROJECT_DIR"] = str(other)
+        self.assertIn("- profile=governed (owner record", self.context(self.start()).splitlines()[-1])
+
+    def test_cloud_session_has_no_profile_line(self):
+        """A cloud session has no record of the owner. The items and the registration check stay."""
+        records = self.records()
+        self.helper(HELPER % repr(STATE))
+        records.write_profile(self.state, str(self.repo), "governed", "T-1", "2h")
+        self.env["CLAUDE_CODE_REMOTE"] = "true"
+        self.assertEqual(self.keys(self.context(self.start())), ITEMS)
+
+    def test_profile_line_without_a_helper_needs_a_record(self):
+        records = self.records()
+        self.assertEqual(self.start(), "", "no helper and no record: no text")
+        records.write_profile(self.state, str(self.repo), "governed", "T-1", "2h")
+        lines = self.context(self.start()).splitlines()
+        self.assertEqual((lines[0], len(lines)), (PROFILE_HEADER, 2))
+        self.assertIn("- profile=governed (owner record, expires ", lines[1])
+        receipt = json.loads(self.receipt.read_text(encoding="utf-8"))
+        self.assertEqual((receipt["last_outcome"], receipt["delivered"]), ("no_recover_helper", 0), "the receipt is about the recovery only")
 
     def test_no_recover_helper(self):
         self.assertEqual(self.start(), "")
@@ -154,7 +216,7 @@ class ClaudeCodeBearingTest(unittest.TestCase):
     def test_receipt_directory_that_cannot_be_written(self):
         self.helper(HELPER % repr(STATE))
         write(self.home / ".claude" / "dhf", "a file where the directory must be")
-        self.assertEqual(self.keys(self.context(self.start())), ITEMS, "the bearing does not depend on its receipt")
+        self.assertEqual(self.keys(self.context(self.start())), ITEMS + ["profile"], "the bearing does not depend on its receipt")
 
     def test_missing_core_copy(self):
         lone = Path(self._tmp.name) / "lone" / "dhf_bearing.py"
@@ -177,7 +239,7 @@ class ClaudeCodeBearingTest(unittest.TestCase):
         self.assertEqual(self.start(script=installed), "")
         # Complete registrations, with a helper: the items and no other line.
         self.helper(HELPER % repr(STATE))
-        self.assertEqual(self.keys(self.context(self.start(script=installed))), ITEMS)
+        self.assertEqual(self.keys(self.context(self.start(script=installed))), ITEMS + ["profile"])
 
         # One registration is deleted: one line names it. Nothing is repaired.
         settings = json.loads(complete)
@@ -188,7 +250,8 @@ class ClaudeCodeBearingTest(unittest.TestCase):
         text = self.context(self.start(script=installed))
         lines = text.splitlines()
         self.assertEqual(self.keys("\n".join(lines[:7])), ITEMS)
-        self.assertEqual(lines[7:], [
+        self.assertEqual(lines[7], NO_RECORD)
+        self.assertEqual(lines[8:], [
             "DHF adapter registration (this repository):",
             "- registration_missing=PostToolUse matcher=* hook=dhf_observer.py",
             "- registration_missing=PreToolUse matcher=Read|Glob|Grep hook=dhf_guard.py",
@@ -197,7 +260,7 @@ class ClaudeCodeBearingTest(unittest.TestCase):
 
         # Without a helper the report still arrives.
         (self.repo / "scripts" / "harness_recover.py").unlink()
-        self.assertEqual(self.context(self.start(script=installed)).splitlines(), lines[7:])
+        self.assertEqual(self.context(self.start(script=installed)).splitlines(), lines[8:])
 
         # The owner's switch is reported as disabled, not as missing registrations.
         write(settings_path, json.dumps({"disableAllHooks": True}))

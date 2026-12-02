@@ -519,6 +519,94 @@ class CodexGuardTest(unittest.TestCase):
                 blocked = _run_harness_guard({"tool_name": "write", "cwd": str(workspace), "tool_input": {"path": str(home / "runtime" / name), "content": "{}"}}, env)
                 require(reason(blocked) == "active_control_plane_mutation", f"runtime/{name} is a control-plane file in every profile: {blocked}")
 
+    def test_owner_command_in_a_shell_call_is_blocked_in_every_profile(self):
+        """A session must not run codex-task profile, declare, or revoke. The rule reads the command text only."""
+        codex_task = CODEX / "bin" / "codex-task"
+        blocked = (
+            "codex-task profile light --reason X",
+            "codex-task declare development --reason X",
+            "codex-task revoke",
+            "~/.codex/bin/codex-task profile governed --reason X",
+            '"$CODEX_HOME/bin/codex-task" revoke',
+            "python3 ~/.codex/bin/codex-task declare development --reason X",
+            "cd /tmp && codex-task profile standard --reason X",
+            "true; codex-task --help declare",
+            'codex-task "pro""file" governed --reason X',
+            "codex-task de\\clare development --reason X",
+            "codex-task \\\ndeclare development --reason X",
+            'codex-"task" declare development --reason X',
+            "codex-task declare>/dev/null development --reason X",
+            "(codex-task revoke)",
+            "echo $(codex-task revoke)",
+            "codex-task $SUB development --reason X",
+            # Known over-blocking: the rule cannot tell a mention from a run.
+            "git commit -m 'codex-task profile'",
+            "rg 'codex-task declare' docs",
+            "codex-task status  # profile",
+        )
+        allowed = (
+            "codex-task status",
+            "codex-task status --help",
+            "codex-task grant-check push_feature_branch --session-id 019b0000-0000-7000-8000-000000000000",
+            "grep -n declare dhf/adapters/codex/bin/codex-task",
+            "codex-task status | grep profile",
+            "codex-task status; git revoke-something; echo profile",
+            "python3 my-codex-task.py declare",
+            "ls codex-task-notes && echo declare",
+        )
+        argv_blocked = ["codex-task", "profile", "light", "--reason", "X"]
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            env = _harness_guard_test_env(tmp_path)
+            home = Path(env["CODEX_HOME"])
+            workspace = tmp_path / "workspace"
+            (workspace / ".git").mkdir(parents=True)
+
+            def shell(command, tool="Bash", key="command"):
+                payload = {"tool_name": tool, "cwd": str(workspace), "session_id": "session-1", "tool_input": {key: command}}
+                return _run_harness_guard(payload, env)
+
+            def code(result):
+                return result.get("reason", "").removeprefix("[harness] ").split(" ", 1)[0]
+
+            def task(*args):
+                status, out, err = run([sys.executable, str(codex_task), *args], cwd=workspace, env=env)
+                require(status == 0, f"codex-task {' '.join(args)} failed: {err or out}")
+
+            for profile in ("light", "standard", "governed"):
+                if profile != "light":
+                    task("profile", profile, "--reason", "TEST")
+                # Every spelling in the light and governed profiles; the standard profile shares the light path.
+                for command in blocked if profile != "standard" else blocked[:3]:
+                    result = shell(command)
+                    require(code(result) == "owner_command_from_session", f"{profile}: {command!r} gave {result}")
+                    require("the owner runs them in a terminal" in result["reason"] and "Ask the owner" in result["reason"],
+                            f"the block must say who runs the command: {result}")
+                require(code(shell(argv_blocked, tool="shell")) == "owner_command_from_session", f"{profile}: argv list")
+                require(code(shell("codex-task revoke", tool="exec_command", key="cmd")) == "owner_command_from_session", f"{profile}: cmd key")
+                for command in allowed if profile != "standard" else allowed[:3]:
+                    require(shell(command) == {}, f"{profile}: {command!r} must pass: {shell(command)}")
+                if profile == "governed":
+                    # A second rule of the governed profile: the directory of codex-task is a protected path.
+                    require(code(shell("$CODEX_HOME/bin/codex-task status")) == "governed_command_names_protected_path",
+                            "governed: the read-only subcommands run by the bare name")
+            receipt = json.loads((home / "harness" / "guard-receipt.json").read_text(encoding="utf-8"))
+            require(shell("codex-task revoke") and json.loads((home / "harness" / "guard-receipt.json").read_text(encoding="utf-8"))["last_reason_code"] == "owner_command_from_session",
+                    f"the receipt holds the bare reason code: {receipt}")
+            # The owner's own run, outside any session, is not a tool call: the records changed above.
+            status, out, _ = run([sys.executable, str(codex_task), "status"], cwd=workspace, env=env)
+            require(status == 0 and "profile=governed" in out, f"the owner's terminal run works: {out}")
+
+    def test_block_hints_name_the_owner_for_owner_commands(self):
+        """A hint that names a blocked codex-task subcommand must say that the owner runs it."""
+        text = HARNESS_GUARD.read_text(encoding="utf-8")
+        start = text.index("_HINTS = {")
+        hints = text[start:text.index("}", start)]
+        named = [line for line in hints.splitlines() if any(f"codex-task {word}" in line for word in ("declare", "profile", "revoke"))]
+        require(len(named) >= 2, f"expected the phase hints to name the command: {named}")
+        for line in named:
+            require("owner runs" in line or "only the owner" in line, f"a hint tells the session to run an owner command: {line.strip()[:90]}")
+
     def test_guard_light_profile_decisions_unchanged(self):
         """The light profile's decisions equal the recorded decisions of an earlier Guard on a fixed corpus."""
         reference = ROOT / "tests" / "fixtures" / "guard_light_profile_decisions.json"

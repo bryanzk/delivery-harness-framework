@@ -131,6 +131,78 @@ class CoreBearingTest(unittest.TestCase):
         self.assertIn("- phase=review", bearing.run(str(self.repo), absent, 5.0))
         self.assertFalse(absent.exists())
 
+    def test_profile_line_sentences(self):
+        from datetime import datetime, timezone
+        end = datetime(2030, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
+        stamp = end.astimezone().isoformat()
+        line = bearing.format_profile_line
+        declared = {"profile": "governed", "source": "OWNER_DECLARED", "expires_at": end, "remaining_seconds": 7200}
+        self.assertEqual(line(declared), f"- profile=governed (owner record, expires {stamp})")
+        self.assertEqual(line({**declared, "profile": "standard", "remaining_seconds": 3599}),
+                         f"- profile=standard (owner record, expires {stamp}, less than 1 hour left)")
+        self.assertEqual(line({**declared, "remaining_seconds": 3600}), f"- profile=governed (owner record, expires {stamp})")
+        self.assertEqual(line({"profile": "light", "source": "NO_PROFILE", "expires_at": None, "remaining_seconds": None}),
+                         "- profile=light (no owner record)")
+        self.assertEqual(line({"profile": "light", "source": "PROFILE_EXPIRED", "expires_at": end, "remaining_seconds": None}),
+                         f"- profile=light (owner record expired {stamp})")
+        self.assertEqual(line({"profile": "governed", "source": "PROFILE_INVALID", "expires_at": None, "remaining_seconds": None}),
+                         "- profile=governed (owner record cannot be read; the strictest profile applies)")
+        for nothing in (None, "governed", {}, {"profile": "light", "source": "NO_WORKSPACE"},
+                        {"profile": "root", "source": "OWNER_DECLARED", "expires_at": end, "remaining_seconds": 5},
+                        {"profile": "governed", "source": "OWNER_DECLARED", "expires_at": "2030", "remaining_seconds": 5}):
+            self.assertIsNone(line(nothing), nothing)
+        for text in (line(declared), line({"profile": "light", "source": "NO_PROFILE"})):
+            for word in ("codex-task", "dhf-task", "run ", "should", "set "):
+                self.assertNotIn(word, text, "the line states facts; it names no command and gives no advice")
+
+    def test_profile_line_follows_the_recovered_items(self):
+        from datetime import datetime, timezone
+        end = datetime(2030, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
+        declared = {"profile": "governed", "source": "OWNER_DECLARED", "expires_at": end, "remaining_seconds": 7200}
+        none = {"profile": "light", "source": "NO_PROFILE", "expires_at": None, "remaining_seconds": None}
+        # The helper cannot state a profile: its key is dropped, and the line comes from the loader only.
+        self._helper("import json\nprint(json.dumps({'phase': 'review', 'profile': 'light'}))\n")
+        text = bearing.run(str(self.repo), self.receipts, 5.0, profile_loader=lambda: declared)
+        lines = text.splitlines()
+        self.assertEqual(lines[0], bearing.HEADER)
+        self.assertEqual([line.split("=", 1)[0] for line in lines[1:]], [f"- {key}" for key in bearing.ITEMS] + ["- profile"])
+        self.assertEqual(lines[-1], bearing.format_profile_line(declared))
+        self.assertEqual(bearing.run(str(self.repo), self.receipts, 5.0, profile_loader=lambda: none).splitlines()[-1], "- profile=light (no owner record)")
+        plain = bearing.run(str(self.repo), self.receipts, 5.0)
+        self.assertEqual(plain.splitlines(), lines[:-1], "without a loader the text is the one of before")
+
+        def broken():
+            raise RuntimeError("no record module")
+        for loader in (broken, lambda: None, lambda: "governed", lambda: {"profile": "light", "source": "NO_WORKSPACE"}):
+            self.assertEqual(bearing.run(str(self.repo), self.receipts, 5.0, profile_loader=loader), plain)
+        self.assertEqual(self._receipt()["outcomes"], {"delivered": 7}, "the profile line is not part of the receipt")
+
+    def test_profile_line_alone_needs_a_record(self):
+        from datetime import datetime, timezone
+        end = datetime(2030, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
+        declared = {"profile": "governed", "source": "OWNER_DECLARED", "expires_at": end, "remaining_seconds": 60}
+        expired = {"profile": "light", "source": "PROFILE_EXPIRED", "expires_at": end, "remaining_seconds": None}
+        damaged = {"profile": "governed", "source": "PROFILE_INVALID", "expires_at": None, "remaining_seconds": None}
+        none = {"profile": "light", "source": "NO_PROFILE", "expires_at": None, "remaining_seconds": None}
+        outside = self.repo.parent / "plain"
+        outside.mkdir()
+        # No helper, or no repository: a workspace without a record gets no text and leaves no trace.
+        for cwd in (str(self.repo), str(outside)):
+            self.assertIsNone(bearing.run(cwd, self.receipts, 5.0, profile_loader=lambda: none))
+            for status in (declared, expired, damaged):
+                text = bearing.run(cwd, self.receipts, 5.0, profile_loader=lambda: status)
+                self.assertEqual(text, bearing.PROFILE_HEADER + "\n" + bearing.format_profile_line(status))
+                self.assertNotIn("recovered", text, "nothing was recovered, so the header must not say so")
+        self.assertFalse(self.receipt.exists())
+        # A helper that fails is still a miss in the receipt; the line is given alone.
+        self._helper("raise SystemExit(3)\n")
+        self.assertEqual(bearing.run(str(self.repo), self.receipts, 5.0, profile_loader=lambda: declared).splitlines()[0], bearing.PROFILE_HEADER)
+        self.assertIsNone(bearing.run(str(self.repo), self.receipts, 5.0, profile_loader=lambda: none))
+        self.assertEqual(self._receipt()["outcomes"], {"recover_failed": 2})
+        self._helper("import time\ntime.sleep(5)\n")
+        self.assertEqual(bearing.run(str(self.repo), self.receipts, 0.2, profile_loader=lambda: declared).splitlines()[0], bearing.PROFILE_HEADER)
+        self.assertEqual(self._receipt()["last_outcome"], "timeout")
+
     def test_a_damaged_receipt_is_replaced(self):
         self._helper("import json\nprint(json.dumps({'phase': 'review'}))\n")
         for damaged in ("", "{", "[]"):

@@ -34,6 +34,8 @@ RECOVER_FLAG_CHAIN = (("--bearing", "--json"), ("--boundary", "--json"), ("--jso
 # on its own keys. An item that the helper does not give is "unknown".
 ITEMS = ("phase", "next_safe_task", "boundary_verdict", "dirty_status", "confirmed_facts", "blockers")
 HEADER = "Harness session bearing (recovered repo state):"
+# The header of a text that holds the profile line only: nothing was recovered.
+PROFILE_HEADER = "DHF profile (owner record):"
 
 
 def find_repo_root(cwd_value: Any) -> Path | None:
@@ -185,12 +187,49 @@ def _update_receipt(target_dir: Path, target: Path, outcome: str, repo_root: Pat
     os.replace(temporary, target)
 
 
+def format_profile_line(status: Any) -> str | None:
+    """One line of facts about the governance profile of the workspace, or None.
+
+    `status` is the answer of `profile_status` of the state records. The line
+    names no command and gives no advice: only the owner sets a profile.
+    """
+    if not isinstance(status, dict):
+        return None
+    profile, source = status.get("profile"), status.get("source")
+    expires = status.get("expires_at")
+    stamp = expires.astimezone().replace(microsecond=0).isoformat() if isinstance(expires, datetime) else None
+    if source == "OWNER_DECLARED" and profile in ("light", "standard", "governed") and stamp:
+        remaining = status.get("remaining_seconds")
+        soon = isinstance(remaining, int) and remaining < 3600
+        return f"- profile={profile} (owner record, expires {stamp}{', less than 1 hour left' if soon else ''})"
+    if source == "NO_PROFILE":
+        return "- profile=light (no owner record)"
+    if source == "PROFILE_EXPIRED":
+        return f"- profile=light (owner record expired{' ' + stamp if stamp else ''})"
+    if source == "PROFILE_INVALID":
+        return "- profile=governed (owner record cannot be read; the strictest profile applies)"
+    return None
+
+
+def _profile_line(profile_loader: Any) -> tuple[str | None, bool]:
+    """The profile line and whether the workspace has a profile record. Never raises."""
+    if profile_loader is None:
+        return None, False
+    try:
+        status = profile_loader()
+        line = format_profile_line(status)
+        return line, line is not None and status.get("source") != "NO_PROFILE"
+    except Exception:
+        return None, False
+
+
 def run(
     cwd_value: Any,
     receipt_dir: Path,
     budget_seconds: float = DEFAULT_BUDGET_SECONDS,
     value_limit: int | None = None,
     record_missing_helper: bool = False,
+    profile_loader: Any = None,
 ) -> str | None:
     """Return the bearing text for the workspace of `cwd_value`, or None.
 
@@ -198,22 +237,35 @@ def run(
     leaves no trace. A repository without the recovery helper is not governed:
     no trace either, unless the adapter sets `record_missing_helper`. Every
     other run updates the receipt. `value_limit` cuts each item to that length.
+
+    `profile_loader` is a callable without arguments that the adapter gives:
+    it returns the `profile_status` of the workspace, read with the same
+    workspace input as the Guard of that host. It runs after the recovery, so
+    it takes no time from the budget of the helper, and it is not part of the
+    receipt. Its line follows the recovered items. When nothing was recovered,
+    the line is given alone, under its own header, and only when the workspace
+    has a profile record: a workspace without one gets no text.
     """
     started = time.monotonic()
     deadline = started + budget_seconds
     repo_root: Path | None = None
     outcome = "error"
+    context: str | None = None
     try:
         repo_root = find_repo_root(cwd_value)
-        if repo_root is None:
-            return None
-        recovered, outcome = recover_bearing(repo_root, deadline)
-        if recovered is None:
-            return None
-        return render_context(recovered, value_limit)
+        if repo_root is not None:
+            recovered, outcome = recover_bearing(repo_root, deadline)
+            if recovered is not None:
+                context = render_context(recovered, value_limit)
     except Exception:
         outcome = "error"
-        return None
+        context = None
     finally:
         if repo_root is not None and (record_missing_helper or outcome != "no_recover_helper"):
             write_receipt(receipt_dir, outcome, repo_root, time.monotonic() - started, budget_seconds)
+    line, has_record = _profile_line(profile_loader)
+    if line is None:
+        return context
+    if context is None:
+        return f"{PROFILE_HEADER}\n{line}" if has_record else None
+    return f"{context}\n{line}"
