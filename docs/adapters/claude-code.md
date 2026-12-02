@@ -620,5 +620,6 @@ including the full installed command path and protected paths in note text.
 The session-start hook injects these records. One host probe covers the path
 from `note set` in one session to the injected line in the next
 (`thread.cc-local-note-roundtrip`, sessions started with `claude -p`). The
-reminder has no hook registration. Nothing is injected again after a
-compaction.
+reminder has no hook registration. The hook is registered for every source of
+`SessionStart`, `compact` included; whether its text reaches the model after a
+compaction is not verified.
