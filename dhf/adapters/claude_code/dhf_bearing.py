@@ -22,7 +22,6 @@ from typing import Any
 
 # The recovery helper of the workspace gets this long. The registration gives the hook 10 seconds.
 BUDGET_SECONDS = 2.0
-VALUE_LIMIT = 1000
 CONTEXT_LIMIT = 10000
 FRAGMENT_NAME = "dhf_settings.fragment.json"
 REGISTRATION_HEADER = "DHF adapter registration (this repository):"
@@ -46,21 +45,9 @@ def receipt_dir() -> Path:
     return Path(home) / "dhf"
 
 
-def profile_loader(payload: dict):
-    """Read the owner's profile record with the workspace input of the Guard, or None on a cloud session.
-
-    The Guard keys the record by `CLAUDE_PROJECT_DIR`, and by the payload's cwd
-    when the host does not export it. A cloud session has no record of the
-    owner: there the line is left out.
-    """
-    if os.environ.get("CLAUDE_CODE_REMOTE") == "true":
-        return None
+def project_dir(payload: dict) -> str | None:
     raw = os.environ.get("CLAUDE_PROJECT_DIR") or payload.get("cwd")
-    where = os.path.expanduser(raw) if isinstance(raw, str) and raw.strip() else None
-
-    def load():
-        return _load_source("dhf_state_records.py").profile_status(receipt_dir() / "task-state", where)
-    return load
+    return os.path.expanduser(raw) if isinstance(raw, str) and raw.strip() else None
 
 
 def registration_lines(registration: Any, settings: Any, fragment: Any) -> list:
@@ -113,16 +100,27 @@ def main() -> int:
             os.makedirs(target, mode=0o700, exist_ok=True)
         except OSError:
             pass
-        context = _load_source("dhf_bearing_core.py").run(payload.get("cwd"), target, BUDGET_SECONDS, value_limit=VALUE_LIMIT,
-                                                         record_missing_helper=True, profile_loader=profile_loader(payload))
         try:
             lines = check_registration()
         except Exception:
             lines = []
-        if context is None and not lines:
+        diagnostics = "\n".join([REGISTRATION_HEADER, *(line + " [computed now]" for line in lines)]) if lines else ""
+        where = project_dir(payload)
+        records = _load_source("dhf_state_records.py")
+        notes = _load_source("dhf_thread_notes.py")
+        notes.state_records = records
+        state_dir = target / "task-state"
+        cloud = os.environ.get("CLAUDE_CODE_REMOTE") == "true"
+        context = _load_source("dhf_bearing_core.py").run(
+            where, target, BUDGET_SECONDS, record_missing_helper=True,
+            profile_loader=None if cloud else lambda: records.profile_status(state_dir, where),
+            phase_loader=None if cloud else lambda: {"record": records.phase_status(state_dir, where)},
+            thread_notes=notes, state_root=None if cloud else target,
+            context_limit=CONTEXT_LIMIT - (len(diagnostics) + 1 if diagnostics else 0),
+        )
+        text = "\n".join(part for part in (context, diagnostics) if part)
+        if not text:
             return 0
-        parts = ([context] if context else []) + ([REGISTRATION_HEADER] + lines if lines else [])
-        text = "\n".join(parts)[:CONTEXT_LIMIT]
         json.dump({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}, sys.stdout, ensure_ascii=False)
         sys.stdout.write("\n")
     except Exception:

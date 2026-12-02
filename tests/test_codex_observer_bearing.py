@@ -316,7 +316,7 @@ class CodexObserverBearingTest(unittest.TestCase):
             hook_output = response["hookSpecificOutput"]
             require(hook_output["hookEventName"] == "SessionStart", "session bearing hook event shape mismatch")
             context = hook_output["additionalContext"]
-            for expected in ["phase=validation", "next_safe_task=run gate", "boundary_verdict=safe", "dirty_status=clean"]:
+            for expected in ['helper_phase="validation"', 'next_safe_task="run gate"', 'boundary_verdict="safe"', 'dirty_status="clean"']:
                 require(expected in context, f"session bearing context missing {expected}")
 
             write(
@@ -331,13 +331,9 @@ class CodexObserverBearingTest(unittest.TestCase):
             code, out, err = run_with_input([sys.executable, str(SESSION_BEARING)], json.dumps({"cwd": str(repo)}), env=bearing_env)
             require(code == 0, f"degraded session bearing should succeed: {err or out}")
             degraded_context = json.loads(out)["hookSpecificOutput"]["additionalContext"]
-            for expected in [
-                "phase=development",
-                "next_safe_task=continue safely",
-                "boundary_verdict=unknown",
-                "dirty_status=dirty",
-            ]:
-                require(expected in degraded_context, f"degraded session bearing context missing {expected}")
+            for expected in ['helper_phase="development"', 'next_safe_task="continue safely"', 'dirty_status="dirty"']:
+                require(expected + " [helper, time unknown]" in degraded_context, f"session bearing context missing {expected}")
+            require("boundary_verdict=" not in degraded_context, "omit missing legacy helper keys")
 
             write(
                 recover,
@@ -348,7 +344,7 @@ class CodexObserverBearingTest(unittest.TestCase):
                 "'boundary_verdict': 'safe', 'dirty_status': 'clean'}))\n",
             )
             code, out, err = run_with_input([sys.executable, str(SESSION_BEARING)], json.dumps({"cwd": str(repo)}), env=bearing_env)
-            require(code == 0 and "next_safe_task=fast path" in out,
+            require(code == 0 and 'next_safe_task="fast path" [helper, time unknown]' in json.loads(out)["hookSpecificOutput"]["additionalContext"],
                     f"session bearing must ask the recovery helper for the bounded --bearing path first: {err or out}")
 
             write(recover, "import time\ntime.sleep(1)\n")

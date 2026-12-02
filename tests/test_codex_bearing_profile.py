@@ -12,8 +12,8 @@ from _support import require, run, run_with_input, write
 from _codex_support import CODEX, CODEX_TASK, SESSION_BEARING
 
 HEADER = "Harness session bearing (recovered repo state):"
-PROFILE_HEADER = "DHF profile (owner record):"
-NO_RECORD = "- profile=light (no owner record)"
+PROFILE_HEADER = "DHF profile:"
+NO_RECORD = "- profile=light [computed now, no owner record]"
 HELPER = "import json\nprint(json.dumps({'phase': 'review', 'profile': 'light'}))\n"
 
 
@@ -56,22 +56,22 @@ class CodexBearingProfileTest(unittest.TestCase):
     def test_the_four_sources_with_a_recovery_helper(self):
         write(self.repo / "scripts" / "harness_recover.py", HELPER)
         lines = self.start()
-        self.assertEqual((lines[0], len(lines), lines[-1]), (HEADER, 8, NO_RECORD), "the helper said profile=light; that key is dropped")
+        self.assertEqual((lines[0], len(lines), lines[2]), (HEADER, 11, NO_RECORD), "the helper said profile=light; that key is dropped")
         self.task("profile", "governed", "--reason", "T-1", "--ttl", "2h")
-        self.assertRegex(self.start()[-1], r"^- profile=governed \(owner record, expires \d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d\)$")
+        self.assertRegex(self.start()[2], r"^- profile=governed \[owner record, [^,]+, expires [^\]]+\]$")
         nested = self.repo / "a" / "b"
         nested.mkdir(parents=True)
-        self.assertEqual(self.start(cwd=nested)[-1], self.start()[-1], "a session opened in a subdirectory has the profile of the repository")
+        self.assertEqual(self.start(cwd=nested)[2], self.start()[2], "a session opened in a subdirectory has the profile of the repository")
         self.task("profile", "standard", "--reason", "T-1", "--ttl", "30m")
-        self.assertRegex(self.start()[-1], r"^- profile=standard \(owner record, expires .*, less than 1 hour left\)$")
+        self.assertRegex(self.start()[2], r"^- profile=standard \[owner record, [^,]+, expires [^\]]+\]$")
         if Path("/usr/bin/python3").exists():
             self.assertEqual(self.start(interpreter="/usr/bin/python3"), self.start(), "the registered interpreter gives the same text")
         path = self.record()
         saved = json.loads(path.read_text(encoding="utf-8"))
         write(path, json.dumps({**saved, "expires_at": "2020-01-01T00:00:00+00:00"}))
-        self.assertRegex(self.start()[-1], r"^- profile=light \(owner record expired 20\d\d-.*\)$")
+        self.assertRegex(self.start()[2], r"^- profile=light \[computed now, owner record expired 20\d\d-.*\]$")
         write(path, "{")
-        self.assertEqual(self.start()[-1], "- profile=governed (owner record cannot be read; the strictest profile applies)")
+        self.assertEqual(self.start()[2], "- profile=governed [computed now, owner record cannot be read; the strictest profile applies]")
         for line in self.start():
             self.assertNotIn("codex-task", line, "the text names no command")
 
@@ -84,9 +84,9 @@ class CodexBearingProfileTest(unittest.TestCase):
         self.task("profile", "governed", "--reason", "T-1")
         lines = self.start()
         self.assertEqual((lines[0], len(lines)), (PROFILE_HEADER, 2))
-        self.assertIn("- profile=governed (owner record, expires ", lines[1])
+        self.assertIn("- profile=governed [owner record, ", lines[1])
         self.assertEqual(self.start(cwd=plain), [], "the record of one workspace says nothing about another")
-        self.assertFalse((self.home / "harness" / "bearing-receipt.json").exists(), "the receipt is about the recovery only")
+        self.assertFalse((self.home / "harness" / "bearing-receipt.json").exists(), "the profile-only path leaves no receipt without a helper")
         # The real file, with the real budget of 0.18 seconds.
         self.assertEqual(self.start(script=SESSION_BEARING), lines)
 
@@ -95,15 +95,16 @@ class CodexBearingProfileTest(unittest.TestCase):
         write(self.repo / "scripts" / "harness_recover.py", HELPER)
         self.task("profile", "governed", "--reason", "T-1")
         new = self.start()
-        self.assertEqual(len(new), 8)
+        self.assertEqual(len(new), 11)
         records = (self.hooks / "state_records.py").read_text(encoding="utf-8")
         require("def profile_status(" in records, "state_records.py must define profile_status")
         write(self.hooks / "state_records.py", records.replace("def profile_status(", "def _renamed_profile_status("))
-        self.assertEqual(self.start(), new[:7], "an old state_records.py: the items, without the profile line")
-        core = (self.hooks / "bearing.py").read_text(encoding="utf-8")
-        require("    profile_loader: Any = None,\n" in core, "bearing.run must take profile_loader")
-        write(self.hooks / "bearing.py", core.replace("    profile_loader: Any = None,\n", "").replace("_profile_line(profile_loader)", "(None, False)"))
-        self.assertEqual(self.start(), new[:7], "an old bearing.py: the items, without the profile line")
+        older = self.start()
+        self.assertEqual(older[2], NO_RECORD)
+        self.assertEqual(older[6:], new[6:], "an old record reader still gives the helper items")
+        legacy = "def run(cwd, receipts, budget):\n    return 'legacy items'\n"
+        write(self.hooks / "bearing.py", legacy)
+        self.assertEqual(self.start(), ["legacy items"], "an old bearing.py still gives its items")
 
     def test_status_shows_when_the_profile_ends(self):
         out = self.task("status")

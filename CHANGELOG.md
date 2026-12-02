@@ -1,6 +1,26 @@
 # Changelog
 
-## Unreleased
+## v0.4.0
+
+- Add worktree notes and terminal-only owner facts to both task commands.
+  Entries record their time and HEAD. Secret pattern checks protect note and
+  fact text. The Guard allows simple note commands under its existing shell
+  rules. Add reminder logic for later hook registration.
+
+- Include worktree notes and owner facts in session-start context. Label each
+  item with its source and time, mark stale records, and show the owner phase
+  snapshot. Read HEAD without launching Git.
+
+- The profile line at session start changed its form: the source is in square
+  brackets, as on every other line (`- profile=light [computed now, no owner
+  record]`). A workspace with a profile record only gets the heading
+  `DHF profile:`. The two profile-line probes expect the new form.
+- No host probe has run on this build. The receipts in the conformance table
+  are of the build of `v0.3.0`; the Claude Code adapter digest changed, so
+  `require-receipt` fails for this build until the probes are run again.
+- Codex: the host does not show the session-start text to the person at the
+  keyboard. The owner opened one interactive session on 2026-12-02 and the
+  first screen did not hold the profile line.
 
 ## v0.3.1
 

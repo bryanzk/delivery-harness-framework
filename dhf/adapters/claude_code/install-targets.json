@@ -49,6 +49,12 @@
         "mode": 493
       },
       {
+        "label": "THREAD_NOTES",
+        "source": "dhf/adapters/claude_code/dhf_thread_notes.py",
+        "target": "dhf_thread_notes.py",
+        "mode": 493
+      },
+      {
         "label": "COMMAND_RULE",
         "source": "dhf/adapters/claude_code/dhf_command_rule.py",
         "target": "dhf_command_rule.py",
@@ -76,6 +82,18 @@
         "label": "STATE_RECORDS",
         "source": "dhf/adapters/claude_code/dhf_state_records.py",
         "target": "bin/dhf_state_records.py",
+        "mode": 420
+      },
+      {
+        "label": "THREAD_NOTES",
+        "source": "dhf/adapters/claude_code/dhf_thread_notes.py",
+        "target": "bin/dhf_thread_notes.py",
+        "mode": 420
+      },
+      {
+        "label": "EVIDENCE_RECORDS",
+        "source": "dhf/adapters/claude_code/dhf_evidence_records.py",
+        "target": "bin/dhf_evidence_records.py",
         "mode": 420
       },
       {

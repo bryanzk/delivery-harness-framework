@@ -13,6 +13,7 @@
     {"source": "dhf/adapters/codex/hooks/registration_check.py", "target": "hooks/registration_check.py", "mode": 493},
     {"source": "dhf/adapters/codex/hooks/session_bearing.py", "target": "hooks/session_bearing.py", "mode": 493},
     {"source": "dhf/adapters/codex/hooks/state_records.py", "target": "hooks/state_records.py", "mode": 493},
+    {"source": "dhf/adapters/codex/hooks/thread_notes.py", "target": "hooks/thread_notes.py", "mode": 493},
     {"source": "dhf/adapters/codex/hooks/task_state.py", "target": "hooks/task_state.py", "mode": 493},
     {"source": "dhf/adapters/codex/bin/codex-task", "target": "bin/codex-task", "mode": 493},
     {"source": "dhf/adapters/codex/runtime/action-registry.json", "target": "runtime/action-registry.json", "mode": 420},

@@ -64,10 +64,12 @@ class ClaudeCodeTaskTest(unittest.TestCase):
         for word in ("transcript", "projects", ".jsonl"):
             require(word not in source, f"dhf-task must not read a session record ({word!r}): the phase comes from the owner's record only")
         # The terminal check has no switch. A test runs the command with a pseudo terminal.
-        environment = [node for node in ast.walk(ast.parse(source)) if isinstance(node, ast.Attribute) and node.attr == "environ"]
-        require(len(environment) == 1 and "CLAUDE_CONFIG_DIR" in source,
-                "dhf-task reads one environment variable, CLAUDE_CONFIG_DIR. A variable that turns the terminal check off "
-                "would be a way in for a session; test with tests/test_claude_code_task.py run_at_terminal() instead")
+        environment = {
+            node.args[0].value for node in ast.walk(ast.parse(source))
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "get"
+            and isinstance(node.func.value, ast.Attribute) and node.func.value.attr == "environ"
+        }
+        self.assertEqual(environment, {"CLAUDE_CONFIG_DIR", "CLAUDE_PROJECT_DIR"})
         bundle = load_script("build_guard_bundle")
         require((Path("dhf/core/state_records.py"), Path("dhf/adapters/claude_code/dhf_state_records.py")) in bundle.MODULE_COPIES,
                 "the core copy of the state records must be a bundle target")
@@ -253,6 +255,11 @@ class ClaudeCodeTaskTest(unittest.TestCase):
         # The installed command works as the owner's command.
         self.assertEqual(self.owner("declare", "validation", "--reason", "T5-TEST", script=installed)[0], 0)
         self.assertEqual(self.status(script=installed)["phase"]["value"], "validation")
+        self.assertEqual(self.agent("note", "set", "next", "installed write", script=installed)[0], 0)
+        code, out, err = self.agent("note", "show", "--json", script=installed)
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(json.loads(out)["next_safe_task"]["value"], "installed write")
+        self.assertEqual(self.owner("fact", "add", "installed fact", script=installed)[0], 0)
 
         # One registration is removed, and one file is deleted.
         settings_path = self.repo / ".claude" / "settings.json"

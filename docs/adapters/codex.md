@@ -45,36 +45,39 @@ path under `~/.codex/`.
 | `runtime/harness-guard-targets.json` | none | The install list: each file and its place under `~/.codex/` |
 | `config.hooks.toml` | none | The hook registration. Its content goes into `~/.codex/config.toml` |
 
-`hooks/session_bearing.py` runs `scripts/harness_recover.py` of the workspace
-when that file exists. This repository does not contain a recovery helper.
-Without one, the hook gives the session no recovered items and leaves no
-receipt.
+`hooks/session_bearing.py` uses the payload's `cwd` for every read, as the Guard
+does. At startup it combines the workspace helper, worktree notes, and owner
+facts. It supplies `additionalContext` with the next safe action, blockers,
+confirmed facts and phase. Helper and agent phases are separate clues.
+The Guard re-reads its phase on each tool call and gives the session declaration
+priority over the terminal record. The hook reports a concrete owner phase only
+when its two reads agree. Otherwise it reports unknown and shows both inputs.
+On CLI 0.155.1 and later, the session declaration is unavailable and the
+terminal record supplies the Guard's phase in the governed profile.
 
-After the recovered items the hook adds one line with the profile of the
-workspace. The line comes from the owner's record only:
+Data lines label their sources as `owner record`, `owner message`, `helper`,
+`computed now`, `agent`, or `agent finding, not a receipt`. Placeholders use
+`no source`. Missing times show `time unknown`. A recorded HEAD mismatch or
+age over 24 hours marks a retained item stale. The text carries no grant or
+completion receipt. The helper gets 0.18 seconds. Values are cleaned and
+limited to 300 characters, and the core fits whole lines within 4,000 characters.
+HEAD is read from Git files without spawning Git. Only a qualitative
+`clean` or `dirty` value from the helper can appear as dirty state.
 
-```
-- profile=governed (owner record, expires 2026-12-02T16:30:00-05:00)
-- profile=standard (owner record, expires 2026-12-02T09:15:00-05:00, less than 1 hour left)
-- profile=light (no owner record)
-- profile=light (owner record expired 2026-12-02T08:00:00-05:00)
-- profile=governed (owner record cannot be read; the strictest profile applies)
-```
+The profile line starts with `- profile=`. An active record shows creation and
+expiry times. Absent, expired, and unreadable records show a computed profile.
+If the profile is the only record, the two-line output starts with
+`DHF profile:`. An empty workspace produces no context. The existing bearing
+receipt can record `notes_only` when local continuity data supplies the output
+without a helper, along with the displayed data sources in first-appearance order (`sources`)
+and the final entry in that list (`last_source`).
 
-- The line states facts. It names no command and gives no advice. A `profile`
-  key in the answer of the recovery helper is dropped.
-- The hook reads the record with the workspace input of the Guard: the `cwd`
-  of the payload.
-- A workspace without a recovery helper, or one whose helper failed, gets the
-  line alone under the header `DHF profile (owner record):`, and only when it
-  has a profile record. A workspace without a record gets no text.
-- The receipt is about the recovery only. The line is not part of it.
-- The text is `additionalContext` of `SessionStart`. The probe of 2026-12-02 shows
-  that the line reaches the model in a `codex exec` session. Whether the host
-  shows it to the person at the keyboard is not verified. `codex-task status` prints
-  the profile and the end time of the record.
-- The hook is registered for `startup` only. A resumed session and a session
-  after compaction do not get the text again.
+The registration covers startup. No host probe ran with this build: delivery
+to the model is not verified for it. The host does not show the text to the
+person at the keyboard: on 2026-12-02 the owner opened one interactive session
+and the first screen did not hold the profile line. To see the profile, run
+`codex-task status` in a terminal. The text is not injected again after a
+compaction.
 
 ## Install
 
@@ -185,3 +188,36 @@ rule: the host decides what happens then.
   refuses every action that needs a grant. Not repaired in this version. The owner declares a phase with
   `codex-task declare`, and authorizes each Level 1 action one by one.
 - The specification section 「规范与现状的差距」 lists the other gaps.
+
+## Worktree notes and owner facts
+
+Run these commands from the worktree.
+
+```text
+codex-task note set phase|next <value>
+codex-task note add blocker|finding <text>
+codex-task note drop blocker|finding <index>
+codex-task note show [--json]
+codex-task fact add <text>
+codex-task fact drop <index>
+```
+
+Use one-based indexes. Only the owner uses `fact`, from a terminal.
+Write a finding after verification. Write a blocker and the next safe task
+when blocked or about to stop. Set the working phase when it changes.
+
+Notes live in `$CODEX_HOME/thread-state/<h>.json`. Owner facts live in
+`$CODEX_HOME/task-state/facts/<h>.json`. Sessions in one worktree share its files.
+Writes print the worktree root. If you run a write from another worktree, it goes to that worktree's file.
+
+Each value is one line and at most 300 characters. Each list keeps the newest
+eight entries. Each file has a 32 KiB limit. The secret pattern check rejects
+likely credentials on write and withholds matches on read. A secret passed as
+an argument can already be in the host's tool log.
+
+In the governed profile, put `$CODEX_HOME/bin` on PATH and use the bare
+name `codex-task`. The Guard blocks shell text that names protected paths,
+including the full installed command path and protected paths in note text.
+
+Session hooks do not inject these records yet. The reminder has no hook
+registration. No host probe exists for this feature.

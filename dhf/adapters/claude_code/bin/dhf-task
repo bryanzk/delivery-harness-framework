@@ -9,7 +9,7 @@
     dhf-task grant-check <action> [--target <target>] [--session-id <id>]
     dhf-task status [--json]
 
-`profile`, `declare`, `revoke`, `grant`, and `revoke-grant` change a record of the owner. They run only
+`profile`, `declare`, `revoke`, `grant`, `revoke-grant`, and `fact` change a record of the owner. They run only
 at a terminal, and each run leaves an audit record, also a refused one. This is
 an audit trail and a speed bump, not a hard boundary: a process that makes a
 pseudo terminal, or that writes the record files itself, gets past it.
@@ -34,13 +34,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(os.path.abspath(__file__)).parent
-WRITE_COMMANDS = ("profile", "declare", "revoke", "grant", "revoke-grant")
+WRITE_COMMANDS = ("profile", "declare", "revoke", "grant", "revoke-grant", "fact")
 EXIT_INVALID = 2
 EXIT_NO_TERMINAL = 3
 EXIT_NOT_GRANTED = 3
 
 
-def _load_source(name: str):
+def _load_source(name: str, **bindings):
     """Run a file of this adapter from its source. Installed: next to this file. In the source tree: one level up."""
     import types
 
@@ -49,6 +49,7 @@ def _load_source(name: str):
         if path.is_file():
             module = types.ModuleType(name[:-3])
             module.__file__ = str(path)
+            module.__dict__.update(bindings)
             exec(compile(path.read_bytes(), str(path), "exec"), module.__dict__)
             return module
     raise SystemExit(f"dhf-task: {name} is missing next to {HERE / 'dhf-task'}; install the adapter again")
@@ -283,6 +284,50 @@ def status(args: argparse.Namespace) -> int:
     return 0
 
 
+def thread_record(args: argparse.Namespace) -> int:
+    cwd = os.getcwd()
+    workspace = core.workspace_key(cwd)
+    if workspace is None:
+        return fail("NO_WORKSPACE")
+    project_dir = os.environ.get("CLAUDE_PROJECT_DIR")
+    if args.operation != "show" and project_dir and core.workspace_key(project_dir) != workspace:
+        return fail("run this command in the session workspace (CLAUDE_PROJECT_DIR)")
+    thread_notes = _load_source("dhf_thread_notes.py", state_records=core,
+                                PHASES=_load_source("dhf_evidence_records.py").PHASES)
+    root = state_dir().parent
+    try:
+        if args.operation == "show":
+            notes = thread_notes.load_notes(root, cwd)
+            if notes is None:
+                return fail(thread_notes.explain("UNREADABLE_RECORD"))
+            if args.json:
+                print(json.dumps(notes, ensure_ascii=True, indent=2))
+            else:
+                print(f"workspace={workspace}")
+                for key, value in notes.items():
+                    if isinstance(value, list):
+                        for index, item in enumerate(value, 1):
+                            print(f"{key} {index} {item['value']}")
+                    else:
+                        print(f"{key} {value['value']}")
+            return 0
+        if args.operation == "set":
+            key = {"phase": "working_phase", "next": "next_safe_task"}[args.key]
+            workspace = thread_notes.set_value(root, cwd, key, args.value)
+        else:
+            key = "facts" if args.command == "fact" else f"{args.key}s"
+            change = thread_notes.add_item if args.operation == "add" else thread_notes.drop_item
+            workspace = change(root, cwd, key, args.value)
+    except UnicodeError:
+        return fail(thread_notes.explain("INVALID_TEXT"))
+    except ValueError as error:
+        return fail(thread_notes.explain(str(error)))
+    except OSError:
+        return fail(thread_notes.explain("STATE_IO_ERROR"))
+    print(f"workspace={workspace}")
+    return 0
+
+
 def main(argv: list) -> int:
     parser = argparse.ArgumentParser(prog="dhf-task", description="The owner's command for the DHF adapter of Claude Code.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -312,11 +357,29 @@ def main(argv: list) -> int:
     check_parser.add_argument("--session-id")
     status_parser = commands.add_parser("status", help="show the profile, the phase, and the state of the installation")
     status_parser.add_argument("--json", action="store_true")
+    note_parser = commands.add_parser("note", help="read or write worktree notes")
+    notes = note_parser.add_subparsers(dest="operation", required=True)
+    set_parser = notes.add_parser("set")
+    set_parser.add_argument("key", choices=("phase", "next"))
+    set_parser.add_argument("value")
+    for operation in ("add", "drop"):
+        item_parser = notes.add_parser(operation)
+        item_parser.add_argument("key", choices=("blocker", "finding"))
+        item_parser.add_argument("value", type=int if operation == "drop" else str)
+    notes.add_parser("show").add_argument("--json", action="store_true")
+    facts = commands.add_parser("fact", help="write owner facts (terminal only)").add_subparsers(
+        dest="operation", required=True
+    )
+    facts.add_parser("add").add_argument("value")
+    facts.add_parser("drop").add_argument("value", type=int)
     args = parser.parse_args(argv)
+
     if args.command in WRITE_COMMANDS and not at_terminal():
         return refuse_without_terminal(args.command)
     handlers = {"declare": declare, "revoke": revoke, "profile": profile, "status": status,
                 "grant": grant, "revoke-grant": revoke_grant, "grant-check": grant_check}
+    if args.command in ("note", "fact"):
+        return thread_record(args)
     return handlers[args.command](args)
 
 
