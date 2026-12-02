@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.4.0
 
 - Add worktree notes and terminal-only owner facts to both task commands.
   Entries record their time and HEAD. Secret pattern checks protect note and
