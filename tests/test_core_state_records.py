@@ -77,6 +77,10 @@ class CoreStateRecordsTest(unittest.TestCase):
             path.write_text(damaged, encoding="utf-8")
             self.assertEqual(status(self.state, self.cwd), invalid, damaged[:40])
             self.assertEqual(state_records.resolve_profile(self.state, self.cwd), ("governed", "PROFILE_INVALID"))
+        # Nested too deep for the parser, and still below the size limit.
+        path.write_text("[" * 60000, encoding="utf-8")
+        self.assertLess(path.stat().st_size, state_records.PROFILE_READ_LIMIT)
+        self.assertEqual(status(self.state, self.cwd), invalid)
         path.write_bytes(b"\xff\xfe{")
         self.assertEqual(status(self.state, self.cwd), invalid)
         self.assertIsNone(state_records.profile_expiry_text(invalid))

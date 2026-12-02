@@ -5,7 +5,9 @@
 - Codex adapter, Guard: a shell call whose text runs `codex-task` with
   `profile`, `declare`, or `revoke` is blocked in every profile, with
   `owner_command_from_session`. The core rule is the one that the Claude Code
-  adapter already used. `status` and `grant-check` are not blocked. The rule
+  adapter already used. This rule does not block `status` and `grant-check`
+  run by the bare name; in the governed profile the rule for protected paths
+  still applies to them. The rule
   compares text: it is an audit trail, not a hard boundary. A command that
   only mentions the words after the command name is blocked too.
   `docs/adapters/codex.md` lists the limits.
@@ -19,8 +21,11 @@
   session gets no line. Whether Codex shows the text to the person at the
   keyboard is not verified.
 - `dhf/core/state_records.py`: `profile_status` and `profile_expiry_text`.
-  `resolve_profile` returns what it returned before. A profile record larger
-  than 64 KiB, or nested too deep, is a damaged record: `governed`.
+  `resolve_profile` returns what it returned before for an ordinary record.
+  Two cases changed: a profile record larger than 64 KiB is now a damaged
+  record (`governed`), where before it was read; a record nested so deep that
+  the parser raises is now a damaged record, where before the error went up
+  to the caller.
 - `dhf/core/bearing.py`: `run` takes `profile_loader`; `format_profile_line`.
 - `codex-task status` and `dhf-task status` print the end time of the profile
   record. `dhf-task status --json` has the new key `profile_expiry`.
@@ -28,9 +33,10 @@
   `hooks/state_records.py` together with `hooks/session_bearing.py`. A new
   `session_bearing.py` next to an older copy of either gives the text of
   before, without the profile line.
-- Known and not repaired: on Codex CLI 0.155.1 and later the adapter does not
-  read a phase line at the start of a session or a group grant line in a
-  session message. The hint of `governed_write_without_phase` no longer names
+- Known and not repaired: the adapter reads a phase line at the start of a
+  session, and a group grant line in a session message, only when the session
+  record has the `user_message` event after the message. Codex CLI 0.155.1
+  and later do not write that event, so there neither line is read. The hint of `governed_write_without_phase` no longer names
   the phase line. `docs/adapters/codex.md`, "Known limits".
 - No host probe receipt yet for these changes. The unit tests pass on Python
   3.9, 3.12, and 3.14.

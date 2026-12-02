@@ -43,7 +43,8 @@ path under `~/.codex/`.
 
 `hooks/session_bearing.py` runs `scripts/harness_recover.py` of the workspace
 when that file exists. This repository does not contain a recovery helper.
-Without one, the hook gives the session no state and leaves no receipt.
+Without one, the hook gives the session no recovered items and leaves no
+receipt.
 
 After the recovered items the hook adds one line with the profile of the
 workspace. The line comes from the owner's record only:
@@ -122,8 +123,9 @@ The owner declares the profile of a workspace in a terminal:
 - In every profile the Guard blocks a shell call whose text runs `codex-task`
   with `profile`, `declare`, or `revoke`: reason code
   `owner_command_from_session`. Those subcommands state the owner's decision.
-  `codex-task status` and `codex-task grant-check <action> --session-id <id>`
-  are not blocked by this rule.
+  This rule does not block `codex-task status` and
+  `codex-task grant-check <action> --session-id <id>` run by the bare name.
+  `grant-check` appends an audit record when it answers from a grant.
 - That rule compares text. It is an audit trail and not a hard boundary. See
   "Known limits".
 
@@ -153,9 +155,10 @@ rule: the host decides what happens then.
 
 ## Known limits
 
-- The shell is not parsed in the light and standard profiles. A shell command
-  can write a protected file there. The governed profile checks the text of
-  the command; it does not run or expand it.
+- In the light and standard profiles the text of a shell command is compared
+  with the owner command only. Protected paths are not looked for: a shell
+  command can write a protected file there. The governed profile also checks
+  the text for protected paths; it does not run or expand the command.
 - The rule for `codex-task` reads a command as the shell joins it: quotes and
   escapes are removed first. It does not see a call inside a script file,
   through an alias, a link, or a function, through `xargs`, or with the name
@@ -170,10 +173,10 @@ rule: the host decides what happens then.
   `~/.codex/bin/codex-task status` is blocked with
   `governed_command_names_protected_path`.
 - A phase line at the start of a session (`任务模式: <phase>`) and a group
-  grant line in a session message (`成组授权: <group>`) are not read on Codex
-  CLI 0.155.1 and later. The code that reads them waits for a session record
-  that those versions no longer write, so `codex-task grant-check` refuses
-  every action that needs a grant. Found on 0.172.0 on 2026-12-02; not
-  repaired in this version. The owner declares a phase with
+  grant line in a session message (`成组授权: <group>`) are read only when the
+  session record has the `user_message` event right after the message. Codex
+  CLI 0.155.1 and later do not write that event (seen on 0.155.1 and 0.172.0,
+  2026-12-02). There neither line is read, and `codex-task grant-check`
+  refuses every action that needs a grant. Not repaired in this version. The owner declares a phase with
   `codex-task declare`, and authorizes each Level 1 action one by one.
 - The specification section 「规范与现状的差距」 lists the other gaps.

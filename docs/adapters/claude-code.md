@@ -335,10 +335,11 @@ does not depend on the host's own session restore.
   level of trust. A person who can change one can change the other.
 - Time budget: the helper gets 2 seconds. The registration gives the hook 10.
   A helper that is too slow, fails, or prints something that is not a JSON
-  object gives no text.
+  object gives no items. The profile line and the registration report can
+  still be given.
 - Receipt: `~/.claude/dhf/bearing-receipt.json` has the last outcome, the
   elapsed time, the repository, and a count of each outcome. This repository
-  has no recovery helper; a workspace without one gives no text, and the
+  has no recovery helper; a workspace without one gives no items, and the
   receipt says `no_recover_helper`.
 - Registration check: the installed hook compares `.claude/settings.json` with
   `dhf_settings.fragment.json` next to it. For each registration of this

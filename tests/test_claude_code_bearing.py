@@ -48,8 +48,8 @@ class ClaudeCodeBearingTest(unittest.TestCase):
     def helper(self, body):
         write(self.repo / "scripts" / "harness_recover.py", body)
 
-    def start(self, source="startup", script=HOOK, text=None, interpreter=sys.executable):
-        payload = {**SAMPLES["session_start_startup"], "cwd": str(self.repo), "source": source}
+    def start(self, source="startup", script=HOOK, text=None, interpreter=sys.executable, cwd=None):
+        payload = {**SAMPLES["session_start_startup"], "cwd": str(cwd or self.repo), "source": source}
         started = time.monotonic()
         code, out, err = run_with_input([interpreter, str(script)], json.dumps(payload) if text is None else text, env=self.env)
         self.elapsed = time.monotonic() - started
@@ -150,8 +150,8 @@ class ClaudeCodeBearingTest(unittest.TestCase):
         for source in SOURCES:
             last = self.context(self.start(source)).splitlines()[-1]
             self.assertRegex(last, r"^- profile=governed \(owner record, expires \d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d\)$", source)
-        guard_answer = records.resolve_profile(self.state, str(nested))
-        self.assertEqual(guard_answer, ("governed", "OWNER_DECLARED"), "a session opened in a subdirectory has the profile of the repository")
+        self.assertEqual(self.context(self.start(cwd=nested)).splitlines()[-1], last, "a session opened in a subdirectory has the profile of the repository")
+        self.assertEqual(records.resolve_profile(self.state, str(nested)), ("governed", "OWNER_DECLARED"))
         records.write_profile(self.state, str(self.repo), "standard", "T-1", "30m")
         self.assertRegex(self.context(self.start()).splitlines()[-1], r"^- profile=standard \(owner record, expires .*, less than 1 hour left\)$")
         path = records.profile_path(self.state, str(self.repo))
