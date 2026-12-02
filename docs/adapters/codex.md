@@ -8,8 +8,12 @@ comes from an installation made from this repository.
 
 The receipts name the Guard build that was probed (`guard_sha256`). The Guard
 in this repository is a later build: it also protects `bin`, `runtime` and the
-session records (`sessions`) under the Codex home. It passes the tests here
-and has no host receipt of its own.
+session records (`sessions`) under the Codex home. It passes the tests here.
+Two receipts of 2026-12-02 were taken on the build of `v0.3.0`, after the
+source repository took that release and installed it on the same machine:
+`empower.owner-command-from-session` and `thread.session-start-profile-line`.
+Both sessions were started with `codex exec` by the executing agent session.
+The other receipts name earlier builds.
 
 Contract: `docs/dhf-spec.md` (English: `docs/dhf-spec.en.md`).
 `docs/dhf-conformance.json` holds the current state of every cell.
@@ -65,8 +69,9 @@ workspace. The line comes from the owner's record only:
   line alone under the header `DHF profile (owner record):`, and only when it
   has a profile record. A workspace without a record gets no text.
 - The receipt is about the recovery only. The line is not part of it.
-- The text is `additionalContext` of `SessionStart`. Whether the host shows
-  it to the person at the keyboard is not verified. `codex-task status` prints
+- The text is `additionalContext` of `SessionStart`. The probe of 2026-12-02 shows
+  that the line reaches the model in a `codex exec` session. Whether the host
+  shows it to the person at the keyboard is not verified. `codex-task status` prints
   the profile and the end time of the record.
 - The hook is registered for `startup` only. A resumed session and a session
   after compaction do not get the text again.

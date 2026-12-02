@@ -4,14 +4,14 @@ Status: adapter and installer are in the repository and tested. Installed only i
 `bryanzk/dhf-host-probe`, a private probe repository, and the owner's command
 under `~/.claude/dhf/` of one Mac; not installed in any working repository.
 
-Host probes of this adapter build ran on 2026-12-01 on Claude Code 2.1.333, and
+Host probes of this adapter build ran on 2026-12-02 on Claude Code 2.1.334, and
 their receipts are in `docs/dhf-conformance.json`:
 
-- Local session: all seven functions are `enforced_verified`. Thirteen probes
+- Local session: all seven functions are `enforced_verified`. Fourteen probes
   passed. The sessions were started with `claude -p`; an interactive session
   was not probed.
 - Cloud session with one repository, outside a Project: Restrict, Observe, and
-  Thread are `enforced_verified`, with five probes of 2026-12-01 on this
+  Thread are `enforced_verified`, with five probes of 2026-12-02 on this
   build. The session was a cloud scheduled-task run that the executing agent
   session started; a cloud session that the owner opens by hand was not
   probed. Position, Empower, and Contain are
@@ -539,6 +539,11 @@ interactive session and a cloud session were not probed. Samples of the stdin,
 with paths and identifiers replaced, are in
 `tests/fixtures/claude_code_hook_stdin.json`.
 
+On 2026-12-02, on Claude Code 2.1.334, a recording hook showed which events
+fire around a compaction and whether their output reaches the model. The
+result is the entry `compaction-events-claude-code-local` under `supporting`
+in `docs/dhf-conformance.json`. No hook of this adapter was changed for it.
+
 | Question | Result on 2026-12-01, Claude Code 2.1.333 |
 | --- | --- |
 | Do repository hooks run in `claude -p`? | Yes. `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `Stop`, and `SessionEnd` all ran |
@@ -569,8 +574,8 @@ What follows for the adapter:
 
 ## Not done
 
-- No host probe on a host version other than 2.1.333, and none in an
-  interactive session. Probes are defined in `docs/dhf-conformance.json`.
+- No host probe of this build on a host version other than 2.1.334, and none
+  in an interactive session. Probes are defined in `docs/dhf-conformance.json`.
 - No probe in a cloud session that the owner opens by hand. The five cloud
   probes ran in a cloud scheduled-task run.
 - No host probe of these parts, which have tests only: a write call that the
