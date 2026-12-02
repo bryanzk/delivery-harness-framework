@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+- Codex adapter, Guard: a shell call whose text runs `codex-task` with
+  `profile`, `declare`, or `revoke` is blocked in every profile, with
+  `owner_command_from_session`. The core rule is the one that the Claude Code
+  adapter already used. `status` and `grant-check` are not blocked. The rule
+  compares text: it is an audit trail, not a hard boundary. A command that
+  only mentions the words after the command name is blocked too.
+  `docs/adapters/codex.md` lists the limits.
+- The hints of `governed_write_without_phase` and
+  `governed_phase_forbids_write` on Codex now say that the owner runs
+  `codex-task declare`.
+- Session start, both adapters: one line after the recovered items states the
+  profile of the owner's record, its source, and its end time. A record with
+  less than one hour left says so. A workspace without a recovery helper gets
+  the line alone, and only when it has a profile record. A Claude Code cloud
+  session gets no line. Whether Codex shows the text to the person at the
+  keyboard is not verified.
+- `dhf/core/state_records.py`: `profile_status` and `profile_expiry_text`.
+  `resolve_profile` returns what it returned before. A profile record larger
+  than 64 KiB, or nested too deep, is a damaged record: `governed`.
+- `dhf/core/bearing.py`: `run` takes `profile_loader`; `format_profile_line`.
+- `codex-task status` and `dhf-task status` print the end time of the profile
+  record. `dhf-task status --json` has the new key `profile_expiry`.
+- An installed Codex adapter needs the new `hooks/bearing.py` and
+  `hooks/state_records.py` together with `hooks/session_bearing.py`. A new
+  `session_bearing.py` next to an older copy of either gives the text of
+  before, without the profile line.
+- No host probe receipt yet for these changes. The unit tests pass on Python
+  3.9, 3.12, and 3.14.
+
 ## v0.2.1
 
 No code change. The table has five new receipts for a cloud session with one

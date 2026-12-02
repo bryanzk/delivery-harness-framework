@@ -313,8 +313,24 @@ does not depend on the host's own session restore.
   that the helper does not give is `unknown`.
 - The answer of the helper is data. Only those six keys are read. Each value
   becomes one line of at most 1,000 characters, so a value cannot add a line.
-  The whole text has at most 10,000 characters. The text holds no grant and no
-  profile.
+  The whole text has at most 10,000 characters. The text holds no grant. A
+  `profile` key of the helper is dropped.
+- After the items the hook adds one line with the profile of the workspace,
+  from the owner's record only: for example
+  `- profile=governed (owner record, expires 2026-12-02T16:30:00-05:00)`,
+  `- profile=light (no owner record)`, or
+  `- profile=light (owner record expired 2026-12-02T08:00:00-05:00)`. A record
+  with less than one hour left says so. A record that cannot be read gives
+  `profile=governed`. The line names no command. The hook reads the record
+  with the workspace input of the Guard: `CLAUDE_PROJECT_DIR`, and the `cwd` of
+  the payload when the host does not export it.
+- A workspace without a recovery helper, or one whose helper failed, gets the
+  line alone under the header `DHF profile (owner record):`, and only when it
+  has a profile record.
+- A cloud session (`CLAUDE_CODE_REMOTE=true`) gets no profile line: it has no
+  record of the owner. Its items and its registration check are as before.
+- `dhf-task status` prints the end time of the record; `--json` has it as
+  `profile_expiry`.
 - The helper and the hook are both files of the repository, with the same
   level of trust. A person who can change one can change the other.
 - Time budget: the helper gets 2 seconds. The registration gives the hook 10.

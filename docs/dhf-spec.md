@@ -318,8 +318,8 @@
 - 成组授权：源码已实现，尚未推广。授权写在 owner 的会话消息里，所以只在那个会话、那个仓库内有效。agent 用 `codex-task grant-check` 核对，每次使用写一条审计记录。核对要 agent 自己传入会话 id：同一仓库里并行的另一个会话的授权，agent 也能借用。agent 是否真的先核对，没有机械检查。Claude Code 适配器的授权记录有一条宿主探测回执（过期的授权被拒，empower.cc-local-expired-grant）；有效授权和单次授权只有测试。agent 能在 Bash 里经伪终端自己运行 `dhf-task grant`，所以它只留审计痕迹，不是硬边界。
 - 动作登记表：已建，在 Codex 适配器里。仓库 `bryanzk/delivery-harness-framework` 里的那份（`dhf/adapters/codex/runtime/action-registry.json`）是示例。除了 `codex-task grant-check`，没有别的程序读它。Claude Code 适配器有一份同格式的示例（`dhf/adapters/claude_code/runtime/action-registry.json`），只有 `dhf-task` 读它。
 - 路径规范化：受保护的对象登记在核心的一张表里。表里的名字是符号链接时，链接和它的目标都受保护；受保护目录里的符号链接也一样。路径先过符号链接、再跟 `..` 时，按系统实际到达的文件判断。这一条已推广到参考机器的运行时（2026-12-01），有宿主探测回执（Codex：restrict.symlink-then-parent；Claude Code 本地：restrict.cc-local-symlinked-key-destination）。Claude Code 2.1.333 在调用钩子之前自己折叠 `..`，所以「符号链接后跟 `..`」这种路径在这个宿主上到不了 Guard，也到不了受保护的文件。系统卷（`/System`）里的自启动目录不查其中的符号链接：系统卷是封存的，里面的符号链接不能新增或改动。链接指向目录时，那个目录里的链接也查，一层一层查到底。Python 导入一个模块时会运行缓存的编译文件，不核对内容；所以解释器存放受保护目录编译文件的位置也登记为受保护目录，Guard 自己加载的文件只从源码运行。Codex 的会话记录目录（`sessions`）、`codex-task` 所在的 `bin` 和 `runtime` 目录也是控制面：成组授权和会话里的阶段声明是从会话记录里读的。会话记录目录的文件数没有上限，所以只按路径保护：目录里指向外面的符号链接，和从外面指向记录文件的硬链接，查不出；governed 档的命令文本检查不管这个目录，读会话记录的命令照常放行。有三处管不到：shell 命令里的路径不解析（见「执行」类动作的缺口）；Guard 在调用前只检查一次，检查之后才创建或改动的符号链接查不出；内容搜索（Claude Code 的 Grep）只判断搜索的目录，不查目录里每个文件是不是受保护文件的硬链接，因为每次搜索前遍历整个目录会远超钩子的时间预算。
-- Empower 的「agent 不得创建授权记录」：agent 的编辑工具改不了声明，但 agent 能在 shell 里自己运行声明命令。现状是只留审计，不是硬边界。
-- 「agent 不得设定档位」：与上一条相同，agent 能在 shell 里自己运行设定命令。
+- Empower 的「agent 不得创建授权记录」：agent 的编辑工具改不了声明。两个适配器的守卫都按命令文字拦截在会话里直接运行的声明命令。把命令写进脚本文件再运行，守卫看不到。现状是只留审计，不是硬边界。
+- 「agent 不得设定档位」：与上一条相同，守卫只拦直接运行的设定命令。
 - 宿主覆盖：七个功能只在一个宿主的一台机器上全部有探测回执。逐格状态见 `docs/dhf-conformance.json`。
 - 并行规则：现状是只写在规范里，没有工具强制。「worktree 分支不写 State Log」靠约定，没有检查。两个 worktree 并行合并、State Log 无冲突，这一点还没有实测。
 - Thread 的四项：续接的文字由工作区的恢复脚本提供内容。脚本没有给出的项写 unknown。参考工作区的恢复脚本目前给出阶段、下一个安全动作和两条事实（工作区有没有未提交的改动、边界结论）。它没有给出阻塞项，也没有给出别的已确认的事实。

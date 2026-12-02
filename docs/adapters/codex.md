@@ -43,8 +43,32 @@ path under `~/.codex/`.
 
 `hooks/session_bearing.py` runs `scripts/harness_recover.py` of the workspace
 when that file exists. This repository does not contain a recovery helper.
-Without one, the hook records `no_recover_helper` and gives the session no
-state.
+Without one, the hook gives the session no state and leaves no receipt.
+
+After the recovered items the hook adds one line with the profile of the
+workspace. The line comes from the owner's record only:
+
+```
+- profile=governed (owner record, expires 2026-12-02T16:30:00-05:00)
+- profile=standard (owner record, expires 2026-12-02T09:15:00-05:00, less than 1 hour left)
+- profile=light (no owner record)
+- profile=light (owner record expired 2026-12-02T08:00:00-05:00)
+- profile=governed (owner record cannot be read; the strictest profile applies)
+```
+
+- The line states facts. It names no command and gives no advice. A `profile`
+  key in the answer of the recovery helper is dropped.
+- The hook reads the record with the workspace input of the Guard: the `cwd`
+  of the payload.
+- A workspace without a recovery helper, or one whose helper failed, gets the
+  line alone under the header `DHF profile (owner record):`, and only when it
+  has a profile record. A workspace without a record gets no text.
+- The receipt is about the recovery only. The line is not part of it.
+- The text is `additionalContext` of `SessionStart`. Whether the host shows
+  it to the person at the keyboard is not verified. `codex-task status` prints
+  the profile and the end time of the record.
+- The hook is registered for `startup` only. A resumed session and a session
+  after compaction do not get the text again.
 
 ## Install
 
@@ -93,8 +117,15 @@ The owner declares the profile of a workspace in a terminal:
 - In the governed profile, a write needs a declared phase that allows writes, a
   write outside the workspace is blocked, and a shell command whose text names
   a protected path is blocked.
-- An agent shell can run `codex-task` itself. On this host a declaration leaves
-  an audit record and is not a hard boundary.
+- `status` prints the profile, the end time of its record, and the declared
+  phase.
+- In every profile the Guard blocks a shell call whose text runs `codex-task`
+  with `profile`, `declare`, or `revoke`: reason code
+  `owner_command_from_session`. Those subcommands state the owner's decision.
+  `codex-task status` and `codex-task grant-check <action> --session-id <id>`
+  are not blocked by this rule.
+- That rule compares text. It is an audit trail and not a hard boundary. See
+  "Known limits".
 
 ## The owner turns hooks on and off
 
@@ -125,4 +156,17 @@ rule: the host decides what happens then.
 - The shell is not parsed in the light and standard profiles. A shell command
   can write a protected file there. The governed profile checks the text of
   the command; it does not run or expand it.
+- The rule for `codex-task` reads a command as the shell joins it: quotes and
+  escapes are removed first. It does not see a call inside a script file,
+  through an alias, a link, or a function, through `xargs`, or with the name
+  built at run time. On a file system that ignores case it does not see
+  `CODEX-TASK`. In the light and standard profiles a shell command can also
+  write the record file itself.
+- The same rule blocks a command that only mentions the words after the
+  command name, for example `git commit -m "codex-task profile"` or
+  `rg "codex-task declare" docs`.
+- In the governed profile the directory of `codex-task` is a protected path.
+  A session runs `codex-task status` by its bare name there;
+  `~/.codex/bin/codex-task status` is blocked with
+  `governed_command_names_protected_path`.
 - The specification section 「规范与现状的差距」 lists the other gaps.
