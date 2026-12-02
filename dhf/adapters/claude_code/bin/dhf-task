@@ -298,8 +298,11 @@ def thread_record(args: argparse.Namespace) -> int:
     try:
         if args.operation == "show":
             notes = thread_notes.load_notes(root, cwd)
-            if notes is None:
+            facts = thread_notes.load_facts(root, cwd)
+            if notes is None or facts is None:
                 return fail(thread_notes.explain("UNREADABLE_RECORD"))
+            # The owner needs the numbers of the facts before `fact drop`.
+            notes = {**notes, **facts}
             if args.json:
                 print(json.dumps(notes, ensure_ascii=True, indent=2))
             else:
