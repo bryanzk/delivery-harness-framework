@@ -108,18 +108,31 @@ PROFILE_READ_LIMIT = 65536
 EXPIRING_SOON_SECONDS = 3600
 
 
+def _record_time(value: Any) -> datetime | None:
+    if isinstance(value, str):
+        try:
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            if parsed.tzinfo is not None:
+                return parsed
+        except ValueError:
+            pass
+    return None
+
+
 def profile_status(state_dir: Path, raw_cwd: Any, *, now: datetime | None = None) -> dict[str, Any]:
     """The governance profile of this workspace, with where it comes from and when it ends.
 
-    Keys: `profile`, `source`, `expires_at` (an aware datetime, or None), and
-    `remaining_seconds` (an int, or None). `source` is NO_WORKSPACE,
+    Keys: `profile`, `source`, `expires_at`, `created_at` (both aware datetimes
+    or None), and `remaining_seconds` (an int or None). `source` is NO_WORKSPACE,
     NO_PROFILE, OWNER_DECLARED, PROFILE_EXPIRED, or PROFILE_INVALID.
     No declaration, or an expired one, is `light`. A declaration that cannot be
     read is `governed`: a damaged record must not lower the profile.
     Read-only. `now` is for tests.
     """
-    def status(profile: str, source: str, expires: datetime | None = None, remaining: int | None = None) -> dict[str, Any]:
-        return {"profile": profile, "source": source, "expires_at": expires, "remaining_seconds": remaining}
+    def status(profile: str, source: str, expires: datetime | None = None, remaining: int | None = None,
+               created: datetime | None = None) -> dict[str, Any]:
+        return {"profile": profile, "source": source, "expires_at": expires,
+                "remaining_seconds": remaining, "created_at": created}
 
     path = profile_path(state_dir, raw_cwd)
     if path is None:
@@ -138,8 +151,9 @@ def profile_status(state_dir: Path, raw_cwd: Any, *, now: datetime | None = None
             return status("governed", "PROFILE_INVALID")
         current = now if now is not None else datetime.now(timezone.utc)
         if current >= expires:
-            return status("light", "PROFILE_EXPIRED", expires)
-        return status(profile, "OWNER_DECLARED", expires, int((expires - current).total_seconds()))
+            return status("light", "PROFILE_EXPIRED", expires, created=_record_time(record.get("created_at")))
+        return status(profile, "OWNER_DECLARED", expires, int((expires - current).total_seconds()),
+                      _record_time(record.get("created_at")))
     except (OSError, ValueError, TypeError, KeyError, RecursionError):
         return status("governed", "PROFILE_INVALID")
 
@@ -160,37 +174,44 @@ def profile_expiry_text(status: Any) -> str | None:
     return stamp + (", less than 1 hour left" if soon else "")
 
 
-def resolve_self_declared(state_dir: Path, raw_cwd: Any, policy: dict[str, Any]) -> tuple[str | None, str]:
-    """Return the phase of the declaration record, or None and a reason.
+def phase_status(state_dir: Path, raw_cwd: Any, policy: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Read the terminal declaration using the same validity rules as the Guard."""
+    def status(phase, source, created=None, expires=None):
+        return {"phase": phase, "source": source, "created_at": created, "expires_at": expires}
 
-    The phase must be one that `policy["phases"]` names. An expired, damaged,
-    or empty record gives no phase.
-    """
     try:
         path = declaration_path(state_dir, raw_cwd)
         if path is None:
-            return None, "NO_WORKSPACE"
+            return status(None, "NO_WORKSPACE")
         if not path.is_file():
-            return None, "NO_DECLARATION"
+            return status(None, "NO_DECLARATION")
         record = json.loads(path.read_text(encoding="utf-8"))
-        expires_raw = record.get("expires_at") if isinstance(record, dict) else None
-        if not isinstance(expires_raw, str):
-            return None, "DECLARATION_INVALID"
-        expires = datetime.fromisoformat(expires_raw.replace("Z", "+00:00"))
-        if expires.tzinfo is None or datetime.now(timezone.utc) >= expires:
-            return None, "DECLARATION_EXPIRED" if expires.tzinfo is not None else "DECLARATION_INVALID"
+        if not isinstance(record, dict):
+            return status(None, "DECLARATION_INVALID")
+        expires = _record_time(record.get("expires_at"))
+        if expires is None:
+            return status(None, "DECLARATION_INVALID")
+        created = _record_time(record.get("created_at"))
+        if datetime.now(timezone.utc) >= expires:
+            return status(None, "DECLARATION_EXPIRED", created, expires)
         phase = record.get("phase")
-        phases = policy.get("phases")
-        if not isinstance(phase, str) or not isinstance(phases, dict) or phase not in phases:
-            return None, "DECLARATION_INVALID"
-        return phase, "SELF_DECLARED"
-    except (OSError, ValueError, TypeError, json.JSONDecodeError):
-        return None, "DECLARATION_INVALID"
+        phases = DECLARABLE_PHASES.values() if policy is None else policy.get("phases")
+        if not isinstance(phase, str) or (policy is not None and not isinstance(phases, dict)) or phase not in phases:
+            return status(None, "DECLARATION_INVALID")
+        return status(phase, "SELF_DECLARED", created, expires)
+    except (OSError, ValueError, TypeError, RecursionError):
+        return status(None, "DECLARATION_INVALID")
+
+
+def resolve_self_declared(state_dir: Path, raw_cwd: Any, policy: dict[str, Any]) -> tuple[str | None, str]:
+    status = phase_status(state_dir, raw_cwd, policy)
+    return status["phase"], status["source"]
 
 
 def declared_phase(state_dir: Path, raw_cwd: Any) -> tuple[str | None, str]:
-    """The phase that the owner declared for this workspace, for a host that has no phase policy file."""
-    return resolve_self_declared(state_dir, raw_cwd, {"phases": {phase: {} for phase in set(DECLARABLE_PHASES.values())}})
+    """The phase that the owner declared for a host with no phase policy file."""
+    status = phase_status(state_dir, raw_cwd)
+    return status["phase"], status["source"]
 
 
 def phase_permits_write(phase: Any) -> bool:

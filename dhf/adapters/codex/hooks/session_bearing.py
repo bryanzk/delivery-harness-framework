@@ -12,11 +12,13 @@ from __future__ import annotations
 import json
 import os
 import sys
+from inspect import signature
 from pathlib import Path
 from typing import Any
 
 
 BUDGET_SECONDS = 0.18
+CONTEXT_LIMIT = 4000
 
 
 def _load_sibling(filename: str, name: str):
@@ -36,21 +38,52 @@ def _load_core():
     return _load_sibling("bearing.py", "dhf_bearing")
 
 
-def profile_loader(cwd: Any):
-    """Read the owner's profile record with the workspace input of the Guard: the payload's cwd."""
+def phase_loader(payload: dict[str, Any], home: Path, records: Any):
+    """Read both inputs independently of the Guard's own hook payload."""
     def load():
-        return _load_sibling("state_records.py", "dhf_state_records").profile_status(codex_home() / "task-state", cwd)
+        session = {}
+        try:
+            policy = json.loads((home / "runtime" / "tool-policy.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError, RecursionError):
+            return {"session": session}
+        if not isinstance(policy, dict):
+            return {"session": session}
+        task_state = _load_sibling("task_state.py", "dhf_task_state")
+        resolver = task_state.resolve_declared_phase
+        if "message" in signature(resolver).parameters:
+            session["phase"], _ = resolver(payload, policy, message=session)
+        else:
+            session["phase"], _ = resolver(payload, policy)
+        terminal = getattr(records, "phase_status", None)
+        return {"session": session, "record": terminal(home / "task-state", payload.get("cwd"), policy) if terminal else None}
     return load
 
 
 def bearing_text(payload: dict[str, Any]) -> Any:
+    cwd = payload.get("cwd")
+    if not isinstance(cwd, str) or not cwd.strip():
+        return None
     core = _load_core()
-    receipts = codex_home() / "harness"
-    try:
-        return core.run(payload.get("cwd"), receipts, BUDGET_SECONDS, profile_loader=profile_loader(payload.get("cwd")))
-    except TypeError:
-        # The copy of the core next to this file is older than this file: it gives the items without the profile line.
-        return core.run(payload.get("cwd"), receipts, BUDGET_SECONDS)
+    home = codex_home()
+    receipts = home / "harness"
+
+    def profile_loader():
+        return records.profile_status(home / "task-state", cwd)
+
+    records = _load_sibling("state_records.py", "dhf_state_records")
+    parameters = signature(core.run).parameters
+    if "phase_loader" not in parameters:
+        # Sync can update the hook before its adjacent core files.
+        if "profile_loader" in parameters:
+            return core.run(cwd, receipts, BUDGET_SECONDS, profile_loader=profile_loader)
+        return core.run(cwd, receipts, BUDGET_SECONDS)
+    notes = _load_sibling("thread_notes.py", "dhf_thread_notes")
+    notes.state_records = records
+    return core.run(
+        cwd, receipts, BUDGET_SECONDS, profile_loader=profile_loader,
+        phase_loader=phase_loader(payload, home, records), thread_notes=notes, state_root=home,
+        context_limit=CONTEXT_LIMIT,
+    )
 
 
 def load_payload() -> dict[str, Any]:

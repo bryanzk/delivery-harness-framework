@@ -51,25 +51,26 @@ class CoreStateRecordsTest(unittest.TestCase):
     def test_profile_status_sources_and_remaining_time(self):
         from datetime import datetime, timedelta, timezone
         status = state_records.profile_status
-        self.assertEqual(status(self.state, None), {"profile": "light", "source": "NO_WORKSPACE", "expires_at": None, "remaining_seconds": None})
-        self.assertEqual(status(self.state, self.cwd), {"profile": "light", "source": "NO_PROFILE", "expires_at": None, "remaining_seconds": None})
+        self.assertEqual(status(self.state, None), {"profile": "light", "source": "NO_WORKSPACE", "expires_at": None, "remaining_seconds": None, "created_at": None})
+        self.assertEqual(status(self.state, self.cwd), {"profile": "light", "source": "NO_PROFILE", "expires_at": None, "remaining_seconds": None, "created_at": None})
         state_records.write_profile(self.state, self.cwd, "governed", "T-1", "2h")
         path = state_records.profile_path(self.state, self.cwd)
         end = datetime(2030, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
-        self._rewrite(path, expires_at="2030-01-01T12:00:00Z")
+        created = datetime(2029, 12, 31, 12, 0, 0, tzinfo=timezone.utc)
+        self._rewrite(path, expires_at="2030-01-01T12:00:00Z", created_at=created.isoformat())
         for seconds, soon in ((3601, False), (3600, False), (3599, True), (1, True)):
             answer = status(self.state, self.cwd, now=end - timedelta(seconds=seconds))
-            self.assertEqual(answer, {"profile": "governed", "source": "OWNER_DECLARED", "expires_at": end, "remaining_seconds": seconds})
+            self.assertEqual(answer, {"profile": "governed", "source": "OWNER_DECLARED", "expires_at": end, "remaining_seconds": seconds, "created_at": created})
             text = state_records.profile_expiry_text(answer)
             self.assertEqual(text.endswith(", less than 1 hour left"), soon, seconds)
             self.assertEqual(datetime.fromisoformat(text.split(",")[0]), end, "the time is the same instant, written with an offset")
         for late in (0, 5):
             answer = status(self.state, self.cwd, now=end + timedelta(seconds=late))
-            self.assertEqual(answer, {"profile": "light", "source": "PROFILE_EXPIRED", "expires_at": end, "remaining_seconds": None})
+            self.assertEqual(answer, {"profile": "light", "source": "PROFILE_EXPIRED", "expires_at": end, "remaining_seconds": None, "created_at": created})
             self.assertNotIn("left", state_records.profile_expiry_text(answer))
         self._rewrite(path, profile="standard")
         self.assertEqual(status(self.state, self.cwd, now=end - timedelta(hours=3))["profile"], "standard")
-        invalid = {"profile": "governed", "source": "PROFILE_INVALID", "expires_at": None, "remaining_seconds": None}
+        invalid = {"profile": "governed", "source": "PROFILE_INVALID", "expires_at": None, "remaining_seconds": None, "created_at": None}
         for damaged in ("", "{", "[]", "{}", "7", json.dumps({"profile": "light"}),
                         json.dumps({"profile": "open", "expires_at": "2999-01-01T00:00:00+00:00"}),
                         json.dumps({"profile": "light", "expires_at": "2999-01-01T00:00:00"}),

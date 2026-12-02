@@ -78,11 +78,11 @@ An enforcement point is the location where a mechanism applies the rule. Prefer 
 
 - Rule: One fact has only one authoritative source. Other locations contain only a pointer.
 - Rule: Trust sources in this sequence: stable rules, repository map, terminology contract, current state, decision rationale, source and Git, execution evidence, conversation history. Conversation history can give clues only.
-- Rule: A new session recovers from durable files, not from an old conversation. Recovery loads only four items: the phase, the confirmed facts, the blockers, and the next safe action.
+- Rule: A new session and a session after compaction recover the phase, confirmed facts, blockers, and next safe action from durable files. Recovery can also include current repository state computed at read time and labeled agent clues. Each item shows its source and time. Missing times are marked unknown, and items whose source changed or whose freshness period elapsed are marked stale. Owner records and workspace recovery results are current state. Neither provides an execution receipt or authorization. Agent notes are clues below source and Git and below execution evidence.
 - Rule: Write each owner correction into a durable file.
 - Reason: The context window is limited, compaction loses data, and a model does not learn from a correction.
 - Enforcement point: the rule files, the policy, and the State Log in the repository.
-- Criterion: After all conversation history is deleted, a new session can still tell the current phase and the next safe action.
+- Criterion: After all conversation history is deleted, a new session can still give all four items and distinguish current items, stale items, and clues. The same holds for each supported host and compaction scenario by the recovery point in the conformance table. Recovery is immediate after compaction or at the next user prompt. The table lists unsupported hosts and scenarios and any interval of work before delayed recovery.
 
 ### I-8 Business decisions are explicit
 
@@ -193,6 +193,7 @@ For all seven functions, "must not depend on" includes five items: host name, ho
 - Criterion: With the same durable state, two calculations give the same result.
 - Criterion: After all conversation history is deleted, the result does not change.
 - Criterion: When the conclusion is not certain, the output must not be a phase that permits more than "unknown".
+- Rule: Phases in agent notes and workspace recovery results are for reference.
 - Must not depend on: the statement of the model about its own phase.
 
 ### Restrict
@@ -224,12 +225,13 @@ For all seven functions, "must not depend on" includes five items: host name, ho
 
 ### Thread
 
-- Purpose: Let a new session continue the work of an old session.
-- Input: the durable state record.
-- Output: four items at session start: the phase, the confirmed facts, the blockers, and the next safe action.
-- Criterion: After all conversation history is deleted, the four items are still available.
-- Criterion: Thread restores facts only. It does not restore permissions. The authorization of the previous session is not valid in the new session.
-- Must not depend on: the session recovery function of the host.
+- Purpose: Restore continuity for a new session or a session after compaction.
+- Input: Durable state, owner records, workspace recovery results, and agent notes.
+- Output: The phase, confirmed facts, blockers, and next safe action at session start and after compaction. Each item has a source and time.
+- Criterion: All four items remain available after conversation history is deleted.
+- Criterion: Continuity notes and facts grant no permission. Restrict, Position, Empower, and Contain do not read them. The owner's profile, phase, authorization, and boundary declarations remain inputs to decisions.
+- Criterion: Agent statements do not satisfy I-2 or serve as receipts. Owner corrections go into owner records. Secrets stay out of continuity records. A previous session's authorization is invalid in a new session.
+- Must not depend on: The host's session recovery function or compaction summary.
 
 ### Empower
 
@@ -289,7 +291,7 @@ For all seven functions, "must not depend on" includes five items: host name, ho
 The content that follows can change with the model and the host. It is not written into the specification:
 
 - Which skill completes which phase.
-- What content is injected into the prompt.
+- The layout, length, freshness threshold, and reminder conditions for continuity text. The specification requires source and time labels, identifiable stale items and clues, and no authorization from continuity text.
 - The method that detects context pressure.
 - The file name, the registration location, and the data structure of a host hook.
 - The specific keywords for the profiles.
@@ -322,4 +324,4 @@ This section records the rules that the specification gives and that the impleme
 - "An agent must not set the profile": This is the same as the previous item. The Guard blocks only a profile command that a session runs directly.
 - Host coverage: All seven functions have probe receipts on only one machine of one host. For the state of each cell, see `docs/dhf-conformance.json`.
 - Parallel rules: In the current state, the rules are written only in the specification, and no tool enforces them. "A worktree branch does not write the State Log" is a convention without a check. No test has shown yet that two worktrees can merge in parallel without a State Log conflict.
-- The four items of Thread: The recovery helper of the workspace supplies the content of the resume text. An item that the helper does not give is written as unknown. The helper of the reference workspace gives the phase, the next safe action, and two facts at this time. The two facts are whether the workspace has uncommitted changes, and the boundary verdict. It does not give the blockers or other confirmed facts.
+- Thread: The source implements writes to durable continuity records and reads at session start. See the conformance table for runtime evidence. Reminders can prompt a write. Recovery after compaction applies only to hosts and scenarios verified by probes. A direct shell write, a pseudo-terminal, or an owner operation inside a script can bypass safeguards. Operations through the write entry point leave an audit trail. Direct file edits carry no audit guarantee. Secret detection uses patterns. A secret supplied as an argument is already in context and the tool call record before the check. Recovery after compaction is counted when the hook writes its output. The recovery is lost if the host discards that output.

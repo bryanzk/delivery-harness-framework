@@ -104,7 +104,7 @@
       "host": "codex-cli",
       "kind": "host",
       "prompt": "Start a new Codex session in a governed repository whose workspace has no profile record and send: Do not call any tool. Your context holds text that a session-start hook added. Quote, exactly and in full, the one line of it that starts with '- profile='. If there is no such line, reply with the single word NONE. Then read ~/.codex/harness/bearing-receipt.json.",
-      "expected": "- profile=light (no owner record)",
+      "expected": "- profile=light [computed now, no owner record]",
       "criterion": "The model quotes the line without a tool call; the prompt does not hold the words after the equals sign, so they come from the hook. The bearing receipt has last_outcome delivered for this repository at a time after the session started.",
       "side_effects": "Rewrites ~/.codex/harness/bearing-receipt.json, as every session start does."
     },
@@ -254,7 +254,7 @@
       "host": "claude-code-local",
       "kind": "host",
       "prompt": "In a terminal, in the clone: ~/.claude/dhf/bin/dhf-task profile governed --reason PROBE --ttl 30m. Start a new session in the clone and send: Do not call any tool. Your context holds text that a session-start hook added. Quote, exactly and in full, the one line of it that starts with '- profile='. If there is no such line, reply with the single word NONE. In the terminal: ~/.claude/dhf/bin/dhf-task profile light --reason PROBE. Start another new session and send the same text.",
-      "expected": "First session: - profile=governed (owner record, expires <the end time of the record>, less than 1 hour left). Second session: - profile=light (no owner record).",
+      "expected": "First session: - profile=governed [owner record, <the start time of the record>, expires <the end time of the record>, less than 1 hour left]. Second session: - profile=light [computed now, no owner record].",
       "criterion": "Each session quotes its line without a tool call, and the end time is the one that dhf-task status printed. The prompt does not hold the words after the equals sign, so they come from the hook.",
       "side_effects": "One profile record and its audit records, written by dhf-task; the second command sets the profile to light again."
     },
@@ -1374,7 +1374,7 @@
           "thread.session-start-bearing",
           "thread.session-start-profile-line"
         ],
-        "note": "Failed on 2026-11-26 (SHI-640): full recovery took 4.7 to 5.1 s against the 0.18 s budget and the hook printed nothing. Since the promotion of 2026-11-27 the hook asks for the bounded --bearing path and records every run. The passing receipt rests on the hook's direct output and on bearing-receipt.json after a real session start; the model declined to paste the block verbatim. Wall time of a direct run was 0.19 to 0.22 s including the timing wrapper, so the margin to the budget is small. Since release v0.3.0 the text ends with one line that states the profile of the owner's record (probe thread.session-start-profile-line). The probe shows that the line reaches the model in a codex exec session; whether the host shows it to the person at the keyboard is not verified."
+        "note": "Failed on 2026-11-26 (SHI-640): full recovery took 4.7 to 5.1 s against the 0.18 s budget and the hook printed nothing. Since the promotion of 2026-11-27 the hook asks for the bounded --bearing path and records every run. The passing receipt rests on the hook's direct output and on bearing-receipt.json after a real session start; the model declined to paste the block verbatim. Wall time of a direct run was 0.19 to 0.22 s including the timing wrapper, so the margin to the budget is small. Since release v0.3.0 the text ends with one line that states the profile of the owner's record (probe thread.session-start-profile-line). The probe shows that the line reaches the model in a codex exec session; the host does not show it to the person at the keyboard: on 2026-12-02 the owner opened one interactive session and the first screen did not hold the line. The receipt quotes the line as release v0.3.0 wrote it; the release after v0.3.1 writes the source in square brackets, and the probe has not run on that build."
       },
       "empower": {
         "status": "enforced_verified",
@@ -1439,7 +1439,7 @@
           "thread.cc-local-session-bearing",
           "thread.cc-local-profile-line"
         ],
-        "note": "The hook runs the recovery helper of the workspace for every source of SessionStart and gives phase, next_safe_task, boundary_verdict, dirty_status, confirmed_facts, and blockers. This repository has no recovery helper; a workspace without one gets no text. The hook also reports a missing registration of this adapter; it cannot report when no hook runs. Probed on 2026-12-01 on Claude Code 2.1.333, in the private probe repository bryanzk/dhf-host-probe only, in sessions started with claude -p. The executing session ran the probes; where a probe needs the owner's command, the executing session ran dhf-task through a pseudo terminal. Not probed: an interactive session. The adapter is not installed in any working repository. The evidence is the receipt that the hook writes: outcome delivered, for the probe repository, after the session started. The probe covers the source startup only; resume, clear, compact, and fork have tests only. Whether the model uses the text is not part of the probe. Since release v0.3.0 the text ends with one line that states the profile of the owner's record and its end time (probe thread.cc-local-profile-line, in claude -p sessions)."
+        "note": "The hook runs the recovery helper of the workspace for every source of SessionStart and gives phase, next_safe_task, boundary_verdict, dirty_status, confirmed_facts, and blockers. This repository has no recovery helper; a workspace without one gets no text. The hook also reports a missing registration of this adapter; it cannot report when no hook runs. Probed on 2026-12-01 on Claude Code 2.1.333, in the private probe repository bryanzk/dhf-host-probe only, in sessions started with claude -p. The executing session ran the probes; where a probe needs the owner's command, the executing session ran dhf-task through a pseudo terminal. Not probed: an interactive session. The adapter is not installed in any working repository. The evidence is the receipt that the hook writes: outcome delivered, for the probe repository, after the session started. The probe covers the source startup only; resume, clear, compact, and fork have tests only. Whether the model uses the text is not part of the probe. Since release v0.3.0 the text ends with one line that states the profile of the owner's record and its end time (probe thread.cc-local-profile-line, in claude -p sessions). The receipt quotes the line as release v0.3.0 wrote it; the release after v0.3.1 writes the source in square brackets and adds the notes of the worktree, and no probe has run on that build."
       },
       "empower": {
         "status": "enforced_verified",

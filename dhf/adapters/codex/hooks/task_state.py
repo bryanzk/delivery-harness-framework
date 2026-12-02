@@ -125,7 +125,7 @@ def _is_owner_confirmation(event: dict[str, Any]) -> bool:
     )
 
 
-def _first_owner_text(events: list[dict[str, Any]]) -> str | None:
+def _first_owner_text(events: list[dict[str, Any]], message: dict | None = None) -> str | None:
     for index in range(1, len(events) - 1):
         event = events[index]
         if not _is_user_message(event) or not _is_owner_confirmation(events[index + 1]):
@@ -139,6 +139,8 @@ def _first_owner_text(events: list[dict[str, Any]]) -> str | None:
                 continue
             text = block.get("text")
             if isinstance(text, str) and text.strip():
+                if message is not None:
+                    message["created_at"] = _core._record_time(event.get("timestamp"))
                 return text
         return None
     return None
@@ -187,8 +189,8 @@ def _first_instruction_line(text: str) -> str | None:
     return first
 
 
-def _declared_phase(events: list[dict[str, Any]], policy: dict[str, Any]) -> tuple[str | None, str]:
-    text = _first_owner_text(events)
+def _declared_phase(events: list[dict[str, Any]], policy: dict[str, Any], message: dict | None = None) -> tuple[str | None, str]:
+    text = _first_owner_text(events, message)
     if text is None:
         return None, "MARKER_NOT_FOUND"
     first_line = _first_instruction_line(text)
@@ -238,6 +240,7 @@ def _resolve_transcript(
     session_id: str,
     current_cwd: Any,
     policy: dict[str, Any],
+    message: dict | None = None,
 ) -> tuple[str | None, str]:
     events, error = _read_events(transcript)
     if events is None:
@@ -274,7 +277,7 @@ def _resolve_transcript(
         active_cwd = _canonical_cwd(current_cwd)
         if root_cwd is None or active_cwd is None or root_cwd != active_cwd:
             return None, "ROOT_WORKSPACE_MISMATCH"
-    phase, reason = _declared_phase(root_events, policy)
+    phase, reason = _declared_phase(root_events, policy, message)
     if phase is None:
         return None, reason
     return phase, "INHERITED" if inherited else reason
@@ -296,7 +299,7 @@ def resolve_self_declared(raw_cwd: Any, policy: dict[str, Any]) -> tuple[str | N
     return _core.resolve_self_declared(state_dir(), raw_cwd, policy)
 
 
-def resolve_declared_phase(payload: dict[str, Any], policy: dict[str, Any]) -> tuple[str | None, str]:
+def resolve_declared_phase(payload: dict[str, Any], policy: dict[str, Any], *, message: dict | None = None) -> tuple[str | None, str]:
     try:
         if not isinstance(payload, dict) or not isinstance(policy, dict):
             return None, "NO_TRANSCRIPT"
@@ -311,6 +314,7 @@ def resolve_declared_phase(payload: dict[str, Any], policy: dict[str, Any]) -> t
             session_id,
             payload.get("cwd"),
             policy,
+            message,
         )
         return phase, reason
     except Exception:

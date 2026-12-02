@@ -4,14 +4,18 @@ Status: adapter and installer are in the repository and tested. Installed only i
 `bryanzk/dhf-host-probe`, a private probe repository, and the owner's command
 under `~/.claude/dhf/` of one Mac; not installed in any working repository.
 
-Host probes of this adapter build ran on 2026-12-02 on Claude Code 2.1.334, and
-their receipts are in `docs/dhf-conformance.json`:
+Host probes of the adapter build of release `v0.3.0` ran on 2026-12-02 on
+Claude Code 2.1.334, and their receipts are in `docs/dhf-conformance.json`.
+The source here is newer: the session-start text changed and the owner's
+command gained `note` and `fact`. No host probe has run on this build, and
+`require-receipt` fails for it until the probes are run again. What the
+receipts say about the build of `v0.3.0`:
 
 - Local session: all seven functions are `enforced_verified`. Fourteen probes
   passed. The sessions were started with `claude -p`; an interactive session
   was not probed.
 - Cloud session with one repository, outside a Project: Restrict, Observe, and
-  Thread are `enforced_verified`, with five probes of 2026-12-02 on this
+  Thread are `enforced_verified`, with five probes of 2026-12-02 on that
   build. The session was a cloud scheduled-task run that the executing agent
   session started; a cloud session that the owner opens by hand was not
   probed. Position, Empower, and Contain are
@@ -306,51 +310,40 @@ virtual machine.
 `clear`, `compact`, and `fork`. Its registration has no matcher. The bearing
 does not depend on the host's own session restore.
 
-- It runs the recovery helper of the workspace, `scripts/harness_recover.py`,
-  and gives the session one line for each of these items, as
-  `hookSpecificOutput.additionalContext`: `phase`, `next_safe_task`,
-  `boundary_verdict`, `dirty_status`, `confirmed_facts`, and `blockers`. An item
-  that the helper does not give is `unknown`.
-- The answer of the helper is data. Only those six keys are read. Each value
-  becomes one line of at most 1,000 characters, so a value cannot add a line.
-  The whole text has at most 10,000 characters. The text holds no grant. A
-  `profile` key of the helper is dropped.
-- After the items the hook adds one line with the profile of the workspace,
-  from the owner's record only: for example
-  `- profile=governed (owner record, expires 2026-12-02T16:30:00-05:00)`,
-  `- profile=light (no owner record)`, or
-  `- profile=light (owner record expired 2026-12-02T08:00:00-05:00)`. A record
-  with less than one hour left says so. A record that cannot be read gives
-  `profile=governed`. The line names no command. The hook reads the record
-  with the workspace input of the Guard: `CLAUDE_PROJECT_DIR`, and the `cwd` of
-  the payload when the host does not export it.
-- A workspace without a recovery helper, or one whose helper failed, gets the
-  line alone under the header `DHF profile (owner record):`, and only when it
-  has a profile record.
-- A cloud session (`CLAUDE_CODE_REMOTE=true`) gets no profile line: it has no
-  record of the owner. Its items and its registration check are as before.
-- `dhf-task status` prints the end time of the record; `--json` has it as
-  `profile_expiry`.
-- The helper and the hook are both files of the repository, with the same
-  level of trust. A person who can change one can change the other.
-- Time budget: the helper gets 2 seconds. The registration gives the hook 10.
-  A helper that is too slow, fails, or prints something that is not a JSON
-  object gives no items. The profile line and the registration report can
-  still be given.
-- Receipt: `~/.claude/dhf/bearing-receipt.json` has the last outcome, the
-  elapsed time, the repository, and a count of each outcome. This repository
-  has no recovery helper; a workspace without one gives no items, and the
-  receipt says `no_recover_helper`.
+- All session reads use `CLAUDE_PROJECT_DIR`, falling back to the payload's
+  `cwd` as the Guard does. The hook combines the recovery helper, worktree
+  notes, owner facts, and the terminal phase and profile records. The Guard
+  re-reads the phase on each tool call. The phase line shows the session-start
+  snapshot. The helper and agent phase lines provide clues.
+- Data lines label their sources as `owner record`, `helper`, `computed now`,
+  `agent`, or `agent finding, not a receipt`. Placeholders use `no source`.
+  Missing times show `time unknown`. An item with a different HEAD or an age
+  over 24 hours is marked stale and can still appear. The text carries no
+  grant or completion receipt.
+- The helper gets 2 seconds. Failed or timed-out helpers supply no items.
+  Values are cleaned and limited to 300 characters. The core fits whole lines
+  within 10,000 characters after reserving space for registration diagnostics.
+  HEAD is read from Git files without spawning Git. The only dirty state
+  shown is a qualitative `clean` or `dirty` value from the helper.
+- The profile line starts with `- profile=`. An active record shows creation
+  and expiry times. Absent, expired, and unreadable records show a computed
+  profile. If the profile is the only record, the two-line output starts with
+  `DHF profile:`. An empty workspace supplies no bearing text. A cloud session
+  has no local records and can still receive the helper and diagnostic lines.
+- The existing `~/.claude/dhf/bearing-receipt.json` records timing and outcomes.
+  It can record `notes_only` when local continuity data supplies the output
+  without a helper, along with the displayed data sources in first-appearance order (`sources`)
+  and the final entry in that list (`last_source`).
 - Registration check: the installed hook compares `.claude/settings.json` with
   `dhf_settings.fragment.json` next to it. For each registration of this
   adapter that is missing, the text has one line, for example
-  `- registration_missing=PostToolUse matcher=* hook=dhf_observer.py`. With
+  `- registration_missing=PostToolUse matcher=* hook=dhf_observer.py [computed now]`. With
   `disableAllHooks` in that file the line is
-  `- registration=disabled_by_owner (disableAllHooks)`. The hook reports. It
+  `- registration=disabled_by_owner (disableAllHooks) [computed now]`. The hook reports. It
   repairs nothing.
 
-Limits: the host probe covers the source `startup` only, and its evidence is
-the receipt of the hook. The check cannot run
+No host probe ran with this build. Delivery to the model and behavior after
+compaction remain unverified for this build. The registration check cannot run
 when its own registration is missing or when the host has turned every hook
 off; then no hook runs and nothing is reported. A setting from
 `--settings` or from another settings file is not read.
