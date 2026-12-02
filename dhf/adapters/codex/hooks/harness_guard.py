@@ -779,7 +779,7 @@ configure(
 _PROFILE_DIR = os.path.join(_CODEX_HOME_INPUT, "task-state", "profiles")
 _HINTS = {
     "owner_command_from_session": "this command text names codex-task with profile, declare, or revoke; those state the owner's decision, and the owner runs them in a terminal. Ask the owner. The bare commands codex-task status and codex-task grant-check <action> --session-id <id> are not affected",
-    "governed_write_without_phase": "no phase is declared for this workspace; ask the owner to declare one. The owner runs in a terminal: codex-task declare development --reason <CODE>, or opens the session with the line 任务模式: development. A session that runs codex-task declare is blocked",
+    "governed_write_without_phase": "no phase is declared for this workspace; ask the owner to declare one. The owner runs in a terminal: codex-task declare development --reason <CODE>. A session that runs codex-task declare is blocked",
     "governed_phase_forbids_write": "the declared phase does not permit writes; only the owner changes it, in a terminal: codex-task declare development --reason <CODE>",
     "governed_write_outside_workspace": "the target is outside this workspace, the temp directories, and extra_write_roots in harness-scope.json",
     "governed_unrecognized_mutation": "the governed profile blocks write calls it cannot classify",

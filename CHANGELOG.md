@@ -28,6 +28,10 @@
   `hooks/state_records.py` together with `hooks/session_bearing.py`. A new
   `session_bearing.py` next to an older copy of either gives the text of
   before, without the profile line.
+- Known and not repaired: on Codex CLI 0.155.1 and later the adapter does not
+  read a phase line at the start of a session or a group grant line in a
+  session message. The hint of `governed_write_without_phase` no longer names
+  the phase line. `docs/adapters/codex.md`, "Known limits".
 - No host probe receipt yet for these changes. The unit tests pass on Python
   3.9, 3.12, and 3.14.
 

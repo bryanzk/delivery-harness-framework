@@ -169,4 +169,11 @@ rule: the host decides what happens then.
   A session runs `codex-task status` by its bare name there;
   `~/.codex/bin/codex-task status` is blocked with
   `governed_command_names_protected_path`.
+- A phase line at the start of a session (`任务模式: <phase>`) and a group
+  grant line in a session message (`成组授权: <group>`) are not read on Codex
+  CLI 0.155.1 and later. The code that reads them waits for a session record
+  that those versions no longer write, so `codex-task grant-check` refuses
+  every action that needs a grant. Found on 0.172.0 on 2026-12-02; not
+  repaired in this version. The owner declares a phase with
+  `codex-task declare`, and authorizes each Level 1 action one by one.
 - The specification section 「规范与现状的差距」 lists the other gaps.
