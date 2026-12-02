@@ -223,6 +223,8 @@ class ThreadNotesTest(unittest.TestCase):
                 self.assertEqual(notes.load_facts(state, self.cwd), {})
                 self.assertEqual(cli("fact", "add", "owner fact", terminal=True)[:2], (0, f"workspace={self.cwd}\n"))
                 self.assertEqual(notes.load_facts(state, self.cwd)["facts"][0]["value"], "owner fact")
+                self.assertIn("facts 1 owner fact", cli("note", "show")[1])
+                self.assertEqual(json.loads(cli("note", "show", "--json")[1])["facts"][0]["value"], "owner fact")
                 self.assertEqual(cli("fact", "drop", "1", terminal=True)[0], 0)
                 self.assertEqual(notes.load_facts(state, self.cwd), {"facts": []})
                 audit_text = (state / "task-state" / "audit.jsonl").read_text()

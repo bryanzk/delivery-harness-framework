@@ -596,6 +596,10 @@ dhf-task fact add <text>
 dhf-task fact drop <index>
 ```
 
+`dhf-task note show` also lists the owner facts with their numbers. Read the
+numbers there before `fact drop`: a full list drops its oldest item, and the
+numbers then change.
+
 Use one-based indexes. Only the owner uses `fact`, from a terminal.
 Write a finding after verification. Write a blocker and the next safe task
 when blocked or about to stop. Set the working phase when it changes.

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.1
+
+- `note show` also lists the owner facts with their numbers, in both task
+  commands. Before this the owner had no way to see the number that
+  `fact drop` needs.
+
 ## v0.4.0
 
 - Add worktree notes and terminal-only owner facts to both task commands.
