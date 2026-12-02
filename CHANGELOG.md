@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.4.2
+
+No code change. Host receipts for `v0.4.1`, all of 2026-12-02.
+
+- Claude Code 2.1.334, local: the fourteen probes were run again on the
+  adapter build of `v0.4.1` and pass. New probe
+  `thread.cc-local-note-roundtrip` passes: a note that one session writes with
+  `dhf-task note set` reaches the next session as
+  `- agent_next_safe_task="..." [agent, <time>, HEAD <7 digits>]`, and
+  `fact add` from a session is blocked. Fifteen probes pass.
+- Codex CLI 0.172.0, `thread.session-start-profile-line` on the build of
+  `v0.4.1`: of four sessions, one quoted the new form of the line, two
+  answered that there is no such line, and one refused to quote. The hook's
+  receipt says `delivered` for all four.
+- Codex, found on the host: `codex-task note set` fails in a session started
+  with the `workspace-write` sandbox, because the notes directory is outside
+  the workspace. `fact add` from a session is blocked by the Guard.
+- The cloud probes were not run again; their receipts are of the build of
+  `v0.3.0`.
+- Corrected: both adapter pages said that session hooks do not inject the
+  notes. They do, since `v0.4.0`.
+
 ## v0.4.1
 
 - `note show` also lists the owner facts with their numbers, in both task

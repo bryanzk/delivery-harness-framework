@@ -72,8 +72,12 @@ receipt can record `notes_only` when local continuity data supplies the output
 without a helper, along with the displayed data sources in first-appearance order (`sources`)
 and the final entry in that list (`last_source`).
 
-The registration covers startup. No host probe ran with this build: delivery
-to the model is not verified for it. The host does not show the text to the
+The registration covers startup. The host probe of this build ran four
+sessions on 2026-12-02 (`codex exec`, Codex CLI 0.172.0): one quoted the
+profile line and counted the 13 lines of the text, two answered that there is
+no such line, and one answered that it cannot quote hidden session-start
+instructions. The hook's receipt says `delivered` for all four. So the text
+reaches the model, and a model does not always repeat it on request. The host does not show the text to the
 person at the keyboard: on 2026-12-02 the owner opened one interactive session
 and the first screen did not hold the profile line. To see the profile, run
 `codex-task status` in a terminal. The text is not injected again after a
@@ -223,5 +227,14 @@ In the governed profile, put `$CODEX_HOME/bin` on PATH and use the bare
 name `codex-task`. The Guard blocks shell text that names protected paths,
 including the full installed command path and protected paths in note text.
 
-Session hooks do not inject these records yet. The reminder has no hook
-registration. No host probe exists for this feature.
+The session-start hook injects these records. The reminder has no hook
+registration. Nothing is injected again after a compaction.
+
+Limit found on the host on 2026-12-02 (Codex CLI 0.172.0, `codex exec
+--sandbox workspace-write`): `codex-task note set` fails in a session with
+`STATE_IO_ERROR: the record file cannot be written`, exit 2. `note show` runs,
+and `fact add` is blocked by the Guard. The cause was not isolated; the
+sandbox of that mode does not allow a write outside the workspace, and
+`$CODEX_HOME/thread-state` is outside it. Until the owner adds that directory
+to the writable roots of the sandbox, an agent in such a session cannot write
+a note on Codex. No host probe covers a successful note write on Codex.

@@ -4,19 +4,18 @@ Status: adapter and installer are in the repository and tested. Installed only i
 `bryanzk/dhf-host-probe`, a private probe repository, and the owner's command
 under `~/.claude/dhf/` of one Mac; not installed in any working repository.
 
-Host probes of the adapter build of release `v0.3.0` ran on 2026-12-02 on
-Claude Code 2.1.334, and their receipts are in `docs/dhf-conformance.json`.
-The source here is newer: the session-start text changed and the owner's
-command gained `note` and `fact`. No host probe has run on this build, and
-`require-receipt` fails for it until the probes are run again. What the
-receipts say about the build of `v0.3.0`:
+Host probes ran on 2026-12-02 on Claude Code 2.1.334, and their receipts are in
+`docs/dhf-conformance.json`. The local probes ran on the adapter build of
+release `v0.4.1`. The cloud probes ran on the build of `v0.3.0` and were not
+run again on this build.
 
-- Local session: all seven functions are `enforced_verified`. Fourteen probes
-  passed. The sessions were started with `claude -p`; an interactive session
+- Local session: all seven functions are `enforced_verified`. Fifteen probes
+  passed. One of them is new: a note that one session writes with `dhf-task
+  note` reaches the next session with its source, time, and HEAD. The sessions were started with `claude -p`; an interactive session
   was not probed.
 - Cloud session with one repository, outside a Project: Restrict, Observe, and
-  Thread are `enforced_verified`, with five probes of 2026-12-02 on that
-  build. The session was a cloud scheduled-task run that the executing agent
+  Thread are `enforced_verified`, with five probes of 2026-12-02 on the build
+  of `v0.3.0`. The session was a cloud scheduled-task run that the executing agent
   session started; a cloud session that the owner opens by hand was not
   probed. Position, Empower, and Contain are
   `absent`: the owner's records are on the owner's machine. Transact is
@@ -342,8 +341,9 @@ does not depend on the host's own session restore.
   `- registration=disabled_by_owner (disableAllHooks) [computed now]`. The hook reports. It
   repairs nothing.
 
-No host probe ran with this build. Delivery to the model and behavior after
-compaction remain unverified for this build. The registration check cannot run
+Two host probes of this build quote lines of the text in `claude -p` sessions:
+the profile line and the note of the agent. Behavior after a compaction is not
+verified for this build. The registration check cannot run
 when its own registration is missing or when the host has turned every hook
 off; then no hook runs and nothing is reported. A setting from
 `--settings` or from another settings file is not read.
@@ -617,5 +617,8 @@ In the governed profile, put `~/.claude/dhf/bin` on PATH and use the bare
 name `dhf-task`. The Guard blocks shell text that names protected paths,
 including the full installed command path and protected paths in note text.
 
-Session hooks do not inject these records yet. The reminder has no hook
-registration. No host probe exists for this feature.
+The session-start hook injects these records. One host probe covers the path
+from `note set` in one session to the injected line in the next
+(`thread.cc-local-note-roundtrip`, sessions started with `claude -p`). The
+reminder has no hook registration. Nothing is injected again after a
+compaction.
