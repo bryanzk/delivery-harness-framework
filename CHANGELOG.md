@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.3.0
+
 - Codex adapter, Guard: a shell call whose text runs `codex-task` with
   `profile`, `declare`, or `revoke` is blocked in every profile, with
   `owner_command_from_session`. The core rule is the one that the Claude Code
@@ -40,6 +42,12 @@
   the phase line. `docs/adapters/codex.md`, "Known limits".
 - No host probe receipt yet for these changes. The unit tests pass on Python
   3.9, 3.12, and 3.14.
+- The build of the Claude Code adapter changed: two core copies,
+  `dhf_bearing.py`, and `dhf-task`. The receipts of `claude-code-local` and
+  `claude-code-cloud` in the table were taken on the build of `v0.2.0`. The
+  probes were not run again on this build:
+  `scripts/dhf_conformance.py require-receipt` reports each of them. The Guard
+  file of that adapter did not change.
 
 ## v0.2.1
 
