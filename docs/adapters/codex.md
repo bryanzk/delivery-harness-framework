@@ -185,3 +185,36 @@ rule: the host decides what happens then.
   refuses every action that needs a grant. Not repaired in this version. The owner declares a phase with
   `codex-task declare`, and authorizes each Level 1 action one by one.
 - The specification section 「规范与现状的差距」 lists the other gaps.
+
+## Worktree notes and owner facts
+
+Run these commands from the worktree.
+
+```text
+codex-task note set phase|next <value>
+codex-task note add blocker|finding <text>
+codex-task note drop blocker|finding <index>
+codex-task note show [--json]
+codex-task fact add <text>
+codex-task fact drop <index>
+```
+
+Use one-based indexes. Only the owner uses `fact`, from a terminal.
+Write a finding after verification. Write a blocker and the next safe task
+when blocked or about to stop. Set the working phase when it changes.
+
+Notes live in `$CODEX_HOME/thread-state/<h>.json`. Owner facts live in
+`$CODEX_HOME/task-state/facts/<h>.json`. Sessions in one worktree share its files.
+Writes print the worktree root. If you run a write from another worktree, it goes to that worktree's file.
+
+Each value is one line and at most 300 characters. Each list keeps the newest
+eight entries. Each file has a 32 KiB limit. The secret pattern check rejects
+likely credentials on write and withholds matches on read. A secret passed as
+an argument can already be in the host's tool log.
+
+In the governed profile, put `$CODEX_HOME/bin` on PATH and use the bare
+name `codex-task`. The Guard blocks shell text that names protected paths,
+including the full installed command path and protected paths in note text.
+
+Session hooks do not inject these records yet. The reminder has no hook
+registration. No host probe exists for this feature.

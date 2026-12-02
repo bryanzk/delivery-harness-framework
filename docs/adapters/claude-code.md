@@ -589,3 +589,36 @@ What follows for the adapter:
   checked against the Claude Code permissions documentation first.
 - No probe of these host facts in an interactive session or in a cloud
   session. "Host facts" below covers `claude -p` on one machine only.
+
+## Worktree notes and owner facts
+
+Run these commands from the worktree.
+
+```text
+dhf-task note set phase|next <value>
+dhf-task note add blocker|finding <text>
+dhf-task note drop blocker|finding <index>
+dhf-task note show [--json]
+dhf-task fact add <text>
+dhf-task fact drop <index>
+```
+
+Use one-based indexes. Only the owner uses `fact`, from a terminal.
+Write a finding after verification. Write a blocker and the next safe task
+when blocked or about to stop. Set the working phase when it changes.
+
+Notes live in `~/.claude/dhf/thread-state/<h>.json`. Owner facts live in
+`~/.claude/dhf/task-state/facts/<h>.json`. Sessions in one worktree share its files.
+Writes print the worktree root. If the current worktree differs from `CLAUDE_PROJECT_DIR`, writes exit with code 2.
+
+Each value is one line and at most 300 characters. Each list keeps the newest
+eight entries. Each file has a 32 KiB limit. The secret pattern check rejects
+likely credentials on write and withholds matches on read. A secret passed as
+an argument can already be in the host's tool log.
+
+In the governed profile, put `~/.claude/dhf/bin` on PATH and use the bare
+name `dhf-task`. The Guard blocks shell text that names protected paths,
+including the full installed command path and protected paths in note text.
+
+Session hooks do not inject these records yet. The reminder has no hook
+registration. No host probe exists for this feature.

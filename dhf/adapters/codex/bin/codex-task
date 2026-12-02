@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 HOOKS_DIR = Path(__file__).resolve().parent.parent / "hooks"
@@ -16,6 +17,11 @@ core = task_state._core
 
 def state_dir() -> Path:
     return task_state.state_dir()
+
+
+def fail(message: str, code: int = 2) -> int:
+    print(f"codex-task: {message}", file=sys.stderr)
+    return code
 
 
 def declare(args: argparse.Namespace) -> int:
@@ -112,6 +118,50 @@ def grant_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def thread_record(args: argparse.Namespace) -> int:
+    cwd = os.getcwd()
+    workspace = core.workspace_key(cwd)
+    if workspace is None:
+        return fail("NO_WORKSPACE")
+    import thread_notes
+    from evidence_records import PHASES
+
+    thread_notes.state_records = core
+    thread_notes.PHASES = PHASES
+    root = state_dir().parent
+    try:
+        if args.operation == "show":
+            notes = thread_notes.load_notes(root, cwd)
+            if notes is None:
+                return fail(thread_notes.explain("UNREADABLE_RECORD"))
+            if args.json:
+                print(json.dumps(notes, ensure_ascii=True, indent=2))
+            else:
+                print(f"workspace={workspace}")
+                for key, value in notes.items():
+                    if isinstance(value, list):
+                        for index, item in enumerate(value, 1):
+                            print(f"{key} {index} {item['value']}")
+                    else:
+                        print(f"{key} {value['value']}")
+            return 0
+        if args.operation == "set":
+            key = {"phase": "working_phase", "next": "next_safe_task"}[args.key]
+            workspace = thread_notes.set_value(root, cwd, key, args.value)
+        else:
+            key = "facts" if args.command == "fact" else f"{args.key}s"
+            change = thread_notes.add_item if args.operation == "add" else thread_notes.drop_item
+            workspace = change(root, cwd, key, args.value)
+    except UnicodeError:
+        return fail(thread_notes.explain("INVALID_TEXT"))
+    except ValueError as error:
+        return fail(thread_notes.explain(str(error)))
+    except OSError:
+        return fail(thread_notes.explain("STATE_IO_ERROR"))
+    print(f"workspace={workspace}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="codex-task")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -130,8 +180,36 @@ def main(argv: list[str]) -> int:
     grant_parser = commands.add_parser("grant-check", help="does the owner's group grant in this session cover an action?")
     grant_parser.add_argument("action", help="an action id from runtime/action-registry.json")
     grant_parser.add_argument("--session-id")
+    note_parser = commands.add_parser("note", help="read or write worktree notes")
+    notes = note_parser.add_subparsers(dest="operation", required=True)
+    set_parser = notes.add_parser("set")
+    set_parser.add_argument("key", choices=("phase", "next"))
+    set_parser.add_argument("value")
+    for operation in ("add", "drop"):
+        item_parser = notes.add_parser(operation)
+        item_parser.add_argument("key", choices=("blocker", "finding"))
+        item_parser.add_argument("value", type=int if operation == "drop" else str)
+    notes.add_parser("show").add_argument("--json", action="store_true")
+    facts = commands.add_parser("fact", help="write owner facts (terminal only)").add_subparsers(
+        dest="operation", required=True
+    )
+    facts.add_parser("add").add_argument("value")
+    facts.add_parser("drop").add_argument("value", type=int)
     args = parser.parse_args(argv)
+    if args.command == "fact" and not (os.isatty(0) and os.isatty(2)):
+        try:
+            workspace = core.workspace_key(os.getcwd())
+            core.append_audit(state_dir(), {
+                "event": "refused", "schema_version": 1, "command": "fact", "reason": "NO_TERMINAL",
+                "workspace": str(workspace) if workspace is not None else None,
+                "refused_at": datetime.now(timezone.utc).isoformat(),
+            })
+        except OSError:
+            pass
+        return fail("'fact' runs only at a terminal. Run it yourself in a terminal window.", 3)
     handlers = {"declare": declare, "revoke": revoke, "profile": profile, "status": status, "grant-check": grant_check}
+    if args.command in ("note", "fact"):
+        return thread_record(args)
     return handlers[args.command](args)
 
 

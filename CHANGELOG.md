@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add worktree notes and terminal-only owner facts to both task commands.
+  Entries record their time and HEAD. Secret pattern checks protect note and
+  fact text. The Guard allows simple note commands under its existing shell
+  rules. Add reminder logic for later hook registration.
+
 ## v0.3.1
 
 No code change. Host receipts for `v0.3.0`, all of 2026-12-02.

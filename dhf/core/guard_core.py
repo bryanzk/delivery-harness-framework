@@ -477,6 +477,20 @@ def _unquoted(command: str) -> str:
     return "".join(out)
 
 
+def _simple_note_command(command: str) -> bool:
+    if any(char in command for char in "$`;|&<>()\n\\"):
+        return False
+    import shlex
+
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        return False
+    return len(words) >= 2 and words[1] == "note" and any(
+        words[0] == name or words[0].endswith("/" + name) for name, _ in _PROFILE["owner_commands"]
+    )
+
+
 def _owner_command_write(command) -> bool:
     """True when the text of a shell command runs an owner command with a subcommand that changes a record.
 
@@ -486,6 +500,8 @@ def _owner_command_write(command) -> bool:
     command that only mentions the words matches too.
     """
     if not _PROFILE["owner_commands"]:
+        return False
+    if isinstance(command, str) and _simple_note_command(command):
         return False
     if isinstance(command, (list, tuple)):
         command = " ".join(str(part) for part in command)

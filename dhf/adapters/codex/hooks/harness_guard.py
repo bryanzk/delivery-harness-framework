@@ -510,6 +510,20 @@ def _unquoted(command: str) -> str:
     return "".join(out)
 
 
+def _simple_note_command(command: str) -> bool:
+    if any(char in command for char in "$`;|&<>()\n\\"):
+        return False
+    import shlex
+
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        return False
+    return len(words) >= 2 and words[1] == "note" and any(
+        words[0] == name or words[0].endswith("/" + name) for name, _ in _PROFILE["owner_commands"]
+    )
+
+
 def _owner_command_write(command) -> bool:
     """True when the text of a shell command runs an owner command with a subcommand that changes a record.
 
@@ -519,6 +533,8 @@ def _owner_command_write(command) -> bool:
     command that only mentions the words matches too.
     """
     if not _PROFILE["owner_commands"]:
+        return False
+    if isinstance(command, str) and _simple_note_command(command):
         return False
     if isinstance(command, (list, tuple)):
         command = " ".join(str(part) for part in command)
@@ -741,7 +757,7 @@ _CODEX_HOME = os.path.realpath(
 )
 # The owner's command, and its subcommands that change a record of the owner.
 # status only reads. grant-check appends an audit record when it answers from a grant.
-OWNER_COMMANDS = (("codex-task", ("profile", "declare", "revoke")),)
+OWNER_COMMANDS = (("codex-task", ("profile", "declare", "revoke", "fact")),)
 configure(
     path_variables=(("CODEX_HOME", _CODEX_HOME),),
     root_aliases=((_CODEX_HOME_INPUT, _CODEX_HOME),),
@@ -766,6 +782,7 @@ configure(
         os.path.join(_CODEX_HOME, "hooks"),
         os.path.join(_CODEX_HOME, "rules"),
         os.path.join(_CODEX_HOME, "task-state"),
+        os.path.join(_CODEX_HOME, "thread-state"),
         os.path.join(_CODEX_HOME, "bin"),
         os.path.join(_CODEX_HOME, "runtime"),
     ),
@@ -778,7 +795,7 @@ configure(
 )
 _PROFILE_DIR = os.path.join(_CODEX_HOME_INPUT, "task-state", "profiles")
 _HINTS = {
-    "owner_command_from_session": "this command text names codex-task with profile, declare, or revoke; those state the owner's decision, and the owner runs them in a terminal. Ask the owner. The bare commands codex-task status and codex-task grant-check <action> --session-id <id> are not affected",
+    "owner_command_from_session": "this command text names codex-task with profile, declare, revoke, or fact; those state the owner's decision, and the owner runs them in a terminal. Ask the owner. The bare commands codex-task status and codex-task grant-check <action> --session-id <id> are not affected",
     "governed_write_without_phase": "no phase is declared for this workspace; ask the owner to declare one. The owner runs in a terminal: codex-task declare development --reason <CODE>. A session that runs codex-task declare is blocked, and a phase line in the session is not read on this host version",
     "governed_phase_forbids_write": "the declared phase does not permit writes; only the owner changes it, in a terminal: codex-task declare development --reason <CODE>",
     "governed_write_outside_workspace": "the target is outside this workspace, the temp directories, and extra_write_roots in harness-scope.json",
