@@ -14,7 +14,7 @@ setup.
 
 ## Status
 
-- The current release is `v0.3.0`; the first one was `v0.1.0`. A release has a
+- The current release is `v0.3.1`; the first one was `v0.1.0`. A release has a
   tag and a sha256 manifest of every file
   (`scripts/build_release_manifest.py`). `CHANGELOG.md` lists the changes.
 - In this repository: the specification, the host conformance table, the
@@ -59,24 +59,26 @@ The source of these six points is `docs/dhf-spec.md` (English:
 probes, and the receipts. Read it with:
 
 ```
-python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-version 2.1.333
+python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-version 2.1.334
 ```
 
 Limits of the evidence:
 
 - The Codex CLI receipts come from the reference setup of the source
-  repository: one Mac, Codex CLI 0.172.0. The Codex adapter in this repository
-  is a later build that passes the tests here and has no host receipt of its
-  own. See `docs/adapters/codex.md`.
-- The local Claude Code receipts were taken on 2026-12-01 from an installation
-  made from this repository: Claude Code 2.1.333, one Mac, the private probe
+  repository: one Mac, Codex CLI 0.172.0. Most of them name an
+  earlier build of the Guard. Two receipts of 2026-12-02 were taken on the
+  build of `v0.3.0`, installed there through the source repository: the owner
+  command rule and the profile line at session start. See
+  `docs/adapters/codex.md`.
+- The local Claude Code receipts were taken on 2026-12-02 from an installation
+  made from this repository: Claude Code 2.1.334, one Mac, the private probe
   repository `bryanzk/dhf-host-probe`, sessions started with `claude -p`. All
   seven functions have receipts there. The executing agent session ran the
   probes, not the owner. See `docs/adapters/claude-code.md`.
 - On Claude Code, Position, Empower, and Contain leave an audit trail only;
   they are not a hard boundary.
 - A cloud session with one repository has receipts for Restrict, Observe, and
-  Thread (2026-12-01, a cloud scheduled-task run that the executing agent
+  Thread (2026-12-02, a cloud scheduled-task run that the executing agent
   session started). Position, Empower, and Contain are not wired there. A cloud thread in a claude.ai Project runs no
   repository hook.
 - A Claude Code receipt names the adapter build that was probed. A receipt of

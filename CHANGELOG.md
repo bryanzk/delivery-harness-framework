@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## v0.3.1
+
+No code change. Host receipts for `v0.3.0`, all of 2026-12-02.
+
+- Codex CLI 0.172.0, two new probes, both pass:
+  `empower.owner-command-from-session` (a session that runs
+  `codex-task profile` is blocked; `codex-task status` is not) and
+  `thread.session-start-profile-line` (the model quotes the profile line
+  without a tool call). The sessions were started with `codex exec`. Whether
+  the host shows the line to the person at the keyboard is not verified.
+- Claude Code 2.1.334, local: the thirteen probes were run again on the
+  adapter build of `v0.3.0`, and the new probe `thread.cc-local-profile-line`
+  passes. Fourteen probes pass.
+- Claude Code 2.1.334, cloud session with one repository: the five probes
+  were run again on the adapter build of `v0.3.0` and pass.
+- New entry `compaction-events-claude-code-local` under `supporting`: which
+  hook events fire around a manual and an automatic compaction on the local
+  Claude Code host, and whether their output reaches the model. It is an
+  observation with a recording hook. No adapter file registers anything for
+  compaction.
+
 ## v0.3.0
 
 - Codex adapter, Guard: a shell call whose text runs `codex-task` with
