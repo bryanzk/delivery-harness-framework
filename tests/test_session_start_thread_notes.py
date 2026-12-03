@@ -349,6 +349,55 @@ class SessionStartThreadNotesTest(unittest.TestCase):
             self.assertIn(f"head={HEAD[:7]} [computed now]", context)
             self.assertIn(f"stale: HEAD is now {HEAD[:7]}]", context)
 
+    def test_compaction_start_rereads_every_item_and_marks_the_phase(self):
+        """SHI-701: the start that follows a compaction reads the notes, facts, profile and phase again."""
+        for root, hook, receipts in ((self.claude, CLAUDE_HOOK, self.claude), (self.codex, CODEX_HOOK, self.codex / "harness")):
+            with self.subTest(hook=hook.name):
+                receipts.mkdir(parents=True, exist_ok=True)
+                self.owner_state(root, "review")
+                thread_notes.set_value(root, self.cwd, "next_safe_task", "value A before the session")
+                first = self.start(hook, source="startup")
+                self.assertIn('next_safe_task="value A before the session" [agent, ', first)
+                # The Codex hook cannot read the session declaration here, so it shows the owner record as phase_record.
+                key = "phase" if hook == CLAUDE_HOOK else "phase_record"
+                self.assertIn(f'{key}="review" [owner record, ', first)
+                self.assertIn(", as of session start]", first)
+                self.assertNotIn("as of compaction", first)
+
+                thread_notes.set_value(root, self.cwd, "next_safe_task", "value B after the start")
+                thread_notes.add_item(root, self.cwd, "facts", "fact written after the start")
+                state_records.write_declaration(root / "task-state", self.cwd, "development", "TEST", "2h", None)
+                after = self.start(hook, source="compact")
+                self.assertRegex(after, r'next_safe_task="value B after the start" \[agent, [^,]+, HEAD aaaaaaa\]')
+                self.assertNotIn("value A", after)
+                self.assertIn('confirmed_facts="fact written after the start" [owner record, ', after)
+                self.assertIn("profile=governed [owner record", after)
+                self.assertIn(f'{key}="development" [owner record, ', after)
+                self.assertIn(", as of compaction]", after)
+                self.assertNotIn("as of session start", after)
+
+                for source in ({"source": "resume"}, {"source": "clear"}, {"source": "not a source"}, {"source": 7}, {}):
+                    other = self.start(hook, **source)
+                    self.assertIn(", as of session start]", other, source)
+                    self.assertNotIn("as of compaction", other, source)
+                    self.assertIn("value B after the start", other, source)
+
+                # A recovery helper that runs out of time costs its own lines, never the notes.
+                write(self.repo / "scripts/harness_recover.py", "import time\ntime.sleep(30)\n")
+                slow = self.start(hook, source="compact")
+                self.assertIn('next_safe_task="value B after the start" [agent, ', slow)
+                self.assertIn(", as of compaction]", slow)
+                receipt = json.loads((receipts / "bearing-receipt.json").read_text())
+                self.assertEqual(receipt["last_outcome"], "notes_only")
+                (self.repo / "scripts/harness_recover.py").unlink()
+
+        # With nothing to show, a helper that runs out of time gives no text and a timeout receipt.
+        empty = self.root / "empty"
+        write(empty / ".git/HEAD", HEAD)
+        write(empty / "scripts/harness_recover.py", "import time\ntime.sleep(30)\n")
+        self.assertEqual(self.start(CODEX_HOOK, cwd=str(empty), source="compact"), "")
+        self.assertEqual(json.loads((self.codex / "harness/bearing-receipt.json").read_text())["last_outcome"], "timeout")
+
     def test_read_only_git_and_bad_head_after_helper_timeout(self):
         (self.repo / ".git/HEAD").unlink()
 

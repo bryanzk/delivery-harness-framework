@@ -103,7 +103,10 @@ class ClaudeCodeBearingTest(unittest.TestCase):
     def test_every_source_gets_the_same_items(self):
         self.helper(HELPER % repr(STATE))
         texts = [self.context(self.start(source)) for source in SOURCES]
-        self.assertEqual(len(set(texts)), 1, "startup, resume, clear, compact, and fork get the same text")
+        # Every source gets the same items; only the phase line of the start after a compaction says when it was read.
+        self.assertEqual(texts[SOURCES.index("compact")].count("as of compaction]"), 1)
+        texts = [text.replace("as of compaction]", "as of session start]") for text in texts]
+        self.assertEqual(len(set(texts)), 1, "startup, resume, clear, compact, and fork get the same items")
         self.assertEqual(self.keys(texts[0]), ITEMS)
         for expected in (NO_RECORD, '- helper_phase="review" [helper, time unknown]',
                          '- next_safe_task="run the gate" [helper, time unknown]',

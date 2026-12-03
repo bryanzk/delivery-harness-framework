@@ -312,8 +312,9 @@ does not depend on the host's own session restore.
 - All session reads use `CLAUDE_PROJECT_DIR`, falling back to the payload's
   `cwd` as the Guard does. The hook combines the recovery helper, worktree
   notes, owner facts, and the terminal phase and profile records. The Guard
-  re-reads the phase on each tool call. The phase line shows the session-start
-  snapshot. The helper and agent phase lines provide clues.
+  re-reads the phase on each tool call. The phase line says when it was read:
+  `as of compaction` for the source `compact`, `as of session start` for every
+  other source. The helper and agent phase lines provide clues.
 - Data lines label their sources as `owner record`, `helper`, `computed now`,
   `agent`, or `agent finding, not a receipt`. Placeholders use `no source`.
   Missing times show `time unknown`. An item with a different HEAD or an age
@@ -342,8 +343,9 @@ does not depend on the host's own session restore.
   repairs nothing.
 
 Two host probes of this build quote lines of the text in `claude -p` sessions:
-the profile line and the note of the agent. Behavior after a compaction is not
-verified for this build. The registration check cannot run
+the profile line and the note of the agent. After a compaction the hook reads
+every record again and injects the text again; tests cover this, and there is
+no host receipt of this build for it yet. The registration check cannot run
 when its own registration is missing or when the host has turned every hook
 off; then no hook runs and nothing is reported. A setting from
 `--settings` or from another settings file is not read.
@@ -623,5 +625,5 @@ The session-start hook injects these records. One host probe covers the path
 from `note set` in one session to the injected line in the next
 (`thread.cc-local-note-roundtrip`, sessions started with `claude -p`). The
 reminder has no hook registration. The hook is registered for every source of
-`SessionStart`, `compact` included; whether its text reaches the model after a
-compaction is not verified.
+`SessionStart`, `compact` included, and reads every record again on each run;
+there is no host receipt yet for its text after a compaction.
