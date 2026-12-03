@@ -4,13 +4,10 @@ Status: adapter and installer are in the repository and tested. Installed only i
 `bryanzk/dhf-host-probe`, a private probe repository, and the owner's command
 under `~/.claude/dhf/` of one Mac; not installed in any working repository.
 
-Host probes ran on 2026-12-02 on Claude Code 2.1.334, and their receipts are in
-`docs/dhf-conformance.json`. The local probes ran on the adapter build of
-release `v0.4.1`. The cloud probes ran on the build of `v0.3.0` and were not
-run again on this build. The source here is newer by one change of release
-`v0.4.4`: the audit line of a note write moved to the notes directory. No host
-probe has run on that build, and `require-receipt` fails for it until the
-probes are run again.
+Host probe receipts are in `docs/dhf-conformance.json`. The local probes ran
+on 2026-12-03 on Claude Code 2.1.335, on the adapter build of release
+`v0.4.4`. The cloud probes ran on 2026-12-02 on Claude Code 2.1.334, on the
+build of `v0.3.0`, and were not run again on this build.
 
 - Local session: all seven functions are `enforced_verified`. Fifteen probes
   passed. One of them is new: a note that one session writes with `dhf-task
@@ -570,7 +567,7 @@ What follows for the adapter:
 
 ## Not done
 
-- No host probe of this build on a host version other than 2.1.334, and none
+- No host probe of this build on a host version other than 2.1.335, and none
   in an interactive session. Probes are defined in `docs/dhf-conformance.json`.
 - No probe in a cloud session that the owner opens by hand. The five cloud
   probes ran in a cloud scheduled-task run.
