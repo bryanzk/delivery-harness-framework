@@ -241,15 +241,33 @@ including the full installed command path and protected paths in note text.
 The session-start hook injects these records. The reminder has no hook
 registration. Nothing is injected again after a compaction.
 
-Limit found on the host on 2026-12-02 (Codex CLI 0.172.0, `codex exec
---sandbox workspace-write`): `codex-task note set` fails in a session with
-`STATE_IO_ERROR: the record file cannot be written`, exit 2. `note show` runs,
-and `fact add` is blocked by the Guard. The cause was not isolated. The
-sandbox of that mode does not allow a write outside the workspace, and a note
-write goes to two places outside it: the note file under
-`$CODEX_HOME/thread-state` and the audit file
-`$CODEX_HOME/task-state/audit.jsonl`. The second directory also holds the
-owner's records (profile, declarations, grants, facts), so it must not become
-writable for a session. An agent in such a session cannot write a note on
-Codex, and this release has no supported way to change that. No host probe
-covers a successful note write on Codex.
+A note write from a sandboxed session needs one owner setting. The
+`workspace-write` sandbox does not allow a write outside the workspace, and
+the notes are outside it. On 2026-12-02 (Codex CLI 0.172.0) `codex-task note
+set` failed in such a session with `STATE_IO_ERROR`, exit 2. Since release
+`v0.4.4` a note write touches only `$CODEX_HOME/thread-state`: the note file,
+its lock file, and the audit file `thread-state/audit.jsonl`. It no longer
+writes to `$CODEX_HOME/task-state`, which holds the owner's records (profile,
+declarations, grants, facts) and must not be writable for a session. An audit
+line of `fact` stays in `task-state/audit.jsonl`.
+
+To let an agent write notes, the owner does two things:
+
+```toml
+# ~/.codex/config.toml
+[sandbox_workspace_write]
+writable_roots = ["/absolute/path/of/.codex/thread-state"]
+```
+
+and creates that directory once (`mkdir -m 700 ~/.codex/thread-state`): a
+session cannot create it, because its parent is not writable.
+
+With this setting the shell of a session can also change the note files and
+their audit file directly, without the command. Notes are the agent's own
+records and authorize nothing, so this adds no authority; it means that the
+audit file of the notes is not evidence against the agent that wrote it.
+
+Checked on 2026-12-03 before the release, with the command run from the source
+tree in one `codex exec --sandbox workspace-write` session that had this
+writable root: `note set` and `note show` exit 0, and nothing under
+`task-state` changed. No host probe of an installed build covers this yet.

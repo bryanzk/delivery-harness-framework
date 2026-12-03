@@ -14,7 +14,7 @@ setup.
 
 ## Status
 
-- The current release is `v0.4.3`; the first one was `v0.1.0`. A release has a
+- The current release is `v0.4.4`; the first one was `v0.1.0`. A release has a
   tag and a sha256 manifest of every file
   (`scripts/build_release_manifest.py`). `CHANGELOG.md` lists the changes.
 - In this repository: the specification, the host conformance table, the
@@ -80,9 +80,10 @@ Limits of the evidence:
   probes ran on the build of `v0.4.1` on 2026-12-02. On Codex, one probe ran on
   that build: the profile line at session start. The five cloud probes were
   not run again; their receipts are of the build of `v0.3.0`.
-- On Codex, `codex-task note set` failed in a session started with the
-  `workspace-write` sandbox: the note file and its audit file are outside the workspace. See
-  `docs/adapters/codex.md`.
+- On Codex, an agent in a session started with the `workspace-write` sandbox
+  can write a note only after the owner makes the notes directory a writable
+  root of the sandbox. Since `v0.4.4` a note write touches that directory only.
+  See `docs/adapters/codex.md`. No host probe of an installed build covers it.
 - On Claude Code, Position, Empower, and Contain leave an audit trail only;
   they are not a hard boundary.
 - A cloud session with one repository has receipts for Restrict, Observe, and

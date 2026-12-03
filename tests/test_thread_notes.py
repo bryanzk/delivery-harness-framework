@@ -227,8 +227,11 @@ class ThreadNotesTest(unittest.TestCase):
                 self.assertEqual(json.loads(cli("note", "show", "--json")[1])["facts"][0]["value"], "owner fact")
                 self.assertEqual(cli("fact", "drop", "1", terminal=True)[0], 0)
                 self.assertEqual(notes.load_facts(state, self.cwd), {"facts": []})
-                audit_text = (state / "task-state" / "audit.jsonl").read_text()
+                audit_text = (state / "thread-state" / "audit.jsonl").read_text()
                 records = [json.loads(line) for line in audit_text.splitlines()]
+                self.assertEqual({record["event"] for record in records}, {"note_write"})
+                owner_records = (state / "task-state" / "audit.jsonl").read_text().splitlines()
+                self.assertEqual([json.loads(line)["event"] for line in owner_records], ["refused", "fact_write", "fact_write"])
                 rejected = [record for record in records if record.get("reason") == "SECRET_TEXT"]
                 self.assertEqual(len(rejected), len(SECRETS))
                 for value, record in zip(SECRETS, rejected):
@@ -236,6 +239,19 @@ class ThreadNotesTest(unittest.TestCase):
                     self.assertEqual(record["length"], len(value))
                     self.assertNotIn("sha256", record)
                     self.assertIn("at", record)
+                # A session that may write only the notes directory can still write a note.
+                owner = state / "task-state"
+                locked = [owner, *owner.rglob("*")]
+                modes = {path: path.stat().st_mode for path in locked}
+                try:
+                    for path in locked:
+                        path.chmod(0o555 if path.is_dir() else 0o444)
+                    self.assertEqual(cli("note", "set", "next", "owner records read-only")[:2],
+                                     (0, f"workspace={self.cwd}"))
+                    self.assertIn("next_safe_task owner records read-only", cli("note", "show")[1])
+                finally:
+                    for path, mode in modes.items():
+                        path.chmod(mode)
 
     def test_both_guards(self):
         home = self.root / "home"

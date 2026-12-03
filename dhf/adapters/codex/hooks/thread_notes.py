@@ -230,7 +230,9 @@ def _audit(state_root: Path, operation: str, key: str, value: str, at: str, *, r
         record["reason"] = reason
     else:
         record["sha256"] = hashlib.sha256(value.encode("utf-8", "surrogatepass")).hexdigest()[:12]
-    state_records.append_audit(state_root / "task-state", record)
+    # A note is the agent's record: its audit line stays in the notes directory, so that a
+    # session which may write notes needs no write access to the owner's records.
+    state_records.append_audit(state_root / ("task-state" if key == "facts" else "thread-state"), record)
 
 
 def _change(state_root: Path, raw_cwd: str, operation: str, key: str, value, now: datetime | None) -> Path:
