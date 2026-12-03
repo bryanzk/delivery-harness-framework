@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.4.3
+
+No code change. One host observation of 2026-12-03 on Codex CLI 0.172.0.
+
+- New entry `compaction-events-codex-cli` under `supporting`: which hook
+  events fire around an automatic compaction on Codex, and which hook outputs
+  the host puts into the session record. It is an observation with a
+  recording hook, run by the owner. No adapter file registers anything new.
+- Entry `compaction-probe` moves from `no_signal` to `observed`: the installed
+  hook gave `compaction_ordinal=1` at the next prompt after each of three
+  automatic compactions. A manual compaction was not observed.
+- `docs/adapters/codex.md` states both.
+
 ## v0.4.2
 
 No code change. Host receipts for `v0.4.1`, all of 2026-12-02.
