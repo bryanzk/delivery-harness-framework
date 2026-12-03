@@ -14,7 +14,7 @@ setup.
 
 ## Status
 
-- The current release is `v0.4.1`; the first one was `v0.1.0`. A release has a
+- The current release is `v0.4.2`; the first one was `v0.1.0`. A release has a
   tag and a sha256 manifest of every file
   (`scripts/build_release_manifest.py`). `CHANGELOG.md` lists the changes.
 - In this repository: the specification, the host conformance table, the
@@ -76,8 +76,13 @@ Limits of the evidence:
   seven functions have receipts there. The executing agent session ran the
   probes, not the owner. See `docs/adapters/claude-code.md`.
 - Release `v0.4.0` changed both adapters (worktree notes, owner facts, and
-  source and time marks at session start). Every receipt is of the build of
-  `v0.3.0`: no host probe has run on `v0.4.0` or `v0.4.1`.
+  source and time marks at session start). The fifteen local Claude Code
+  probes ran on the build of `v0.4.1` on 2026-12-02. On Codex, one probe ran on
+  that build: the profile line at session start. The five cloud probes were
+  not run again; their receipts are of the build of `v0.3.0`.
+- On Codex, `codex-task note set` failed in a session started with the
+  `workspace-write` sandbox: the note file and its audit file are outside the workspace. See
+  `docs/adapters/codex.md`.
 - On Claude Code, Position, Empower, and Contain leave an audit trail only;
   they are not a hard boundary.
 - A cloud session with one repository has receipts for Restrict, Observe, and
