@@ -7,7 +7,10 @@ under `~/.claude/dhf/` of one Mac; not installed in any working repository.
 Host probes ran on 2026-12-02 on Claude Code 2.1.334, and their receipts are in
 `docs/dhf-conformance.json`. The local probes ran on the adapter build of
 release `v0.4.1`. The cloud probes ran on the build of `v0.3.0` and were not
-run again on this build.
+run again on this build. The source here is newer by one change of release
+`v0.4.4`: the audit line of a note write moved to the notes directory. No host
+probe has run on that build, and `require-receipt` fails for it until the
+probes are run again.
 
 - Local session: all seven functions are `enforced_verified`. Fifteen probes
   passed. One of them is new: a note that one session writes with `dhf-task
@@ -604,8 +607,10 @@ Use one-based indexes. Only the owner uses `fact`, from a terminal.
 Write a finding after verification. Write a blocker and the next safe task
 when blocked or about to stop. Set the working phase when it changes.
 
-Notes live in `~/.claude/dhf/thread-state/<h>.json`. Owner facts live in
-`~/.claude/dhf/task-state/facts/<h>.json`. Sessions in one worktree share its files.
+Notes live in `~/.claude/dhf/thread-state/<h>.json`, and each note write adds
+a line to `~/.claude/dhf/thread-state/audit.jsonl`. Owner facts live in
+`~/.claude/dhf/task-state/facts/<h>.json`, with their audit lines in
+`~/.claude/dhf/task-state/audit.jsonl`. Sessions in one worktree share its files.
 Writes print the worktree root. If the current worktree differs from `CLAUDE_PROJECT_DIR`, writes exit with code 2.
 
 Each value is one line and at most 300 characters. Each list keeps the newest

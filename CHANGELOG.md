@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.4.4
+
+- The audit line of a note write moves from `task-state/audit.jsonl` to
+  `thread-state/audit.jsonl`, on both adapters. A note write now touches the
+  notes directory only. On Codex this lets the owner make that one directory a
+  writable root of the `workspace-write` sandbox, so that an agent can write
+  notes without write access to the owner's records. An audit line of `fact`
+  stays in `task-state/audit.jsonl`. Earlier `note_write` lines stay where
+  they are.
+- `docs/adapters/codex.md` gives the owner's setting and its limit.
+- Checked in one sandboxed `codex exec` session from the source tree. No host
+  probe of an installed build yet.
+
 ## v0.4.3
 
 No code change. One host observation of 2026-12-03 on Codex CLI 0.172.0.
