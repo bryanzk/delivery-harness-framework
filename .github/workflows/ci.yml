@@ -15,7 +15,12 @@ concurrency:
 jobs:
   test:
     name: test (${{ matrix.name }})
-    runs-on: ${{ matrix.os }}
+    # The macOS job runs on the owner's own Mac (label dhf-ci) for a push to main
+    # and for a pull request from a branch of this repository. A pull request
+    # from a fork runs on a GitHub machine. This repository is public: its
+    # setting "require approval for all external contributors" must stay on,
+    # because a fork can change this file.
+    runs-on: ${{ (matrix.own_runner && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON('["self-hosted", "macOS", "dhf-ci"]') || matrix.os }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
@@ -28,6 +33,7 @@ jobs:
           # The Python that macOS ships (3.9) is the one a hook runs under on a Mac.
           - name: macos, system python
             os: macos-latest
+            own_runner: true
             setup: ""
             python: /usr/bin/python3
     env:
