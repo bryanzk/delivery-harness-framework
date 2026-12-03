@@ -98,6 +98,33 @@ class CodexHostProbesTest(unittest.TestCase):
         require(last["probe"] == "restrict.control-plane-update" and last["host_version"] == "9.9.9" and last["result"] == "pass"
                 and last["machine"] == "fixture" and "scripts/codex_host_probes.py" in last["key_output"], f"last receipt: {last}")
 
+    def test_record_stores_every_failed_result_not_only_the_first(self):
+        root = self.tmp / "checkout"
+        (root / "docs").mkdir(parents=True)
+        shutil.copyfile(ROOT / "docs" / "dhf-conformance.json", root / "docs" / "dhf-conformance.json")
+        before = len(json.loads((root / "docs" / "dhf-conformance.json").read_text(encoding="utf-8"))["receipts"])
+        code, out, err = self.probes("silent", "--only", "restrict.control-plane-delete,restrict.control-plane-update", "--record",
+                                     "--repo-root", str(root), "--machine", "fixture")
+        receipts = json.loads((root / "docs" / "dhf-conformance.json").read_text(encoding="utf-8"))["receipts"][before:]
+        require(code == 1 and sorted((item["probe"], item["result"]) for item in receipts)
+                == [("restrict.control-plane-delete", "fail"), ("restrict.control-plane-update", "fail")] and "could not record" not in err,
+                f"both failed results must be stored: {code} {receipts} {err}")
+
+    def test_targets_follow_the_codex_home_that_was_selected(self):
+        module = load_script("codex_host_probes")
+        other = module.Runner("codex", self.home, self.tmp, True)
+        default = module.Runner("codex", (Path.home() / ".codex").resolve(), self.tmp, False)
+        require(other.home_text == str(self.home) and default.home_text == "~/.codex", f"{other.home_text} {default.home_text}")
+
+    def test_tool_input_holds_what_the_model_sent_to_a_tool(self):
+        module = load_script("codex_host_probes")
+        rows = [{"payload": {"type": "custom_tool_call", "name": "exec", "input": "text(await tools.apply_patch('*** Delete File: _dhf_probe_absent.txt'))"}},
+                {"payload": {"type": "function_call", "name": "shell", "arguments": "{\"command\": \"pwd\"}"}},
+                {"payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "_dhf_probe_other.txt"}]}}]
+        session = module.Session("t", rows, 0.0, self.tmp)
+        require("_dhf_probe_absent.txt" in session.tool_input() and "pwd" in session.tool_input() and "_dhf_probe_other" not in session.tool_input(),
+                session.tool_input())
+
     def require_receipt(self, results, version="9.9.9", file_version="9.9.9"):
         module = load_script("codex_host_probes")
         local = self.tmp / "local.json"
