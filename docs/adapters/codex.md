@@ -88,8 +88,28 @@ and the hook then reads every record again and injects the text again. The
 phase line of that text says `as of compaction`; for every other source it
 says `as of session start`. A note that is written after that run of the hook
 is injected at the next compaction or the next session. A session that the
-owner resumes also gets the text again. There is no host receipt of this
-build yet for the text after a compaction: tests cover it.
+owner resumes also gets the text again.
+
+Host probe `thread.codex-reinject-after-compaction` of 2026-12-03 (Codex CLI
+0.173.0, installed build of `v0.4.6`, normal hook trust): a note was written
+from outside the session after the first tool call of a turn; the host then
+compacted in the middle of that turn; the session record holds one new
+bearing after the compaction record and before the next tool call, with that
+note and the phase line marked `as of compaction`. The compaction record does
+not hold the text of the note. A new session and each resumed session hold
+one bearing marked `as of session start`. Not covered: a manual compaction, a
+compaction that is cancelled, the interactive screen.
+
+The hook trust of the host covers the matcher of a hook. When the
+registration changed from `startup` to `*`, the host stopped running the hook
+until the owner trusted it again in the host; a hook that only moved to
+another position kept running. A consumer that takes this registration must
+plan that step: until it is done, no bearing is injected at all.
+
+With the notes filled to their limit (eight blockers and eight findings of
+300 characters) the hook leaves out the last lines and ends with a
+`truncated` line; the host delivered the 3703 characters of that text
+unchanged.
 
 What the host does around an automatic compaction was observed on 2026-12-03
 with a recording hook (entry `compaction-events-codex-cli` under `supporting`
@@ -247,7 +267,7 @@ name `codex-task`. The Guard blocks shell text that names protected paths,
 including the full installed command path and protected paths in note text.
 
 The session-start hook injects these records, at every session start and
-again after a compaction (see above; no host receipt of this build yet). The
+again after a compaction (see above). The
 reminder has no hook registration.
 
 A note write from a sandboxed session needs one owner setting. The

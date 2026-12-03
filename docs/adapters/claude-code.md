@@ -344,8 +344,13 @@ does not depend on the host's own session restore.
 
 Two host probes of this build quote lines of the text in `claude -p` sessions:
 the profile line and the note of the agent. After a compaction the hook reads
-every record again and injects the text again; tests cover this, and there is
-no host receipt of this build for it yet. The registration check cannot run
+every record again and injects the text again. Host probe
+`thread.cc-local-reinject-after-compaction` of 2026-12-03 (Claude Code
+2.1.335, build of `v0.4.6`): after each of four automatic compactions the
+session record holds one `hook_additional_context` attachment before the next
+tool call, with a note that was written from outside the session after its
+start and the phase line marked `as of compaction`. Not covered on this
+build: a manual compaction, a compaction that is cancelled. The registration check cannot run
 when its own registration is missing or when the host has turned every hook
 off; then no hook runs and nothing is reported. A setting from
 `--settings` or from another settings file is not read.
@@ -626,4 +631,5 @@ from `note set` in one session to the injected line in the next
 (`thread.cc-local-note-roundtrip`, sessions started with `claude -p`). The
 reminder has no hook registration. The hook is registered for every source of
 `SessionStart`, `compact` included, and reads every record again on each run;
-there is no host receipt yet for its text after a compaction.
+probe `thread.cc-local-reinject-after-compaction` covers an automatic
+compaction.

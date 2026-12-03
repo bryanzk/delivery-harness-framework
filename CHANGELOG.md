@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.4.7
+
+No code change. Host receipts for `v0.4.6`, all of 2026-12-03 (SHI-701).
+
+- Codex CLI 0.173.0, new probe `thread.codex-reinject-after-compaction`, with
+  the installed registration and normal hook trust: after an automatic
+  compaction in the middle of a turn the session record holds one new bearing
+  before the next tool call, with a note that was written from outside the
+  session during that turn. A new session and a resumed session each hold one
+  bearing.
+- The hook trust of that host covers the matcher of a hook: the changed
+  registration did not run until the owner trusted it in the host. The
+  adapter document says so.
+- Claude Code 2.1.335, local, new probe
+  `thread.cc-local-reinject-after-compaction` on the adapter build of
+  `v0.4.6`: after each of four automatic compactions the session record holds
+  one new bearing before the next tool call, with a note written after the
+  session start. Eleven of the local probes were run again on this build and
+  pass; the receipts of the other three local probes stay of the build of
+  `v0.4.4`.
+- Not covered on either host: a manual compaction on this build, a compaction
+  that is cancelled, the interactive screen.
+- Codex CLI moved from 0.172.0 to 0.173.0 on the reference machine on
+  2026-12-03. The other Codex host probes have receipts on 0.172.0 only, so
+  the new Codex probe has a receipt but is not yet in the list of its cell;
+  it joins when the set is run again on 0.173.0.
+
 ## v0.4.6
 
 The bearing is read and injected again after a compaction (SHI-701).
