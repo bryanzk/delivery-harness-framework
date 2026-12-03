@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.4.8
+
+The host probes of the Codex adapter as one command (SHI-703).
+
+- New `scripts/codex_host_probes.py`: runs twelve host probes of Codex CLI
+  with `codex exec` and judges each by what the host and the hooks wrote (the
+  session record, the Guard's decision records, the observer's records, the
+  bearing receipt), not by the model's answer. Four probes need
+  `--owner-steps` and two need `--governed-repo`; without the option they are
+  reported as not run. A test fails when the table gets a Codex host probe
+  that the script neither runs nor lists as not automated.
+- `scripts/dhf_conformance.py require-receipt --local-receipt FILE` counts
+  the results that the script wrote on this machine, for the same host
+  version only. A consumer can then accept a new Codex version on a machine
+  when the probes pass there, before a release of this repository records it.
+- Receipts of 2026-12-03 on Codex CLI 0.173.0 for those twelve probes, run by
+  the script in the owner's terminal: thirteen sessions, about four minutes.
+- `tests/test_conformance.py` reads the probed host version from the table
+  and no longer names one.
+- `thread.codex-reinject-after-compaction` stays out of the list of its cell:
+  the script does not run it, and the list of a cell is the set that must pass
+  on a host version.
+
 ## v0.4.7
 
 No code change. Host receipts for `v0.4.6`, all of 2026-12-03 (SHI-701).
