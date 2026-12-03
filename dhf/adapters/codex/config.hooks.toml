@@ -3,8 +3,11 @@
 # runtime/hook-registration.json is generated from it.
 # ~/.codex/hooks.json belongs to other tools: do not register a DHF hook there.
 
+# First SessionStart group. It runs at every session start, whatever the
+# source: the host starts a session again after a compaction (source
+# "compact"), and the bearing is then read and injected again.
 [[hooks.SessionStart]]
-matcher = "startup"
+matcher = "*"
 [[hooks.SessionStart.hooks]]
 type = "command"
 command = "/usr/bin/python3 ~/.codex/hooks/session_bearing.py"

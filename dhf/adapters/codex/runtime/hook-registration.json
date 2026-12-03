@@ -24,7 +24,7 @@
   "matchers": {
     "SessionStart": [
       [
-        "startup",
+        "*",
         "/usr/bin/python3 ~/.codex/hooks/session_bearing.py"
       ],
       [

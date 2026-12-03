@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.4.6
+
+The bearing is read and injected again after a compaction (SHI-701).
+
+- Codex adapter: `hooks/session_bearing.py` is registered for every source of
+  `SessionStart` (matcher `"*"`; it was `"startup"`). The host starts a session
+  again with source `compact` after a compaction, so the notes, owner facts,
+  profile, phase and HEAD are read again at that point. A resumed session also
+  gets the text again. A consumer that installs the adapter must take the new
+  `config.hooks.toml` and `runtime/hook-registration.json` together; with the
+  old registration `registration_check.py` reports a changed matcher.
+- Both adapters: the phase line says `as of compaction` when the source is
+  `compact`, and `as of session start` for every other source. The Claude Code
+  hook was already registered for every source.
+- A note written after that run of the hook is injected at the next
+  compaction or the next session.
+- A recovery helper that runs out of time costs its own lines only: the notes
+  are still injected (receipt `notes_only`). A test now holds this for the
+  source `compact` on both adapters.
+- No host receipt of this build yet. The conformance table does not change in
+  this release.
+
 ## v0.4.5
 
 No code change. Host receipts for `v0.4.4`, all of 2026-12-03.

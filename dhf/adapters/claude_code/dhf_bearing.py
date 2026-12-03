@@ -117,6 +117,8 @@ def main() -> int:
             phase_loader=None if cloud else lambda: {"record": records.phase_status(state_dir, where)},
             thread_notes=notes, state_root=None if cloud else target,
             context_limit=CONTEXT_LIMIT - (len(diagnostics) + 1 if diagnostics else 0),
+            # The host starts this hook again after a compaction: say when the phase line was read.
+            snapshot="compaction" if payload.get("source") == "compact" else "session start",
         )
         text = "\n".join(part for part in (context, diagnostics) if part)
         if not text:

@@ -97,6 +97,23 @@ class CodexRegistrationTest(unittest.TestCase):
                     f"a mismatch must be reported to the session without blocking it: {output}")
             require((home / "config.toml").read_text(encoding="utf-8").count("harness_guard.py") == 0, "the check must never repair config.toml")
 
+            # SHI-701: the bearing hook runs at every session start, so that it runs again after a compaction.
+            expected = json.loads(expectation.read_text(encoding="utf-8"))["matchers"]["SessionStart"]
+            require(expected == [["*", "/usr/bin/python3 ~/.codex/hooks/session_bearing.py"],
+                                 ["*", "/usr/bin/python3 ~/.codex/hooks/compaction_recorder.py"],
+                                 ["startup", "/usr/bin/python3 ~/.codex/hooks/registration_check.py"]],
+                    f"SessionStart must register the bearing for every source, then the recorder, then the check: {expected}")
+            bearing_group = '[[hooks.SessionStart]]\nmatcher = "*"\n[[hooks.SessionStart.hooks]]\ntype = "command"\ncommand = "/usr/bin/python3 ~/.codex/hooks/session_bearing.py"\n'
+            require(bearing_group in template, "test fixture must find the bearing group in the template")
+            write(home / "config.toml", template)
+            output, receipt = session_start()
+            require(output is None and receipt["status"] == "match", f"the new registration must match: {receipt}")
+            write(home / "config.toml", template.replace(bearing_group, bearing_group.replace('matcher = "*"', 'matcher = "startup"')))
+            output, receipt = session_start()
+            require(receipt["status"] == "mismatch" and "SessionStart" in receipt["matchers"] and output is not None
+                    and "matcher changed on SessionStart" in output["hookSpecificOutput"]["additionalContext"],
+                    f"a bearing that still runs at startup only must be reported: {receipt}")
+
             (home / "config.toml").unlink()
             output, receipt = session_start()
             require(receipt["status"] == "config_missing" and output is not None, f"a missing config.toml is reported: {receipt}")

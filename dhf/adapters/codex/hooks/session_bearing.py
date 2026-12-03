@@ -82,8 +82,13 @@ def bearing_text(payload: dict[str, Any]) -> Any:
     return core.run(
         cwd, receipts, BUDGET_SECONDS, profile_loader=profile_loader,
         phase_loader=phase_loader(payload, home, records), thread_notes=notes, state_root=home,
-        context_limit=CONTEXT_LIMIT,
+        context_limit=CONTEXT_LIMIT, snapshot=snapshot_name(payload),
     )
+
+
+def snapshot_name(payload: dict[str, Any]) -> str:
+    """Say when the phase line was read: the host starts this hook again after a compaction."""
+    return "compaction" if payload.get("source") == "compact" else "session start"
 
 
 def load_payload() -> dict[str, Any]:

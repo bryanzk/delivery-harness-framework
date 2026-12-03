@@ -46,7 +46,7 @@ path under `~/.codex/`.
 | `config.hooks.toml` | none | The hook registration. Its content goes into `~/.codex/config.toml` |
 
 `hooks/session_bearing.py` uses the payload's `cwd` for every read, as the Guard
-does. At startup it combines the workspace helper, worktree notes, and owner
+does. At each session start it combines the workspace helper, worktree notes, and owner
 facts. It supplies `additionalContext` with the next safe action, blockers,
 confirmed facts and phase. Helper and agent phases are separate clues.
 The Guard re-reads its phase on each tool call and gives the session declaration
@@ -72,7 +72,8 @@ receipt can record `notes_only` when local continuity data supplies the output
 without a helper, along with the displayed data sources in first-appearance order (`sources`)
 and the final entry in that list (`last_source`).
 
-The registration covers startup. The host probe of this build ran four
+The registration covers every source of `SessionStart` since `v0.4.6`; before
+that it covered `startup` only. The host probe of the build of `v0.4.1` ran four
 sessions on 2026-12-02 (`codex exec`, Codex CLI 0.172.0): one quoted the
 profile line and counted the 13 lines of the text, two answered that there is
 no such line, and one answered that it cannot quote hidden session-start
@@ -80,8 +81,15 @@ instructions. The hook's receipt says `delivered` for all four. So the text
 reaches the model, and a model does not always repeat it on request. The host does not show the text to the
 person at the keyboard: on 2026-12-02 the owner opened one interactive session
 and the first screen did not hold the profile line. To see the profile, run
-`codex-task status` in a terminal. The text is not injected again after a
-compaction: the hook is registered for `startup` only.
+`codex-task status` in a terminal.
+
+After a compaction the host starts the session again with source `compact`,
+and the hook then reads every record again and injects the text again. The
+phase line of that text says `as of compaction`; for every other source it
+says `as of session start`. A note that is written after that run of the hook
+is injected at the next compaction or the next session. A session that the
+owner resumes also gets the text again. There is no host receipt of this
+build yet for the text after a compaction: tests cover it.
 
 What the host does around an automatic compaction was observed on 2026-12-03
 with a recording hook (entry `compaction-events-codex-cli` under `supporting`
@@ -238,8 +246,9 @@ In the governed profile, put `$CODEX_HOME/bin` on PATH and use the bare
 name `codex-task`. The Guard blocks shell text that names protected paths,
 including the full installed command path and protected paths in note text.
 
-The session-start hook injects these records. The reminder has no hook
-registration. Nothing is injected again after a compaction.
+The session-start hook injects these records, at every session start and
+again after a compaction (see above; no host receipt of this build yet). The
+reminder has no hook registration.
 
 A note write from a sandboxed session needs one owner setting. The
 `workspace-write` sandbox does not allow a write outside the workspace, and
