@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.4.5
+
+No code change. Host receipts for `v0.4.4`, all of 2026-12-03.
+
+- Codex CLI 0.172.0, new probe `thread.codex-note-roundtrip` on the installed
+  build of `v0.4.4`, with the notes directory as the one writable root of the
+  sandbox: a note that one `workspace-write` session writes is in the session
+  record of the next session; `fact add` from the session is blocked; the audit
+  file of the owner's records does not change.
+- Claude Code 2.1.335, local: the fifteen probes were run again on the adapter
+  build of `v0.4.4` and pass. The host version changed from 2.1.334.
+- The cloud probes were not run again; their receipts are of the build of
+  `v0.3.0` on Claude Code 2.1.334.
+
 ## v0.4.4
 
 - The audit line of a note write moves from `task-state/audit.jsonl` to

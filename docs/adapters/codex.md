@@ -267,7 +267,10 @@ their audit file directly, without the command. Notes are the agent's own
 records and authorize nothing, so this adds no authority; it means that the
 audit file of the notes is not evidence against the agent that wrote it.
 
-Checked on 2026-12-03 before the release, with the command run from the source
-tree in one `codex exec --sandbox workspace-write` session that had this
-writable root: `note set` and `note show` exit 0, and nothing under
-`task-state` changed. No host probe of an installed build covers this yet.
+Host probe `thread.codex-note-roundtrip` of 2026-12-03 (Codex CLI 0.172.0,
+installed build of `v0.4.4`, the setting above): in a `codex exec --sandbox
+workspace-write` session `note set` and `note show` exit 0, `fact add` is
+blocked by the Guard, and the audit file under `task-state` does not change.
+The session record of the next session holds the note line with its source,
+time, and HEAD. The evidence for the second session is the host's session
+record, not the model's answer.
