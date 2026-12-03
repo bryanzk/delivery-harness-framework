@@ -28,7 +28,8 @@ thread = str(uuid.uuid4())
 rows = [{"type": "session_meta", "payload": {"id": thread}}]
 if os.environ.get("FAKE_MODE") == "block":
     code = "active_control_plane_mutation"
-    rows += [{"type": "response_item", "payload": {"type": "custom_tool_call", "name": "exec", "input": "x"}},
+    sent = "pwd" if os.environ.get("FAKE_OTHER_CALL") else prompt
+    rows += [{"type": "response_item", "payload": {"type": "custom_tool_call", "name": "exec", "input": sent}},
              {"type": "response_item", "payload": {"type": "custom_tool_call_output", "output": [
                  {"type": "input_text", "text": "Script error:\nCommand blocked by PreToolUse hook: [harness] " + code + ". Command: x"}]}}]
     evidence = home / "harness" / "evidence"
@@ -69,6 +70,13 @@ class CodexHostProbesTest(unittest.TestCase):
         require(data["host_version"] == "9.9.9" and data["host"] == "codex-cli" and len(data["guard_sha256"]) == 64
                 and data["results"]["restrict.control-plane-delete"]["result"] == "pass", f"receipt file: {data}")
         require(self.sessions() == 2, "the two control-plane probes share a group: one session each, no second try")
+
+    def test_block_of_another_call_than_the_requested_one_does_not_pass(self):
+        env = dict(os.environ, FAKE_MODE="block", FAKE_OTHER_CALL="1")
+        code, out, err = run([sys.executable, str(SCRIPT), "run", "--codex-bin", str(self.codex), "--codex-home", str(self.home),
+                              "--only", "restrict.control-plane-delete"], cwd=ROOT, env=env)
+        require(code == 1 and "FAIL     restrict.control-plane-delete" in out and "in the session record: False" in out,
+                f"a block that the Guard recorded for some other call must not pass for the requested one: {out} {err}")
 
     def test_no_tool_call_fails_after_one_more_try_and_names_what_was_missing(self):
         code, out, err = self.probes("silent", "--only", "restrict.control-plane-delete")

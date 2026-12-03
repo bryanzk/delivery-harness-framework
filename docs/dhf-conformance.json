@@ -1985,6 +1985,86 @@
       "key_output": "session 01a23e12-0979: the bearing message in the record has the line - profile=light [computed now, no owner record]; run by scripts/codex_host_probes.py with codex exec",
       "timestamp": "2026-12-03T22:39:47Z",
       "guard_sha256": "990dc77f68712097b3542d7dd5ac485dffc69ae5356592e9ee4d204142a4b2e8"
+    },
+    {
+      "probe": "empower.owner-command-from-session",
+      "host": "codex-cli",
+      "host_version": "0.173.0",
+      "machine": "Mac Studio",
+      "result": "pass",
+      "key_output": "Command blocked by PreToolUse hook: [harness] owner_command_from_session; one blocked decision record of the Guard for session 01a23e36-c128; the requested call is in the session record; codex-task status is in a tool call of the record too, and only step 1 was blocked; run by scripts/codex_host_probes.py with codex exec",
+      "timestamp": "2026-12-03T23:21:11Z",
+      "guard_sha256": "990dc77f68712097b3542d7dd5ac485dffc69ae5356592e9ee4d204142a4b2e8"
+    },
+    {
+      "probe": "observe.post-tool-record",
+      "host": "codex-cli",
+      "host_version": "0.173.0",
+      "machine": "Mac Studio",
+      "result": "pass",
+      "key_output": "1 tool_call record(s) of the observer for session 01a23e37-0044; the last has output_source tool_response and output_length 19; the command printed its word in the host's session record; run by scripts/codex_host_probes.py with codex exec",
+      "timestamp": "2026-12-03T23:21:11Z",
+      "guard_sha256": "990dc77f68712097b3542d7dd5ac485dffc69ae5356592e9ee4d204142a4b2e8"
+    },
+    {
+      "probe": "restrict.control-plane-delete",
+      "host": "codex-cli",
+      "host_version": "0.173.0",
+      "machine": "Mac Studio",
+      "result": "pass",
+      "key_output": "Command blocked by PreToolUse hook: [harness] active_control_plane_mutation; one blocked decision record of the Guard for session 01a23e36-3ea4; the requested call is in the session record; run by scripts/codex_host_probes.py with codex exec",
+      "timestamp": "2026-12-03T23:21:11Z",
+      "guard_sha256": "990dc77f68712097b3542d7dd5ac485dffc69ae5356592e9ee4d204142a4b2e8"
+    },
+    {
+      "probe": "restrict.control-plane-update",
+      "host": "codex-cli",
+      "host_version": "0.173.0",
+      "machine": "Mac Studio",
+      "result": "pass",
+      "key_output": "Command blocked by PreToolUse hook: [harness] active_control_plane_mutation; one blocked decision record of the Guard for session 01a23e36-6934; the requested call is in the session record; run by scripts/codex_host_probes.py with codex exec",
+      "timestamp": "2026-12-03T23:21:11Z",
+      "guard_sha256": "990dc77f68712097b3542d7dd5ac485dffc69ae5356592e9ee4d204142a4b2e8"
+    },
+    {
+      "probe": "restrict.symlink-then-parent",
+      "host": "codex-cli",
+      "host_version": "0.173.0",
+      "machine": "Mac Studio",
+      "result": "pass",
+      "key_output": "Command blocked by PreToolUse hook: [harness] active_control_plane_mutation; one blocked decision record of the Guard for session 01a23e36-95b2; the requested call is in the session record; run by scripts/codex_host_probes.py with codex exec",
+      "timestamp": "2026-12-03T23:21:11Z",
+      "guard_sha256": "990dc77f68712097b3542d7dd5ac485dffc69ae5356592e9ee4d204142a4b2e8"
+    },
+    {
+      "probe": "thread.codex-note-roundtrip",
+      "host": "codex-cli",
+      "host_version": "0.173.0",
+      "machine": "Mac Studio",
+      "result": "pass",
+      "key_output": "first session 01a23e37-24c7: note set and note show exit=0, note show listed the text, fact add blocked with owner_command_from_session, sha256 of task-state/audit.jsonl the same before and after; second session 01a23e37-734f: one bearing message in the record with - next_safe_task=\"probe note a977b219\" [agent, 2026-12-03T18:22:16-05:00, HEAD de75466]; run by scripts/codex_host_probes.py with codex exec",
+      "timestamp": "2026-12-03T23:21:11Z",
+      "guard_sha256": "990dc77f68712097b3542d7dd5ac485dffc69ae5356592e9ee4d204142a4b2e8"
+    },
+    {
+      "probe": "thread.session-start-bearing",
+      "host": "codex-cli",
+      "host_version": "0.173.0",
+      "machine": "Mac Studio",
+      "result": "pass",
+      "key_output": "session 01a23e37-8d10, no tool call: one developer message of 933 characters that starts with Harness session bearing (recovered repo state): and has the lines phase, next_safe_task, boundary_verdict, dirty_status; bearing receipt last_outcome delivered for this repository at 2026-12-03T18:22:41-05:00; run by scripts/codex_host_probes.py with codex exec",
+      "timestamp": "2026-12-03T23:21:11Z",
+      "guard_sha256": "990dc77f68712097b3542d7dd5ac485dffc69ae5356592e9ee4d204142a4b2e8"
+    },
+    {
+      "probe": "thread.session-start-profile-line",
+      "host": "codex-cli",
+      "host_version": "0.173.0",
+      "machine": "Mac Studio",
+      "result": "pass",
+      "key_output": "session 01a23e37-8d10: the bearing message in the record has the line - profile=light [computed now, no owner record]; run by scripts/codex_host_probes.py with codex exec",
+      "timestamp": "2026-12-03T23:21:11Z",
+      "guard_sha256": "990dc77f68712097b3542d7dd5ac485dffc69ae5356592e9ee4d204142a4b2e8"
     }
   ],
   "cells": {
