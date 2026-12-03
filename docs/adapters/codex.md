@@ -150,9 +150,38 @@ The hooks run with `/usr/bin/python3`. On macOS that is Python 3.9, and every
 hook file is tested with it.
 
 A cell of the conformance table counts for the host version and the machine
-that its receipts name. After an installation from this repository, run the
-probes of `docs/dhf-conformance.json` on your host and record the receipts
-with `scripts/dhf_conformance.py record`.
+that its receipts name. After an installation from this repository, and after
+each upgrade of Codex, run the host probes on your host:
+
+```
+python3 scripts/codex_host_probes.py run --owner-steps --governed-repo <a repository with a recovery helper> \
+    --receipt ~/.codex/harness/host-probe-receipt.json
+```
+
+The script starts headless sessions (`codex exec`) and reads the host's
+session record, the decision records of the Guard, the tool-call records of
+the observer and the bearing receipt. It does not judge by the model's
+answer. It prints one line per probe and exits 0 only when every probe ran
+and passed. On the reference machine twelve probes took about four minutes
+and thirteen sessions (2026-12-03, Codex CLI 0.173.0).
+
+- Run it from a terminal, not from a Codex session.
+- `--owner-steps` lets it run the owner's commands (`codex-task profile`,
+  `declare`, `revoke`) on a scratch workspace that it makes and deletes. Only
+  the owner passes this flag. Without it four probes are reported as not run.
+- `--governed-repo` names a repository where the session-start hook has a
+  recovery helper. The session there is told to call no tool. Without it two
+  probes are reported as not run.
+- `--receipt FILE` writes the results of this machine. `scripts/dhf_conformance.py
+  require-receipt --host-version <version> --local-receipt FILE` then counts
+  them for that host version, next to the receipts of the table.
+- `--record` appends a receipt per probe to `docs/dhf-conformance.json` of
+  the checkout.
+- It does not run `thread.codex-reinject-after-compaction`: that probe needs
+  a compaction in the middle of a turn and a second process that writes a
+  note at that moment. Run it by hand as its prompt says.
+- A model does not always make the tool call it was asked for. A probe that
+  fails is tried once more before it is reported as failed.
 
 ## Profiles and declarations
 

@@ -8,7 +8,7 @@ English: [README.md](README.md)
 
 ## 现状
 
-- 当前的发布版本是 `v0.4.7`，第一个是 `v0.1.0`。每个发布版本有一个 tag，和一份所有文件的 sha256 清单（`scripts/build_release_manifest.py`）。改动见 `CHANGELOG.md`。
+- 当前的发布版本是 `v0.4.8`，第一个是 `v0.1.0`。每个发布版本有一个 tag，和一份所有文件的 sha256 清单（`scripts/build_release_manifest.py`）。改动见 `CHANGELOG.md`。
 - 本仓库有：规范、宿主一致性表、不依赖宿主的 Guard 核心、Codex 适配器、Claude Code 适配器和它的安装脚本、packet 与证据的 schema，以及检查这些内容的工具。
 - 一致性表里 Codex 格子的 `mechanism` 路径（`codex/hooks/...`、`codex/bin/...`、`scripts/sync_codex_home.sh`）是来源仓库里的路径。在本仓库，适配器在 `dhf/adapters/codex/` 下；`scripts/sync_codex_home.sh` 这个脚本不在本仓库。
 - 规范 `docs/dhf-spec.md` 用中文写。`docs/dhf-spec.en.md` 是它的英文译本，逐行对应。中文文本是权威来源。
@@ -58,6 +58,7 @@ python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-versio
 | `dhf/adapters/claude_code/` | Claude Code 适配器和它的 hook 登记 |
 | `schemas/` | DHF packet 和证据记录的 JSON schema |
 | `scripts/dhf_conformance.py` | 检查和读取一致性表；记录回执 |
+| `scripts/codex_host_probes.py` | 在已安装的 Codex 上运行 Codex 适配器的宿主探测 |
 | `scripts/build_guard_bundle.py` | 检查每个适配器带的是不是当前的核心 |
 | `scripts/install_claude_code_guard.py` | 把 Claude Code 适配器装进一个仓库 |
 | `scripts/hook_registration.py` | 检查 Codex 的 `config.toml` 里的 hook 登记 |

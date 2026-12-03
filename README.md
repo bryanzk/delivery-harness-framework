@@ -14,7 +14,7 @@ setup.
 
 ## Status
 
-- The current release is `v0.4.7`; the first one was `v0.1.0`. A release has a
+- The current release is `v0.4.8`; the first one was `v0.1.0`. A release has a
   tag and a sha256 manifest of every file
   (`scripts/build_release_manifest.py`). `CHANGELOG.md` lists the changes.
 - In this repository: the specification, the host conformance table, the
@@ -115,6 +115,7 @@ Limits of the evidence:
 | `dhf/adapters/claude_code/` | Claude Code adapter and its hook registration |
 | `schemas/` | JSON schemas of the DHF packet and of evidence records |
 | `scripts/dhf_conformance.py` | Check and read the conformance table; record receipts |
+| `scripts/codex_host_probes.py` | Run the host probes of the Codex adapter against the installed Codex |
 | `scripts/build_guard_bundle.py` | Check that each adapter carries the current core |
 | `scripts/install_claude_code_guard.py` | Install the Claude Code adapter into a repository |
 | `scripts/hook_registration.py` | Check the hook registration of a Codex `config.toml` |

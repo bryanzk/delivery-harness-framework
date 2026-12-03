@@ -77,6 +77,32 @@ def latest_receipt(data: dict[str, Any], host: str, probe_id: str, host_version:
     return max(found, key=lambda receipt: parse_time(receipt.get("timestamp")) or floor) if found else None
 
 
+def with_local_results(data: dict[str, Any], path: Path, host: str, host_version: str) -> tuple[dict[str, Any], str]:
+    """Add the results that scripts/codex_host_probes.py wrote on this machine, as receipts, when they are of this host version.
+
+    Returns the table to judge and one line that says what the file gave.
+    """
+    try:
+        local = json.loads(path.read_text(encoding="utf-8"))
+        results = local["results"]
+        found_host, found_version, stamp = local["host"], local["host_version"], local["timestamp"]
+        receipts = [
+            {"probe": probe, "host": host, "host_version": host_version, "machine": str(local.get("machine") or "this machine"),
+             "result": item["result"], "key_output": str(item.get("key_output") or ""), "timestamp": stamp}
+            for probe, item in results.items()
+            if item["result"] in ("pass", "fail")
+        ]
+    except FileNotFoundError:
+        return data, f"no results of this machine at {path}"
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        return data, f"cannot read the results of this machine at {path}: {error.__class__.__name__}"
+    if found_host != host or found_version != host_version or parse_time(stamp) is None:
+        return data, f"the results of this machine at {path} are of {found_host} {found_version}, not {host} {host_version}"
+    merged = dict(data)
+    merged["receipts"] = list(data.get("receipts", [])) + receipts
+    return merged, f"{len(receipts)} result(s) of this machine from {path}"
+
+
 def validate(data: dict[str, Any], *, raw_text: str | None = None) -> list[str]:
     errors: list[str] = []
     if data.get("schema_version") != 1:
@@ -542,6 +568,9 @@ def main(argv: list[str] | None = None) -> int:
         sub.add_argument("--host", default="codex-cli")
         if name != "probes":
             sub.add_argument("--host-version")
+        if name == "require-receipt":
+            sub.add_argument("--local-receipt", type=Path,
+                             help="results that scripts/codex_host_probes.py run --receipt wrote on this machine; they count when they are of this host version")
         if name == "doctor":
             sub.add_argument("--json", action="store_true")
             sub.add_argument("--codex-home", type=Path, help="Codex home whose Guard receipt to read (default: $CODEX_HOME or ~/.codex)")
@@ -650,9 +679,14 @@ def main(argv: list[str] | None = None) -> int:
         if host_version is None:
             print(f"ERROR: cannot detect the {args.host} version; pass --host-version", file=sys.stderr)
             return 2
+        local_note = ""
+        if args.local_receipt:
+            data, local_note = with_local_results(data, args.local_receipt.expanduser(), args.host, host_version)
         missing = missing_host_receipts(data, args.host, host_version)
         for item in missing:
             print(f"missing host probe receipt for {args.host} {host_version}: {item}", file=sys.stderr)
+        if missing and local_note:
+            print(local_note, file=sys.stderr)
         unprobed = cells_without_probe(data, args.host)
         for function in unprobed:
             print(f"no probe is defined for {args.host} {function}: the cell claims a mechanism, so define a probe and list it in the cell", file=sys.stderr)
@@ -660,7 +694,7 @@ def main(argv: list[str] | None = None) -> int:
         for item in other_build:
             print(f"receipt of another adapter build for {args.host}: {item}; run the probe again on this build", file=sys.stderr)
         if not missing and not unprobed and not other_build:
-            print(f"host probe receipts present for {args.host} {host_version}")
+            print(f"host probe receipts present for {args.host} {host_version}" + (f" ({local_note})" if local_note else ""))
         return 1 if missing or unprobed or other_build else 0
 
     views = [cell_view(data, args.host, function, host_version, datetime.now(timezone.utc)) for function in FUNCTIONS]
