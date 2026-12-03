@@ -81,7 +81,18 @@ reaches the model, and a model does not always repeat it on request. The host do
 person at the keyboard: on 2026-12-02 the owner opened one interactive session
 and the first screen did not hold the profile line. To see the profile, run
 `codex-task status` in a terminal. The text is not injected again after a
-compaction.
+compaction: the hook is registered for `startup` only.
+
+What the host does around an automatic compaction was observed on 2026-12-03
+with a recording hook (entry `compaction-events-codex-cli` under `supporting`
+in `docs/dhf-conformance.json`). In three compactions the host fired
+`PreCompact`, `PostCompact`, and then `SessionStart` with source `compact`.
+The session record holds the output of that `SessionStart` hook and of the
+next `UserPromptSubmit` hook, and not the output of the `PostCompact` hook.
+After a compaction the record also holds `compaction_ordinal=1` from
+`hooks/compaction_probe.py` at the next prompt. The model did not repeat any
+injected test value on request, so the record is the evidence, not the
+model's answer. A manual compaction was not observed.
 
 ## Install
 
