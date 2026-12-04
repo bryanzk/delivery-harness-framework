@@ -160,6 +160,19 @@ WRITING_COMMANDS = (
     "[ b > a ]",
     "test b > a",
     "echo [[ a > b ]]",
+    # Shell options around -c, and a stash push with no subcommand.
+    "bash -c -- 'touch f'",
+    "bash -c -l 'touch f'",
+    "bash -e -c 'touch f'",
+    "bash -o pipefail -c 'touch f'",
+    "bash +O extglob -c 'touch f'",
+    "sh -ec 'rm f'",
+    "zsh --no-rcs -c 'rm f'",
+    "git stash -m backup",
+    "git stash --message backup",
+    "git stash -q",
+    "git stash -- f",
+    "git stash branch x",
 )
 
 # Text that writes no file, or writes only where the rule does not look.
@@ -222,6 +235,12 @@ READING_COMMANDS = (
     "sudo -u root ls",
     "timeout 5 ls",
     "nice -n 5 ls",
+    "bash -c -- 'git status'",
+    "bash -o pipefail -c 'ls | wc -l'",
+    "bash script.sh",
+    "bash -l",
+    "git stash list -n 3",
+    "git stash show -p",
 )
 
 # Argv lists: each element is a word as written; no shell reads them.

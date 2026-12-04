@@ -318,7 +318,7 @@ _OPERATORS = ("&>>", "<<<", "<<-", ">>", ">|", "&>", "<>", "<<", ">&", "<&", "&&
 _CONTROL = {"&&", "||", ";;", ";", "|", "&", "(", ")", "\n"}
 _WRITING_NAMES = {"rm", "mv", "cp", "mkdir", "rmdir", "touch", "truncate", "chmod", "chown", "ln", "patch", "install"}
 _GIT_WRITING = {"add", "commit", "checkout", "restore", "reset", "clean", "rm", "mv", "apply", "am", "merge", "rebase", "cherry-pick", "revert"}
-_GIT_STASH_WRITING = {"push", "save", "pop", "apply", "drop", "clear"}
+_GIT_STASH_WRITING = {"push", "save", "pop", "apply", "drop", "clear", "branch", "store"}
 _GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"}
 # Words before the command name that do not name the command.
 # Reserved words before a command. A conditional or arithmetic expression can follow them.
@@ -620,10 +620,33 @@ def _argv_writes(words: list[str]) -> bool:
     if name == "git":
         return _git_writes(arguments)
     if name in _SHELLS:
-        for position, argument in enumerate(arguments):
-            if argument.startswith("-") and not argument.startswith("--") and "c" in argument[1:] and argument[1:].isalpha():
-                return position + 1 < len(arguments) and command_writes_files(arguments[position + 1])
+        script = _shell_script(arguments)
+        return script is not None and command_writes_files(script)
     return False
+
+
+def _shell_script(arguments: list[str]):
+    """The script of `sh`, `bash`, or `zsh` with `-c`, past all their options; None without `-c`."""
+    command_mode = False
+    index = 0
+    while index < len(arguments):
+        argument = arguments[index]
+        index += 1
+        if argument == "--" or argument == "-":
+            break
+        if argument.startswith("--"):
+            continue  # --login, --norc, --rcfile is not taken with -c here
+        if argument[:1] not in "-+" or len(argument) < 2:
+            index -= 1
+            break
+        flags = argument[1:]
+        if "c" in flags and argument[0] == "-":
+            command_mode = True
+        if flags[-1:] in ("o", "O"):
+            index += 1  # -o pipefail, +O extglob: the next word is the option name
+    if command_mode and index < len(arguments):
+        return arguments[index]
+    return None
 
 
 def _short_flags(argument: str, flags_without_value: str) -> str:
@@ -646,8 +669,9 @@ def _git_writes(arguments: list[str]) -> bool:
     if subcommand in _GIT_WRITING:
         return True
     if subcommand == "stash":
-        rest = [argument for argument in arguments[index + 1 :] if not argument.startswith("-")]
-        return not rest or rest[0] in _GIT_STASH_WRITING
+        rest = arguments[index + 1 :]
+        # With no subcommand, or with an option first (`git stash -m note`), stash means push.
+        return not rest or rest[0].startswith("-") or rest[0] in _GIT_STASH_WRITING
     return False
 
 
