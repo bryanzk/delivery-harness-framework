@@ -456,7 +456,7 @@ class CrossWorkspaceFileToolTest(_Hosts, unittest.TestCase):
         self.declare(self.b, "development")
         self.widen_boundary(self.a)
         self.assertEqual(self.write_both(self.b, self.a / "f")[0], "governed_write_without_phase")
-        # A Codex session line that says development is a phase of the session, not of A.
+        # A Codex session line that says development is no phase: neither of B nor of A (SHI-708).
         for state in self.states.values():
             state_records.revoke_declaration(state, str(self.b), "TEST")
         session_id = str(uuid.uuid4())
@@ -468,10 +468,19 @@ class CrossWorkspaceFileToolTest(_Hosts, unittest.TestCase):
                   {"type": "event_msg", "payload": {"type": "user_message"}}, {"type": "event_msg", "payload": {}}]
         transcript.write_text("".join(json.dumps(event) + "\n" for event in events), encoding="utf-8")
         marked = {"session_id": session_id, "transcript_path": str(transcript)}
-        self.assertEqual(self.codex(self.b, "write", {"path": str(self.b / "f"), "content": "x"}, **marked), "",
-                         "the session line gives B its phase")
-        reason = self.codex(self.b, "write", {"path": str(self.a / "f"), "content": "x"}, **marked)
-        self.assertEqual(self.code(reason), "governed_write_without_phase")
+        for target in (self.b / "f", self.a / "f"):
+            reason = self.codex(self.b, "write", {"path": str(target), "content": "x"}, **marked)
+            self.assertEqual(self.code(reason), "governed_write_without_phase", target)
+        # The owner's word in a terminal decides: declare, then revoke.
+        self.declare(self.b, "development")
+        self.assertEqual(self.codex(self.b, "write", {"path": str(self.b / "f"), "content": "x"}, **marked), "")
+        self.declare(self.b, "review")
+        self.assertEqual(self.code(self.codex(self.b, "write", {"path": str(self.b / "f"), "content": "x"}, **marked)),
+                         "governed_phase_forbids_write")
+        for state in self.states.values():
+            state_records.revoke_declaration(state, str(self.b), "TEST")
+        self.assertEqual(self.code(self.codex(self.b, "write", {"path": str(self.b / "f"), "content": "x"}, **marked)),
+                         "governed_write_without_phase")
 
     def test_a_phase_that_the_owner_declares_in_a_opens_a(self):
         self.declare(self.a, "review")

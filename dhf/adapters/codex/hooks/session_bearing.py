@@ -39,23 +39,15 @@ def _load_core():
 
 
 def phase_loader(payload: dict[str, Any], home: Path, records: Any):
-    """Read both inputs independently of the Guard's own hook payload."""
+    """The phase that the owner declared in a terminal, as the Guard reads it."""
     def load():
-        session = {}
         try:
             policy = json.loads((home / "runtime" / "tool-policy.json").read_text(encoding="utf-8"))
         except (OSError, ValueError, RecursionError):
-            return {"session": session}
+            return {"record": None}
         if not isinstance(policy, dict):
-            return {"session": session}
-        task_state = _load_sibling("task_state.py", "dhf_task_state")
-        resolver = task_state.resolve_declared_phase
-        if "message" in signature(resolver).parameters:
-            session["phase"], _ = resolver(payload, policy, message=session)
-        else:
-            session["phase"], _ = resolver(payload, policy)
-        terminal = getattr(records, "phase_status", None)
-        return {"session": session, "record": terminal(home / "task-state", payload.get("cwd"), policy) if terminal else None}
+            return {"record": None}
+        return {"record": records.phase_status(home / "task-state", payload.get("cwd"), policy)}
     return load
 
 

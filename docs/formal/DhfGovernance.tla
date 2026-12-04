@@ -12,7 +12,7 @@ CONSTANTS Workspaces,      \* workspaces (repository roots)
           Sessions,        \* agent sessions
           MaxTime,         \* the clock runs from 0 to MaxTime
           MaxTtl,          \* longest time to live of a record
-          MarkerReadable,  \* TRUE: the Guard can read the phase line of the session (Codex before 0.155.1)
+          MarkerReadable,  \* TRUE: the session record holds the owner's phase line (Codex before 0.155.1); the Guard does not read it
           ShellGap,        \* TRUE: model shell commands that write files
           HiddenShell      \* TRUE: also shell writes whose text does not show them (python3 -c, a script)
 
@@ -49,11 +49,8 @@ TerminalPhase(w) ==
   LET r == phaseRec[w] IN
   IF r.st = "ok" /\ now < r.exp THEN r.val ELSE NoPhase
 
-\* Codex governance(): the phase line of the session first, then the terminal declaration.
-\* Claude Code governance(): the terminal declaration only (MarkerReadable = FALSE).
-GuardPhase(s) ==
-  IF MarkerReadable /\ sess[s].marker # NoPhase THEN sess[s].marker
-  ELSE TerminalPhase(sess[s].ws)
+\* governance() of both hosts: the terminal declaration only. The phase line of the session is not read (SHI-708).
+GuardPhase(s) == TerminalPhase(sess[s].ws)
 
 NoDecision == [via |-> "none", kind |-> "none", target |-> CHOOSE w \in Workspaces : TRUE,
                home |-> CHOOSE w \in Workspaces : TRUE, allowed |-> FALSE, reason |-> "",

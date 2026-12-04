@@ -49,13 +49,12 @@ path under `~/.codex/`.
 does. At each session start it combines the workspace helper, worktree notes, and owner
 facts. It supplies `additionalContext` with the next safe action, blockers,
 confirmed facts and phase. Helper and agent phases are separate clues.
-The Guard re-reads its phase on each tool call and gives the session declaration
-priority over the terminal record. The hook reports a concrete owner phase only
-when its two reads agree. Otherwise it reports unknown and shows both inputs.
-On CLI 0.155.1 and later, the session declaration is unavailable and the
-terminal record supplies the Guard's phase in the governed profile.
+The phase line shows the phase that the owner declared in a terminal with
+`codex-task declare`, the one input of the Guard's phase; the Guard re-reads it
+on each tool call. A phase line in a session message (`任务模式: <phase>`) is
+not read: the owner's last declaration or revocation in a terminal decides.
 
-Data lines label their sources as `owner record`, `owner message`, `helper`,
+Data lines label their sources as `owner record`, `helper`,
 `computed now`, `agent`, or `agent finding, not a receipt`. Placeholders use
 `no source`. Missing times show `time unknown`. A recorded HEAD mismatch or
 age over 24 hours marks a retained item stale. The text carries no grant or
@@ -233,8 +232,7 @@ The owner declares the profile of a workspace in a terminal:
   owner declared for it with `codex-task declare` that allows writes, the
   whole call is blocked (`governed_write_without_phase` or
   `governed_phase_forbids_write`) and the message names that workspace. The
-  phase of the session, from its phase line or from its own workspace, does
-  not count there. The governed rules of the session's own workspace come
+  phase of the session's own workspace does not count there. The governed rules of the session's own workspace come
   first.
 - A git worktree is a workspace of its own: a session in a worktree of a
   governed repository is light until the owner sets a profile for the
@@ -298,13 +296,13 @@ rule: the host decides what happens then.
   A session runs `codex-task status` by its bare name there;
   `~/.codex/bin/codex-task status` is blocked with
   `governed_command_names_protected_path`.
-- A phase line at the start of a session (`任务模式: <phase>`) and a group
-  grant line in a session message (`成组授权: <group>`) are read only when the
-  session record has the `user_message` event right after the message. Codex
-  CLI 0.155.1 and later do not write that event (seen on 0.155.1 and 0.172.0,
-  2026-12-02). There neither line is read, and `codex-task grant-check`
-  refuses every action that needs a grant. Not repaired in this version. The owner declares a phase with
-  `codex-task declare`, and authorizes each Level 1 action one by one.
+- A group grant line in a session message (`成组授权: <group>`) is read only
+  when the session record has the `user_message` event right after the
+  message. Codex CLI 0.155.1 and later do not write that event (seen on
+  0.155.1 and 0.172.0, 2026-12-02). There the line is not read, and
+  `codex-task grant-check` refuses every action that needs a grant. Not
+  repaired in this version. The owner authorizes each Level 1 action one by
+  one.
 - The check for shell writes compares text. It does not see a write inside an
   interpreter, a script file, or `make` (`python3 -c ...`), a command name
   built from a variable, a command substitution, or an alias, files that a

@@ -1017,8 +1017,8 @@ def governance(payload: dict[str, object], names: frozenset) -> dict[str, object
 
     The owner sets a profile per workspace with `codex-task profile`. While no
     workspace has one (`names` is empty), nothing is loaded. In the governed
-    profile the phase comes from the owner's task marker in the session or
-    from `codex-task declare`; both are read by the sibling task_state module.
+    profile the phase is the one the owner declared in a terminal with
+    `codex-task declare`, read by the sibling task_state module.
     """
     if not names:
         return None
@@ -1030,9 +1030,7 @@ def governance(payload: dict[str, object], names: frozenset) -> dict[str, object
     if profile != "governed" or workspace is None:
         return None
     policy = _policy()
-    phase, _ = task_state.resolve_declared_phase(payload, policy)
-    if phase is None:
-        phase, _ = task_state.resolve_self_declared(cwd, policy)
+    phase, _ = task_state.resolve_self_declared(cwd, policy)
     _STATE["phase"] = phase
     extra = []
     try:

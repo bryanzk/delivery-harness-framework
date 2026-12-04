@@ -173,39 +173,15 @@ def render_context(recovered: dict, notes: dict | None, facts: dict | None, prof
     add("head", _short(head) if head else "unknown", "computed now")
 
     record = phase.get("record") or {}
-    session = phase.get("session")
     effective = record.get("phase")
     caveat = "" if profile.get("profile") == "governed" else " (not used by the Guard in this profile)"
     as_of = f"as of {snapshot}"
     comparisons = {}
-    if session is None:
-        if effective:
-            add("phase", _quoted(effective) + caveat, f"{_owner_mark(record)}, {as_of}", source=("owner record",))
-            comparisons["owner record"] = effective
-        else:
-            add("phase", "none declared by owner" + caveat, f"computed now, {as_of}")
+    if effective:
+        add("phase", _quoted(effective) + caveat, f"{_owner_mark(record)}, {as_of}", source=("owner record",))
+        comparisons["owner record"] = effective
     else:
-        session_phase = session.get("phase")
-        session_mark = f"owner message, {_stamp(session.get('created_at'))}"
-        if effective and effective == session_phase:
-            add("phase", _quoted(effective) + caveat,
-                f"{session_mark}; {_owner_mark(record)}; agree, {as_of}", source=("owner message", "owner record"))
-            comparisons["owner declarations"] = effective
-        else:
-            effective = None
-            add("phase", "unknown (the Guard's phase depends on whether it can read the session declaration)" + caveat,
-                f"computed now, {as_of}")
-            if session_phase:
-                add("phase_session", session_phase, session_mark, quoted=True, source=("owner message",))
-                comparisons["phase_session (owner message)"] = session_phase
-            else:
-                add("phase_session", "not read by this hook", "computed now")
-            if record.get("phase"):
-                add("phase_record", record["phase"], f"{_owner_mark(record)}, {as_of}",
-                    quoted=True, source=("owner record",))
-                comparisons["phase_record (owner record)"] = record["phase"]
-            else:
-                add("phase_record", "none declared by owner", "computed now")
+        add("phase", "none declared by owner" + caveat, f"computed now, {as_of}")
 
     notes_data = notes or {}
     helper_phases = helper("phase")
