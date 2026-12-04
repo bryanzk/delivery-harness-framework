@@ -127,6 +127,39 @@ WRITING_COMMANDS = (
     "echo x >f",
     "echo x>f",
     "echo x >& out.log",
+    # Wrapper commands with options, and options that take a value.
+    "env -u UNUSED rm f",
+    "env --unset UNUSED rm f",
+    "env --unset=UNUSED rm f",
+    "env -i rm f",
+    "env -C sub rm f",
+    "env -S 'rm f'",
+    "env --split-string='touch f'",
+    "/usr/bin/env -u X rm f",
+    "sudo -u root rm f",
+    "sudo -Eu root rm f",
+    "sudo -uroot rm f",
+    "sudo --user root rm f",
+    "sudo -- rm f",
+    "exec -a name rm f",
+    "time -p rm f",
+    "/usr/bin/time -f %e rm f",
+    "/usr/bin/time -o t.log ls",
+    "nice rm f",
+    "nice -n 5 rm f",
+    "timeout 5 rm f",
+    "timeout -s KILL 5 rm f",
+    "timeout --kill-after=1 5 rm f",
+    "stdbuf -o0 rm f",
+    "doas -u root rm f",
+    # A conditional or arithmetic expression next to a write.
+    "[[ -n x ]] && rm f",
+    "(( 1 )) && rm f",
+    "[[ a > b ]] > out.log",
+    "if [[ a < b ]]; then touch f; fi",
+    "[ b > a ]",
+    "test b > a",
+    "echo [[ a > b ]]",
 )
 
 # Text that writes no file, or writes only where the rule does not look.
@@ -173,6 +206,22 @@ READING_COMMANDS = (
     "dhf-task note add blockers 'waiting'",
     "python3 -c 'open(\"f\", \"w\")'",
     "make",
+    # In `[[ ]]` and `(( ))`, `>` and `<` compare.
+    "[[ b > a ]]",
+    "(( 3 > 2 ))",
+    "[[ b > a ]] && echo yes",
+    "! [[ a > b ]]",
+    "if [[ $x > 3 ]]; then echo y; fi",
+    "while (( i < 3 )); do echo $i; done",
+    "echo $(( 3 > 2 ))",
+    "[[ \"a ]] > b\" == x ]]",
+    "[[ a > b ]]; ls",
+    "command -v rm",
+    "command -V rm",
+    "env -u UNUSED ls",
+    "sudo -u root ls",
+    "timeout 5 ls",
+    "nice -n 5 ls",
 )
 
 # Argv lists: each element is a word as written; no shell reads them.
@@ -181,12 +230,15 @@ WRITING_ARGV = (
     ["git", "commit", "-m", "x"],
     ["bash", "-lc", "echo x > f"],
     ["sed", "-i", "s/a/b/", "f"],
+    ["env", "-u", "X", "rm", "f"],
+    ["timeout", "5", "rm", "f"],
 )
 READING_ARGV = (
     ["echo", ">"],
     ["echo", "rm", "f"],
     ["git", "status"],
     ["bash", "-lc", "git status"],
+    ["command", "-v", "rm"],
     [],
 )
 

@@ -207,8 +207,11 @@ The owner declares the profile of a workspace in a terminal:
   `tee <file>`, `sed -i`, `perl -i`, or `git` with `add`, `commit`, `checkout`,
   `restore`, `reset`, `clean`, `rm`, `mv`, `apply`, `am`, `merge`, `rebase`,
   `cherry-pick`, `revert`, or `stash` (except `stash list` and `stash show`).
-  `VAR=value`, `sudo`, `env`, `command`, `nohup`, and `time` before the name
-  are skipped, and the script of `sh`, `bash`, or `zsh -c` is read too. Tests,
+  `VAR=value`, and `sudo`, `doas`, `env`, `exec`, `command`, `nohup`, `nice`,
+  `time`, `timeout`, and `stdbuf` with their options, before the name are
+  skipped; `env -S` and `time -o` are read too. The script of `sh`, `bash`, or
+  `zsh -c` is read too. In `[[ ]]` and `(( ))`, `>` and `<` compare and are
+  not redirections. Tests,
   `git status`, `git diff`, `git switch`, `git fetch`, `git pull`, and
   `codex-task status` still run. The shell rules use the session's workspace
   only: the workspace that a command writes to is not looked at.

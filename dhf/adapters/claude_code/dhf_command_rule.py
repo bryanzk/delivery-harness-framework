@@ -319,7 +319,23 @@ _GIT_WRITING = {"add", "commit", "checkout", "restore", "reset", "clean", "rm", 
 _GIT_STASH_WRITING = {"push", "save", "pop", "apply", "drop", "clear"}
 _GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"}
 # Words before the command name that do not name the command.
-_PREFIX_WORDS = {"sudo", "env", "command", "nohup", "time", "exec", "!", "{", "}", "if", "then", "elif", "else", "while", "until", "do"}
+# Reserved words before a command. A conditional or arithmetic expression can follow them.
+_KEYWORDS = {"!", "{", "}", "if", "then", "elif", "else", "while", "until", "do", "time"}
+# Commands that run the command after them: (short options that take a value,
+# long options that take a value, operands before the command).
+_WRAPPERS = {
+    "sudo": ("CDghpRrTtUu", {"--chdir", "--chroot", "--close-from", "--command-timeout", "--group", "--host",
+                             "--other-user", "--prompt", "--role", "--type", "--user"}, 0),
+    "doas": ("Cu", set(), 0),
+    "env": ("CSu", {"--chdir", "--split-string", "--unset"}, 0),
+    "exec": ("a", set(), 0),
+    "time": ("fo", {"--format", "--output"}, 0),
+    "nice": ("n", {"--adjustment"}, 0),
+    "nohup": ("", set(), 0),
+    "command": ("", set(), 0),
+    "stdbuf": ("eio", {"--error", "--input", "--output"}, 0),
+    "timeout": ("ks", {"--kill-after", "--signal"}, 1),
+}
 _SHELLS = {"sh", "bash", "zsh"}
 _ASSIGNMENT_START = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_"
 
@@ -347,6 +363,43 @@ def _consume_group(text: str, index: int, opening: str, closing: str) -> int:
                 return index + 1
         index += 1
     return index
+
+
+def _at_command_start(tokens: list[tuple[str, str]]) -> bool:
+    if not tokens:
+        return True
+    kind, value = tokens[-1]
+    return value in _CONTROL if kind == "op" else value in _KEYWORDS
+
+
+def _consume_expression(text: str, index: int) -> int | None:
+    """The end of `[[ ... ]]` or `(( ... ))` that starts at `index`, or None when it is not one.
+
+    In these expressions `>` and `<` compare; they are not redirections.
+    """
+    if text.startswith("((", index):
+        end = _consume_group(text, index, "(", ")")
+        return end if text[end - 2 : end] == "))" else None
+    if text[index + 2 : index + 3] not in (" ", "\t", "\n"):
+        return None
+    quote = ""
+    position = index + 2
+    while position < len(text):
+        character = text[position]
+        if quote:
+            if character == "\\" and quote == '"':
+                position += 1
+            elif character == quote:
+                quote = ""
+        elif character in "'\"":
+            quote = character
+        elif character == "\\":
+            position += 1
+        elif (text.startswith("]]", position) and text[position - 1] in " \t"
+              and text[position + 2 : position + 3] in ("", " ", "\t", "\n", ";", "&", "|", ")", ">", "<")):
+            return position + 2
+        position += 1
+    return None
 
 
 def _lex(text: str) -> list[tuple[str, str]]:
@@ -418,6 +471,12 @@ def _lex(text: str) -> list[tuple[str, str]]:
             started = True
             index = end
             continue
+        if not started and text.startswith(("[[", "((") , index) and _at_command_start(tokens):
+            end = _consume_expression(text, index)
+            if end is not None:
+                tokens.append(("word", text[index:end]))
+                index = end
+                continue
         if character == "#" and not started:
             end = text.find("\n", index)
             index = len(text) if end < 0 else end
@@ -501,10 +560,44 @@ def _argv_writes(words: list[str]) -> bool:
     index = 0
     while index < len(words):
         word = words[index]
-        if _is_assignment(word) or _fold_ascii(word) in _PREFIX_WORDS or (index and word.startswith("-") and _fold_ascii(words[index - 1]) in _PREFIX_WORDS):
+        if _is_assignment(word) or _fold_ascii(word) in _KEYWORDS - {"time"}:
             index += 1
             continue
-        break
+        wrapper = _fold_ascii(word.rsplit("/", 1)[-1])
+        if wrapper not in _WRAPPERS:
+            break
+        short_with_value, long_with_value, operands = _WRAPPERS[wrapper]
+        index += 1
+        while index < len(words) and words[index].startswith("-") and words[index] != "-":
+            option = words[index]
+            index += 1
+            if option == "--":
+                break
+            if option.startswith("--"):
+                key, equals, value = option.partition("=")
+                if key not in long_with_value:
+                    continue
+                if not equals:
+                    value = words[index] if index < len(words) else ""
+                    index += 1
+            else:
+                key = ""
+                for position, flag in enumerate(option[1:], 2):
+                    if flag in short_with_value:
+                        key, value = "-" + flag, option[position:]
+                        if not value:
+                            value = words[index] if index < len(words) else ""
+                            index += 1
+                        break
+                if not key:
+                    if wrapper == "command" and ("v" in option or "V" in option):
+                        return False  # `command -v name` prints where the name is; it runs nothing
+                    continue
+            if wrapper == "time" and key in ("-o", "--output"):
+                return True
+            if wrapper == "env" and key in ("-S", "--split-string"):
+                return _argv_writes([item for kind, item in _lex(value) if kind == "word"] + words[index:])
+        index += operands
     if index >= len(words):
         return False
     name = _fold_ascii(words[index].rsplit("/", 1)[-1])

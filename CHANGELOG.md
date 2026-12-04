@@ -23,7 +23,9 @@ Guard decides more calls than before, so this release changes behavior.
   `governed_command_phase_forbids_write`. That is an output redirection to a
   file other than `/dev/null`, or a simple command such as `rm`, `mv`, `cp`,
   `mkdir`, `touch`, `sed -i`, `tee <file>`, or `git commit`, `git checkout`,
-  `git stash`. Tests, `git status`, `git diff`, `git switch`, and the status
+  `git stash`. The command after `sudo`, `env`, `timeout`, and the other
+  commands that run a command is read, past their options. In `[[ ]]` and
+  `(( ))`, `>` and `<` compare. Tests, `git status`, `git diff`, `git switch`, and the status
   and note commands still run. The rule reads the session's workspace only.
   Light, standard, and governed with a phase that permits writes do not run it.
 - Known gaps, in the specification: shell writes that the text does not show
