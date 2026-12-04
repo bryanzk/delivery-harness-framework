@@ -584,8 +584,15 @@ def _fold_ascii(text: str) -> str:
 
 
 def _is_assignment(word: str) -> bool:
+    """`NAME=v`, `NAME+=v`, `NAME[i]=v` and `NAME[i]+=v`: an assignment before a command."""
     name, equals, _ = word.partition("=")
-    return bool(equals) and bool(name) and name[0] in _ASSIGNMENT_START and all(
+    if not equals:
+        return False
+    if name.endswith("+"):
+        name = name[:-1]
+    if name.endswith("]") and "[" in name:
+        name = name[: name.index("[")]
+    return bool(name) and name[0] in _ASSIGNMENT_START and all(
         character.isalnum() or character == "_" for character in name)
 
 

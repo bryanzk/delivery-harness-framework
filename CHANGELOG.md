@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.5.4
+
+One correction to the shell write rule of the governed profile (SHI-710,
+review of MyCodexEnv #108): `PATH+=:/usr/bin rm f` deleted the file and was
+not seen, because only `NAME=value` counted as an assignment before a
+command. `NAME+=value`, `NAME[i]=value` and `NAME[i]+=value` count now, and
+the command after them is read.
+
 ## v0.5.3
 
 One correction to the shell write rule of the governed profile (review of
