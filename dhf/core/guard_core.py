@@ -381,31 +381,6 @@ def _is_persistence_target(path: str, *, check_inode: bool = False) -> bool:
     return _is_protected("persistence", path, resolved=check_inode, inode=check_inode)
 
 
-def target_workspace(directory: str, has_record) -> str | None:
-    """The workspace that a directory belongs to, or None.
-
-    The first directory upward that holds `.git`; with none on the way, the
-    first directory upward that has a profile record (`has_record(path)`), so
-    that a profile the owner set on a directory outside any repository is
-    found from a file below it. A git worktree has its own `.git`, so it is a
-    workspace of its own.
-    """
-    chain = []
-    current = directory
-    while True:
-        chain.append(current)
-        try:
-            if os.path.lexists(os.path.join(current, ".git")):
-                return current
-        except (OSError, ValueError):
-            return None
-        parent = os.path.dirname(current)
-        if parent == current:
-            break
-        current = parent
-    return next((candidate for candidate in chain if has_record(candidate)), None)
-
-
 def decide(touches, governance=None, workspaces=None) -> tuple[str, str]:
     """Return (reason code, workspace) that block these touches, or ("", "") to let them through.
 
@@ -422,15 +397,8 @@ def decide(touches, governance=None, workspaces=None) -> tuple[str, str]:
     Empower) and a target inside the declared roots (Contain).
 
     `workspaces` is None while no workspace has a profile record. Otherwise
-    the adapter passes {"home": the session's workspace (a real path) or None,
-    "has_record": callable(path) -> bool, "lookup": callable(workspace) ->
-    None or {"write_authorized": bool, "phase": str or None}}. `lookup` answers
-    None unless that workspace is governed, and reads only the phase that the
-    owner declared for that workspace: the session's own phase is never one of
-    another workspace. Each write or delete is then judged in the workspace of
-    its target as well: the file written (after symlinks) for a write, the
-    directory entry removed for a delete. A target in another workspace that
-    is governed and has no phase that permits writing blocks the whole call.
+    each write or delete is judged in the workspace of its target as well, by
+    governed_target() of the governed rule module (loaded only then; see there).
     Reads are never affected.
     """
     for touch, identity in touches:
@@ -458,26 +426,12 @@ def decide(touches, governance=None, workspaces=None) -> tuple[str, str]:
             target = referent if touch == "write" else entry
             if not any(_within(target, root) for root in governance.get("write_roots", ())):
                 return "governed_write_outside_workspace", ""
-    if workspaces is None:
+    if workspaces is None or not any(touch in {"write", "delete"} for touch, _ in touches):
         return "", ""
-    home = workspaces.get("home")
-    found: dict = {}  # directory -> workspace
-    judged: dict = {}  # workspace -> lookup result
-    for touch, (_, entry, referent) in touches:
-        if touch not in {"write", "delete"}:
-            continue
-        directory = os.path.dirname(referent if touch == "write" else entry)
-        if directory not in found:
-            found[directory] = target_workspace(directory, workspaces["has_record"])
-        workspace = found[directory]
-        if workspace is None or (home and _same_path(workspace, home)):
-            continue
-        if workspace not in judged:
-            judged[workspace] = workspaces["lookup"](workspace)
-        verdict = judged[workspace]
-        if verdict is not None and not verdict.get("write_authorized"):
-            return ("governed_phase_forbids_write" if verdict.get("phase") else "governed_write_without_phase"), workspace
-    return "", ""
+    try:
+        return _load_source("dhf_command_rule", _PROFILE["command_rule_file"]).governed_target(touches, workspaces, _same_path)
+    except Exception:
+        return "governed_command_rule_unavailable", ""
 
 
 def boundary_verdict(identity, write_roots) -> str:

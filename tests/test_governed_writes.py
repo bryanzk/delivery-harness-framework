@@ -441,6 +441,25 @@ class CrossWorkspaceFileToolTest(_Hosts, unittest.TestCase):
         self.assertEqual(self.write_both(self.b, self.b / "f")[0], "")
         self.assertEqual(self.write_both(self.a, self.a / "f")[0], "governed_write_without_phase")
 
+    def test_without_the_rule_module_a_write_fails_closed(self):
+        """The target check lives in the governed rule module; when it cannot be loaded, a write is blocked."""
+        import shutil
+        lone = self.root / "lone"
+        for host, names in (("codex", ("harness_guard.py", "task_state.py", "state_records.py")),
+                            ("claude", ("dhf_guard.py", "dhf_state_records.py"))):
+            (lone / host).mkdir(parents=True)
+            for name in names:
+                shutil.copy(Path(CODEX_GUARD).parent / name if host == "codex" else Path(CLAUDE_CODE_GUARD).parent / name, lone / host / name)
+        payload = {"tool_name": "write", "tool_input": {"path": str(self.b / "f"), "content": "x"}, "cwd": str(self.b)}
+        reason = json.loads(self._run(lone / "codex" / "harness_guard.py", payload)).get("reason", "")
+        self.assertEqual(self.code(reason), "governed_command_rule_unavailable")
+        out = self._run(lone / "claude" / "dhf_guard.py",
+                        {"hook_event_name": "PreToolUse", "session_id": "s-1", "cwd": str(self.b), "tool_name": "Write",
+                         "tool_input": {"file_path": str(self.b / "f"), "content": "x"}}, dict(self.env, CLAUDE_PROJECT_DIR=str(self.b)))
+        self.assertEqual(self.code(json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"]), "governed_command_rule_unavailable")
+        read = {"tool_name": "read_file", "tool_input": {"path": str(self.b / "f")}, "cwd": str(self.b)}
+        self.assertEqual(json.loads(self._run(lone / "codex" / "harness_guard.py", read) or "{}"), {}, "a read loads no rule")
+
     def test_expired_record_of_a_is_light(self):
         for state in self.states.values():
             path = state_records.profile_path(state, str(self.a))

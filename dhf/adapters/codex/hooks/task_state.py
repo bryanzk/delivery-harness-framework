@@ -299,6 +299,10 @@ def resolve_self_declared(raw_cwd: Any, policy: dict[str, Any]) -> tuple[str | N
     return _core.resolve_self_declared(state_dir(), raw_cwd, policy)
 
 
+def target_workspaces(raw_cwd: Any, names: Any, read_phase: Any, permits: Any) -> dict[str, Any]:
+    return _core.target_workspaces(state_dir(), raw_cwd, names, read_phase, permits)
+
+
 def resolve_declared_phase(payload: dict[str, Any], policy: dict[str, Any], *, message: dict | None = None) -> tuple[str | None, str]:
     try:
         if not isinstance(payload, dict) or not isinstance(policy, dict):

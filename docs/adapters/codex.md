@@ -26,7 +26,7 @@ path under `~/.codex/`.
 | File | Host event | Role |
 | --- | --- | --- |
 | `hooks/harness_guard.py` | `PreToolUse` | The Guard. Carries a verbatim copy of the core (`scripts/build_guard_bundle.py`) |
-| `hooks/guard_command_rule.py` | none | A copy of `dhf/core/command_rule.py`. The Guard loads it in the governed profile only |
+| `hooks/guard_command_rule.py` | none | A copy of `dhf/core/command_rule.py`. The Guard loads it for a shell call in the governed profile, and for a file write while any profile record exists. When it cannot be loaded, those calls are blocked (`governed_command_rule_unavailable`) |
 | `hooks/state_records.py` | none | A copy of `dhf/core/state_records.py`: the rules and the formats of the profile, phase, and grant records |
 | `hooks/task_state.py` | none | Where those records live under `~/.codex/`, and how the owner's messages are read from a session record |
 | `hooks/evidence_records.py` | none | A copy of `dhf/core/evidence_records.py`: the fields, the limits, and the file rotation of an evidence record |

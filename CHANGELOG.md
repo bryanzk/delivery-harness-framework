@@ -46,6 +46,8 @@ Guard decides more calls than before, so this release changes behavior.
   `-noGenerateSpecTE`: TLC 1.8 wrote trace files into `docs/formal/`.
 - Host probes: four new ones in the conformance table, two on each host.
   `scripts/codex_host_probes.py run --owner-steps` runs the two of Codex.
+  No host receipt of this build yet: the cells of the table do not change,
+  and `require-receipt` fails for this build until the probes run again.
 
 ## v0.4.10
 

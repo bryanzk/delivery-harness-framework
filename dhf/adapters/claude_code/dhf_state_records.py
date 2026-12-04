@@ -218,6 +218,29 @@ def phase_permits_write(phase: Any) -> bool:
     return isinstance(phase, str) and phase in WRITE_PHASES
 
 
+def target_workspaces(state_dir: Path, raw_cwd: Any, names: Any, read_phase: Any, permits: Any) -> dict[str, Any]:
+    """What the Guard core needs to judge a write in the workspace of its target (decide(), `workspaces`).
+
+    `names` are the file names in the profile directory. `read_phase(workspace)`
+    gives only the phase that the owner declared for that workspace in a
+    terminal; `permits(phase)` says whether the host lets that phase write.
+    The adapter loads this module only while some profile record exists.
+    """
+    home = workspace_key(raw_cwd)
+
+    def has_record(directory: str) -> bool:
+        path = profile_path(state_dir, directory)
+        return path is not None and path.name in names
+
+    def lookup(workspace: str) -> dict[str, Any] | None:
+        if resolve_profile(state_dir, workspace)[0] != "governed":
+            return None
+        phase = read_phase(workspace)
+        return {"phase": phase, "write_authorized": bool(permits(phase))}
+
+    return {"home": str(home) if home is not None else None, "has_record": has_record, "lookup": lookup}
+
+
 def declaration_status(state_dir: Path, raw_cwd: Any) -> tuple[Any, str]:
     """The phase of the declaration record as a status report shows it, with no policy at hand."""
     path = declaration_path(state_dir, raw_cwd)

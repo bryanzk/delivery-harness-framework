@@ -66,7 +66,7 @@ is in the note of each cell.
 | `dhf/core/state_records.py` | Host-neutral rules of the owner's records |
 | `dhf/adapters/claude_code/dhf_state_records.py` | A verbatim copy of that core file. `dhf-task` and the Guard run it from source |
 | `dhf/core/command_rule.py` | Host-neutral check of the text of a shell command for protected paths |
-| `dhf/adapters/claude_code/dhf_command_rule.py` | A verbatim copy of that core file. The Guard runs it from source, in the governed profile only |
+| `dhf/adapters/claude_code/dhf_command_rule.py` | A verbatim copy of that core file. The Guard runs it from source: for a shell call in the governed profile, and for a file write while any profile record exists |
 | `dhf/adapters/claude_code/settings.fragment.json` | The registrations: four for `PreToolUse`, one each for `PostToolUse`, `PostToolUseFailure`, and `SessionStart` |
 | `scripts/install_claude_code_guard.py` | Transact: installs the adapter as one transaction, into a repository (`--repo`) and into the Claude Code configuration directory (`--user`) |
 | `dhf/adapters/claude_code/install-targets.json` | The fixed list of what the installer writes |
@@ -175,7 +175,7 @@ session started in (`CLAUDE_PROJECT_DIR`), not the current directory of a call.
 | `governed_write_outside_workspace` | the target is outside the allowed write set |
 | `governed_unrecognized_mutation` | a call of a write tool that the adapter cannot read |
 | `governed_command_names_protected_path` | the text of a shell command names a protected path |
-| `governed_command_rule_unavailable` | the command rule file cannot be loaded |
+| `governed_command_rule_unavailable` | the governed rule file `dhf_command_rule.py` cannot be loaded: a shell command in a governed workspace, or a file write while any profile record exists |
 | `governed_command_write_without_phase` | governed profile, no phase, and the text of a shell command writes a file |
 | `governed_command_phase_forbids_write` | governed profile, a phase that does not permit writes, and the text of a shell command writes a file |
 | `owner_command_from_session` | a shell command runs `dhf-task` with a subcommand that changes a record; every profile |

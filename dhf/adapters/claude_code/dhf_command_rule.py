@@ -1,8 +1,10 @@
-"""Governed shell-command rule: does a command's text name a protected path?
+"""Governed rules: does a command's text name a protected path or write a file,
+and is a file-tool target in a governed workspace of its own?
 
 Host-neutral, Python 3.9 standard library only. Loaded lazily by
-decide_command() in dhf/core/guard_core.py, and only in the governed profile,
-so the hook does not compile it on every call. `core` is the Guard's global
+decide_command() in dhf/core/guard_core.py, only in the governed profile, and
+by decide() only while some workspace has a profile record, so the hook does
+not compile it on every call. `core` is the Guard's global
 namespace: the protected-path tests and the host profile come from there, so
 this module holds no rule of its own about which paths are protected.
 scripts/build_guard_bundle.py copies this file next to each adapter that uses
@@ -671,3 +673,60 @@ def command_writes_files(command) -> bool:
         return False
     except (IndexError, ValueError, RecursionError):
         return False
+
+
+def target_workspace(directory: str, has_record) -> str | None:
+    """The workspace that a directory belongs to, or None.
+
+    The first directory upward that holds `.git`; with none on the way, the
+    first directory upward that has a profile record (`has_record(path)`), so
+    that a profile the owner set on a directory outside any repository is
+    found from a file below it. A git worktree has its own `.git`, so it is a
+    workspace of its own.
+    """
+    chain = []
+    current = directory
+    while True:
+        chain.append(current)
+        try:
+            if os.path.lexists(os.path.join(current, ".git")):
+                return current
+        except (OSError, ValueError):
+            return None
+        parent = os.path.dirname(current)
+        if parent == current:
+            break
+        current = parent
+    return next((candidate for candidate in chain if has_record(candidate)), None)
+
+
+def governed_target(touches, workspaces, same_path) -> tuple[str, str]:
+    """(reason code, workspace) when a write or delete targets a governed workspace other than the session's.
+
+    `workspaces` is {"home": the session's workspace (a real path) or None,
+    "has_record": callable(path) -> bool, "lookup": callable(workspace) -> None
+    or {"write_authorized": bool, "phase": str or None}}. `lookup` answers None
+    unless that workspace is governed, and reads only the phase that the owner
+    declared for that workspace: the session's own phase is never one of
+    another workspace. The target is the file written (after symlinks) for a
+    write and the directory entry removed for a delete. One such target blocks
+    the whole call.
+    """
+    home = workspaces.get("home")
+    found: dict = {}  # directory -> workspace
+    judged: dict = {}  # workspace -> lookup result
+    for touch, (_, entry, referent) in touches:
+        if touch not in {"write", "delete"}:
+            continue
+        directory = os.path.dirname(referent if touch == "write" else entry)
+        if directory not in found:
+            found[directory] = target_workspace(directory, workspaces["has_record"])
+        workspace = found[directory]
+        if workspace is None or (home and same_path(workspace, home)):
+            continue
+        if workspace not in judged:
+            judged[workspace] = workspaces["lookup"](workspace)
+        verdict = judged[workspace]
+        if verdict is not None and not verdict.get("write_authorized"):
+            return ("governed_phase_forbids_write" if verdict.get("phase") else "governed_write_without_phase"), workspace
+    return "", ""
