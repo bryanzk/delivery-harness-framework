@@ -381,24 +381,29 @@ def _is_persistence_target(path: str, *, check_inode: bool = False) -> bool:
     return _is_protected("persistence", path, resolved=check_inode, inode=check_inode)
 
 
-def decide(touches, governance=None) -> str:
-    """Return the reason code that blocks these touches, or "" to let them through.
+def decide(touches, governance=None, workspaces=None) -> tuple[str, str]:
+    """Return (reason code, workspace) that block these touches, or ("", "") to let them through.
 
     A touch is (kind, (lexical, entry, referent)) with kind "read", "write",
     "delete" or "search" and the three identities produced by _target_identity().
     A "search" prints lines of every file under its root, so it is blocked when
-    the root is a credential location or contains one.
+    the root is a credential location or contains one. The workspace is set
+    only by the third governed check below; it names where the target is.
 
-    `governance` is None in the default profile. In the governed profile the
-    adapter passes {"write_authorized": bool, "phase": str or None,
+    `governance` is None unless the session's own workspace is governed. Then
+    the adapter passes {"write_authorized": bool, "phase": str or None,
     "write_roots": (real paths, ...)}: after the always-on blocks, a write or
-    delete then needs an owner-declared phase that permits writing (Position,
-    Empower) and a target inside the declared roots (Contain). Reads are never
-    affected.
+    delete needs an owner-declared phase that permits writing (Position,
+    Empower) and a target inside the declared roots (Contain).
+
+    `workspaces` is None while no workspace has a profile record. Otherwise
+    each write or delete is judged in the workspace of its target as well, by
+    governed_target() of the governed rule module (loaded only then; see there).
+    Reads are never affected.
     """
     for touch, identity in touches:
         if touch == "search" and any(_within(anchor, root) for root in set(identity) for anchor in _protected_locations("credential")):
-            return "credential_target_access"
+            return "credential_target_access", ""
     # Each target is judged by what it resolves to and by the name it is
     # reached through, against the protected names and what they resolve to.
     for kind, reason_code, referent_touches in (
@@ -408,21 +413,25 @@ def decide(touches, governance=None) -> str:
     ):
         for touch, (lexical, entry, referent) in touches:
             if touch in referent_touches and (_is_protected(kind, referent, resolved=True, inode=True) or _in_tree(kind, referent)):
-                return reason_code
+                return reason_code, ""
             if kind == "credential" or touch in {"write", "delete"}:
                 if _is_protected(kind, entry, resolved=True) or _in_tree(kind, entry) or (kind == "credential" and _is_protected(kind, lexical)):
-                    return reason_code
-    if governance is None:
-        return ""
-    for touch, (_, entry, referent) in touches:
-        if touch not in {"write", "delete"}:
-            continue
-        if not governance.get("write_authorized"):
-            return "governed_phase_forbids_write" if governance.get("phase") else "governed_write_without_phase"
-        target = referent if touch == "write" else entry
-        if not any(_within(target, root) for root in governance.get("write_roots", ())):
-            return "governed_write_outside_workspace"
-    return ""
+                    return reason_code, ""
+    if governance is not None:
+        for touch, (_, entry, referent) in touches:
+            if touch not in {"write", "delete"}:
+                continue
+            if not governance.get("write_authorized"):
+                return ("governed_phase_forbids_write" if governance.get("phase") else "governed_write_without_phase"), ""
+            target = referent if touch == "write" else entry
+            if not any(_within(target, root) for root in governance.get("write_roots", ())):
+                return "governed_write_outside_workspace", ""
+    if workspaces is None or not any(touch in {"write", "delete"} for touch, _ in touches):
+        return "", ""
+    try:
+        return _load_source("dhf_command_rule", _PROFILE["command_rule_file"]).governed_target(touches, workspaces, _same_path)
+    except Exception:
+        return "governed_command_rule_unavailable", ""
 
 
 def boundary_verdict(identity, write_roots) -> str:
@@ -573,12 +582,15 @@ def decide_command(command, governance=None, base: str | None = None) -> str:
     that changes a record is blocked (configure(owner_commands=...)): such a
     record is the owner's statement, and a session must not make it.
 
-    Apart from that the default profile never parses shell commands. In the governed profile a
-    command whose text names a protected path is blocked (docs/dhf-spec.md,
-    section 8, governed profile). The text matching lives in the command-rule
-    module next to the adapter and is loaded only here, so a call outside the
-    governed profile does not pay for compiling it. When that module cannot be
-    loaded the command is blocked: a governed check that cannot run fails closed.
+    Apart from that only a governed workspace parses shell commands
+    (docs/dhf-spec.md, sections 8 and 9). There a command whose text names a
+    protected path is blocked; and while the phase does not permit writes, a
+    command whose text visibly writes a file is blocked too. The command is
+    judged in the session's workspace only, never in the workspace of what it
+    writes. The text matching lives in the command-rule module next to the
+    adapter and is loaded only here, so a call outside the governed profile
+    does not pay for compiling it. When that module cannot be loaded the
+    command is blocked: a governed check that cannot run fails closed.
     """
     if _owner_command_write(command):
         return "owner_command_from_session"
@@ -586,10 +598,14 @@ def decide_command(command, governance=None, base: str | None = None) -> str:
         return ""
     path = _PROFILE["command_rule_file"]
     try:
-        hit = _load_source("dhf_command_rule", path).command_names_protected_path(command, base, globals())
+        rule = _load_source("dhf_command_rule", path)
+        if rule.command_names_protected_path(command, base, globals()):
+            return "governed_command_names_protected_path"
+        if not governance.get("write_authorized") and rule.command_writes_files(command):
+            return "governed_command_phase_forbids_write" if governance.get("phase") else "governed_command_write_without_phase"
     except Exception:
         return "governed_command_rule_unavailable"
-    return "governed_command_names_protected_path" if hit else ""
+    return ""
 
 
 def _receipt_text(value):

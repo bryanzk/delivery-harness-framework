@@ -360,7 +360,10 @@ class CodexGuardTest(unittest.TestCase):
             require(guard(read_inside) == {}, "the governed profile must never block reads")
             require(reason(guard(unparsed_write)) == "governed_unrecognized_mutation",
                     "the governed profile must block write calls it cannot classify")
-            require(guard(write_inside, cwd=other) == {}, "a profile is bound to its workspace and must not govern another one")
+            require(guard({"tool_name": "write", "tool_input": {"path": str(other / "a.txt"), "content": "x"}}, cwd=other) == {},
+                    "a profile is bound to its workspace and must not govern another one")
+            require(reason(guard(write_inside, cwd=other)) == "governed_write_without_phase",
+                    "a file of the governed workspace is governed for a session of another workspace too")
             require(reason(guard({"tool_name": "write", "tool_input": {"path": str(home / "config.toml"), "content": "x"}})) == "active_control_plane_mutation",
                     "the always-on blocks must still come first in the governed profile")
 

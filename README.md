@@ -14,7 +14,7 @@ setup.
 
 ## Status
 
-- The current release is `v0.4.10`; the first one was `v0.1.0`. A release has a
+- The current release is `v0.5.0`; the first one was `v0.1.0`. A release has a
   tag and a sha256 manifest of every file
   (`scripts/build_release_manifest.py`). `CHANGELOG.md` lists the changes.
 - In this repository: the specification, the host conformance table, the
@@ -86,6 +86,11 @@ Limits of the evidence:
   root of the sandbox. Since `v0.4.4` a note write touches that directory only.
   See `docs/adapters/codex.md`. One host probe of 2026-12-03 covers it on the
   reference machine, where the owner made that setting.
+- Release `v0.5.0` changed the governed rules of both adapters: a write is
+  judged in the workspace of its target too, and a governed session with no
+  phase that permits writes cannot run shell text that visibly writes a file.
+  These rules have tests on both adapters. Their host probes are listed in the
+  conformance table; see `CHANGELOG.md` for which of them have receipts.
 - On Claude Code, Position, Empower, and Contain leave an audit trail only;
   they are not a hard boundary.
 - A cloud session with one repository has receipts for Restrict, Observe, and

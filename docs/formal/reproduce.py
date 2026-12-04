@@ -25,6 +25,10 @@ w = lambda cwd, path: {"tool_name": "write", "tool_input": {"path": str(path), "
 show("control  governed, no phase, session in A writes A/f", guard(w(A, A / "f")))
 show("Q3-cross governed A, session in B (light) writes A/f", guard(w(B, A / "f")))
 show("Q3-shell governed, no phase, shell `echo x > f` in A", guard({"tool_name": "shell", "tool_input": {"command": "echo x > f"}, "cwd": str(A)}))
+show("Q3-hidden governed, no phase, shell `python3 -c` writes A/f (text does not show it)",
+     guard({"tool_name": "shell", "tool_input": {"command": "python3 -c \"open('f', 'w')\""}, "cwd": str(A)}))
+show("Q3-cross-shell governed A, session in B (light), shell `echo x > A/f`",
+     guard({"tool_name": "shell", "tool_input": {"command": f"echo x > {A / 'f'}"}, "cwd": str(B)}))
 show("control  governed, shell `codex-task declare development`", guard({"tool_name": "shell", "tool_input": {"command": "codex-task declare development --reason X"}, "cwd": str(A)}))
 show("Q4-shell session in B (light), shell writes the profile record of A",
      guard({"tool_name": "shell", "tool_input": {"command": f"rm {sr.profile_path(state, str(A))}"}, "cwd": str(B)}))

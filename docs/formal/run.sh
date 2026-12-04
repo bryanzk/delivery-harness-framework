@@ -1,6 +1,6 @@
 #!/bin/sh
 # Check every configuration with TLC and compare the result with expected.txt.
-# Needs Java, and tla2tools.jar (https://github.com/tlaplus/tlaplus/releases):
+# Writes nothing in the repository. Needs Java, and tla2tools.jar (https://github.com/tlaplus/tlaplus/releases):
 #   TLA2TOOLS=/path/to/tla2tools.jar docs/formal/run.sh
 set -eu
 cd "$(dirname "$0")"
@@ -11,7 +11,7 @@ trap 'rm -rf "$OUT"' EXIT
 status=0
 while read -r name expected; do
   module=${name%%_*}
-  if "${JAVA:-java}" -XX:+UseParallelGC -cp "$JAR" tlc2.TLC -deadlock -workers auto \
+  if "${JAVA:-java}" -XX:+UseParallelGC -cp "$JAR" tlc2.TLC -deadlock -noGenerateSpecTE -workers auto \
       -metadir "$OUT/states-$name" -config "$name.cfg" "$module.tla" > "$OUT/$name.txt" 2>&1
   then got=ok
   else got=$(sed -n 's/^Error: Invariant \(.*\) is violated\.$/\1/p' "$OUT/$name.txt" | head -1)

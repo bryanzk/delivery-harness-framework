@@ -1,8 +1,10 @@
-"""Governed shell-command rule: does a command's text name a protected path?
+"""Governed rules: does a command's text name a protected path or write a file,
+and is a file-tool target in a governed workspace of its own?
 
 Host-neutral, Python 3.9 standard library only. Loaded lazily by
-decide_command() in dhf/core/guard_core.py, and only in the governed profile,
-so the hook does not compile it on every call. `core` is the Guard's global
+decide_command() in dhf/core/guard_core.py, only in the governed profile, and
+by decide() only while some workspace has a profile record, so the hook does
+not compile it on every call. `core` is the Guard's global
 namespace: the protected-path tests and the host profile come from there, so
 this module holds no rule of its own about which paths are protected.
 scripts/build_guard_bundle.py copies this file next to each adapter that uses
@@ -298,3 +300,457 @@ def command_names_protected_path(command, base, core) -> bool:
             if core["_protected_path"](candidate, check_inode=True):
                 return True
     return False
+
+
+# --- governed shell writes ---------------------------------------------------
+#
+# In the governed profile, while the phase does not permit writes, a command
+# whose text visibly writes a file is blocked (docs/dhf-spec.md, section 9).
+# The text is read only: nothing is run or expanded. What it cannot see is a
+# known gap: writes inside an interpreter or a script file, a command name
+# built from a variable, a command substitution or an alias, and files that a
+# test or a build makes by itself.
+
+_OUTPUT_REDIRECTIONS = (">", ">>", ">|", "&>", "&>>", "<>")
+_INPUT_REDIRECTIONS = ("<", "<<", "<<-", "<<<", "<&")
+# Longest first, so that ">>" is read before ">".
+_OPERATORS = ("&>>", "<<<", "<<-", ">>", ">|", "&>", "<>", "<<", ">&", "<&", "&&", "||", ";;", ">", "<", ";", "|", "&", "(", ")", "\n")
+_CONTROL = {"&&", "||", ";;", ";", "|", "&", "(", ")", "\n"}
+_WRITING_NAMES = {"rm", "mv", "cp", "mkdir", "rmdir", "touch", "truncate", "chmod", "chown", "ln", "patch", "install"}
+_GIT_WRITING = {"add", "commit", "checkout", "restore", "reset", "clean", "rm", "mv", "apply", "am", "merge", "rebase", "cherry-pick", "revert"}
+_GIT_STASH_WRITING = {"push", "save", "pop", "apply", "drop", "clear", "branch", "store"}
+_GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"}
+# Words before the command name that do not name the command.
+# Reserved words before a command. A conditional or arithmetic expression can follow them.
+_KEYWORDS = {"!", "{", "}", "if", "then", "elif", "else", "while", "until", "do", "time"}
+# Commands that run the command after them: (short options that take a value,
+# long options that take a value, operands before the command).
+_WRAPPERS = {
+    "sudo": ("CDghpRrTtUu", {"--chdir", "--chroot", "--close-from", "--command-timeout", "--group", "--host",
+                             "--other-user", "--prompt", "--role", "--type", "--user"}, 0),
+    "doas": ("Cu", set(), 0),
+    "env": ("CSu", {"--chdir", "--split-string", "--unset"}, 0),
+    "exec": ("a", set(), 0),
+    "time": ("fo", {"--format", "--output"}, 0),
+    "nice": ("n", {"--adjustment"}, 0),
+    "nohup": ("", set(), 0),
+    "command": ("", set(), 0),
+    "stdbuf": ("eio", {"--error", "--input", "--output"}, 0),
+    "timeout": ("ks", {"--kill-after", "--signal"}, 1),
+}
+_SHELLS = {"sh", "bash", "zsh"}
+_ASSIGNMENT_START = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_"
+
+
+def _consume_group(text: str, index: int, opening: str, closing: str) -> int:
+    """The index after the `closing` that matches the `opening` at text[index]; quotes inside are skipped."""
+    depth = 0
+    quote = ""
+    while index < len(text):
+        character = text[index]
+        if quote:
+            if character == "\\" and quote == '"':
+                index += 1
+            elif character == quote:
+                quote = ""
+        elif character in "'\"":
+            quote = character
+        elif character == "\\":
+            index += 1
+        elif character == opening:
+            depth += 1
+        elif character == closing:
+            depth -= 1
+            if depth == 0:
+                return index + 1
+        index += 1
+    return index
+
+
+def _at_command_start(tokens: list[tuple[str, str]]) -> bool:
+    if not tokens:
+        return True
+    kind, value = tokens[-1]
+    return value in _CONTROL if kind == "op" else value in _KEYWORDS
+
+
+def _consume_expression(text: str, index: int) -> int | None:
+    """The end of `[[ ... ]]` or `(( ... ))` that starts at `index`, or None when it is not one.
+
+    In these expressions `>` and `<` compare; they are not redirections.
+    """
+    if text.startswith("((", index):
+        end = _consume_group(text, index, "(", ")")
+        return end if text[end - 2 : end] == "))" else None
+    if text[index + 2 : index + 3] not in (" ", "\t", "\n"):
+        return None
+    quote = ""
+    position = index + 2
+    while position < len(text):
+        character = text[position]
+        if quote:
+            if character == "\\" and quote == '"':
+                position += 1
+            elif character == quote:
+                quote = ""
+        elif character in "'\"":
+            quote = character
+        elif character == "\\":
+            position += 1
+        elif (text.startswith("]]", position) and text[position - 1] in " \t"
+              and text[position + 2 : position + 3] in ("", " ", "\t", "\n", ";", "&", "|", ")", ">", "<")):
+            return position + 2
+        position += 1
+    return None
+
+
+def _lex(text: str) -> list[tuple[str, str]]:
+    """Tokens of a shell command string: ("word", text with quotes removed) or ("op", operator).
+
+    A quoted operator stays inside its word. A command substitution and a
+    backquote stay inside their word, unread. The body of a here-document is
+    dropped: it is input, not command text. A comment is dropped.
+    """
+    tokens: list[tuple[str, str]] = []
+    word = ""
+    started = False
+    heredocs: list[tuple[str, bool]] = []  # (delimiter, strip leading tabs)
+    want_delimiter = 0  # 1 after "<<", 2 after "<<-": the next word is a delimiter
+    index = 0
+
+    def finish():
+        nonlocal word, started, want_delimiter
+        if started:
+            if want_delimiter:
+                heredocs.append((word, want_delimiter == 2))
+                want_delimiter = 0
+            tokens.append(("word", word))
+        word, started = "", False
+
+    while index < len(text):
+        character = text[index]
+        if character == "'":
+            end = text.find("'", index + 1)
+            end = len(text) if end < 0 else end
+            word += text[index + 1 : end]
+            started = True
+            index = end + 1
+            continue
+        if character == '"':
+            index += 1
+            while index < len(text) and text[index] != '"':
+                if text[index] == "\\" and index + 1 < len(text) and text[index + 1] in '"\\$`\n':
+                    index += 1
+                    if text[index] != "\n":
+                        word += text[index]
+                elif text[index] == "$" and text[index + 1 : index + 2] == "(":
+                    end = _consume_group(text, index + 1, "(", ")")
+                    word += text[index:end]
+                    index = end
+                    continue
+                else:
+                    word += text[index]
+                index += 1
+            started = True
+            index += 1
+            continue
+        if character == "\\":
+            if index + 1 < len(text) and text[index + 1] != "\n":
+                word += text[index + 1]
+                started = True
+            index += 2
+            continue
+        if character == "$" and text[index + 1 : index + 2] == "(":
+            end = _consume_group(text, index + 1, "(", ")")
+            word += text[index:end]
+            started = True
+            index = end
+            continue
+        if character == "`":
+            end = text.find("`", index + 1)
+            end = len(text) if end < 0 else end + 1
+            word += text[index:end]
+            started = True
+            index = end
+            continue
+        if not started and text.startswith(("[[", "((") , index) and _at_command_start(tokens):
+            end = _consume_expression(text, index)
+            if end is not None:
+                tokens.append(("word", text[index:end]))
+                index = end
+                continue
+        if character == "#" and not started:
+            end = text.find("\n", index)
+            index = len(text) if end < 0 else end
+            continue
+        if character in " \t":
+            finish()
+            index += 1
+            continue
+        operator = next((item for item in _OPERATORS if text.startswith(item, index)), None)
+        if operator is None:
+            word += character
+            started = True
+            index += 1
+            continue
+        # A number right before a redirection is its file descriptor, not a word.
+        if operator[0] in "<>" and started and word.isdigit():
+            word, started = "", False
+        finish()
+        if operator in (">", "<") and text[index + 1 : index + 2] == "(":
+            # Process substitution: a command run in place of a file name.
+            end = _consume_group(text, index + 1, "(", ")")
+            tokens.append(("word", text[index:end]))
+            index = end
+            continue
+        tokens.append(("op", operator))
+        index += len(operator)
+        if operator in ("<<", "<<-"):
+            want_delimiter = 2 if operator == "<<-" else 1
+        if operator == "\n" and heredocs:
+            # Skip each here-document body up to its delimiter line.
+            for delimiter, strip_tabs in heredocs:
+                while index < len(text):
+                    end = text.find("\n", index)
+                    line = text[index : len(text) if end < 0 else end]
+                    index = len(text) if end < 0 else end + 1
+                    if (line.lstrip("\t") if strip_tabs else line) == delimiter:
+                        break
+            heredocs = []
+    finish()
+    return tokens
+
+
+def _simple_commands(tokens: list[tuple[str, str]]):
+    """Each simple command as (words, output redirection targets)."""
+    words: list[str] = []
+    outputs: list[str] = []
+    index = 0
+    while index < len(tokens):
+        kind, value = tokens[index]
+        if kind == "op" and value in _CONTROL:
+            if words or outputs:
+                yield words, outputs
+            words, outputs = [], []
+        elif kind == "op":
+            target = tokens[index + 1][1] if index + 1 < len(tokens) and tokens[index + 1][0] == "word" else None
+            if target is not None:
+                index += 1
+            if value in _OUTPUT_REDIRECTIONS:
+                outputs.append(target if target is not None else "")
+            elif value == ">&" and target is not None and not (target.isdigit() or target == "-"):
+                outputs.append(target)  # `>& file` sends both streams to a file
+        else:
+            words.append(value)
+        index += 1
+    if words or outputs:
+        yield words, outputs
+
+
+def _fold_ascii(text: str) -> str:
+    return "".join(chr(ord(character) + 32) if "A" <= character <= "Z" else character for character in text)
+
+
+def _is_assignment(word: str) -> bool:
+    name, equals, _ = word.partition("=")
+    return bool(equals) and bool(name) and name[0] in _ASSIGNMENT_START and all(
+        character.isalnum() or character == "_" for character in name)
+
+
+def _argv_writes(words: list[str]) -> bool:
+    """True when the argv of one simple command runs a command that changes files."""
+    index = 0
+    while index < len(words):
+        word = words[index]
+        if _is_assignment(word) or _fold_ascii(word) in _KEYWORDS - {"time"}:
+            index += 1
+            continue
+        wrapper = _fold_ascii(word.rsplit("/", 1)[-1])
+        if wrapper not in _WRAPPERS:
+            break
+        short_with_value, long_with_value, operands = _WRAPPERS[wrapper]
+        index += 1
+        while index < len(words) and words[index].startswith("-") and words[index] != "-":
+            option = words[index]
+            index += 1
+            if option == "--":
+                break
+            if option.startswith("--"):
+                key, equals, value = option.partition("=")
+                if key not in long_with_value:
+                    continue
+                if not equals:
+                    value = words[index] if index < len(words) else ""
+                    index += 1
+            else:
+                key = ""
+                for position, flag in enumerate(option[1:], 2):
+                    if flag in short_with_value:
+                        key, value = "-" + flag, option[position:]
+                        if not value:
+                            value = words[index] if index < len(words) else ""
+                            index += 1
+                        break
+                if not key:
+                    if wrapper == "command" and ("v" in option or "V" in option):
+                        return False  # `command -v name` prints where the name is; it runs nothing
+                    continue
+            if wrapper == "time" and key in ("-o", "--output"):
+                return True
+            if wrapper == "env" and key in ("-S", "--split-string"):
+                return _argv_writes([item for kind, item in _lex(value) if kind == "word"] + words[index:])
+        index += operands
+    if index >= len(words):
+        return False
+    name = _fold_ascii(words[index].rsplit("/", 1)[-1])
+    arguments = words[index + 1 :]
+    if name in _WRITING_NAMES:
+        return True
+    if name == "dd":
+        return any(argument.startswith("of=") for argument in arguments)
+    if name == "tee":
+        return any(not argument.startswith("-") and argument != "/dev/null" for argument in arguments)
+    if name == "sed":
+        return any(argument == "--in-place" or argument.startswith("--in-place=")
+                   or (argument.startswith("-") and not argument.startswith("--") and "i" in _short_flags(argument, "nErsuz"))
+                   for argument in arguments)
+    if name == "perl":
+        return any(argument.startswith("-") and not argument.startswith("--") and "i" in _short_flags(argument, "aFlnpstuUwWX")
+                   for argument in arguments)
+    if name == "git":
+        return _git_writes(arguments)
+    if name in _SHELLS:
+        script = _shell_script(arguments)
+        return script is not None and command_writes_files(script)
+    return False
+
+
+def _shell_script(arguments: list[str]):
+    """The script of `sh`, `bash`, or `zsh` with `-c`, past all their options; None without `-c`."""
+    command_mode = False
+    index = 0
+    while index < len(arguments):
+        argument = arguments[index]
+        index += 1
+        if argument == "--" or argument == "-":
+            break
+        if argument.startswith("--"):
+            continue  # --login, --norc, --rcfile is not taken with -c here
+        if argument[:1] not in "-+" or len(argument) < 2:
+            index -= 1
+            break
+        flags = argument[1:]
+        if "c" in flags and argument[0] == "-":
+            command_mode = True
+        if flags[-1:] in ("o", "O"):
+            index += 1  # -o pipefail, +O extglob: the next word is the option name
+    if command_mode and index < len(arguments):
+        return arguments[index]
+    return None
+
+
+def _short_flags(argument: str, flags_without_value: str) -> str:
+    """The flags of a short option cluster up to and including the first one that is not in `flags_without_value`."""
+    result = ""
+    for character in argument[1:]:
+        result += character
+        if character not in flags_without_value:
+            break
+    return result
+
+
+def _git_writes(arguments: list[str]) -> bool:
+    index = 0
+    while index < len(arguments) and arguments[index].startswith("-"):
+        index += 2 if arguments[index] in _GIT_OPTIONS_WITH_VALUE else 1
+    if index >= len(arguments):
+        return False
+    subcommand = arguments[index]
+    if subcommand in _GIT_WRITING:
+        return True
+    if subcommand == "stash":
+        rest = arguments[index + 1 :]
+        # With no subcommand, or with an option first (`git stash -m note`), stash means push.
+        return not rest or rest[0].startswith("-") or rest[0] in _GIT_STASH_WRITING
+    return False
+
+
+def command_writes_files(command) -> bool:
+    """True when the text of a shell command visibly writes a file.
+
+    `command` is a string, read as a shell reads it, or an argv list, whose
+    words are taken as written: in `["echo", ">"]` the `>` is an argument. A
+    shell with `-c` reads its script as a string. Two kinds of text count: an
+    output redirection to a file other than /dev/null, and a simple command
+    whose name is a command that changes files. Never raises.
+    """
+    try:
+        if isinstance(command, (list, tuple)):
+            return all(isinstance(word, str) for word in command) and _argv_writes(list(command))
+        if not isinstance(command, str):
+            return False
+        for words, outputs in _simple_commands(_lex(command)):
+            if any(target != "/dev/null" for target in outputs):
+                return True
+            if _argv_writes(words):
+                return True
+        return False
+    except (IndexError, ValueError, RecursionError):
+        return False
+
+
+def target_workspace(directory: str, has_record) -> str | None:
+    """The workspace that a directory belongs to, or None.
+
+    The first directory upward that holds `.git`; with none on the way, the
+    first directory upward that has a profile record (`has_record(path)`), so
+    that a profile the owner set on a directory outside any repository is
+    found from a file below it. A git worktree has its own `.git`, so it is a
+    workspace of its own.
+    """
+    chain = []
+    current = directory
+    while True:
+        chain.append(current)
+        try:
+            if os.path.lexists(os.path.join(current, ".git")):
+                return current
+        except (OSError, ValueError):
+            return None
+        parent = os.path.dirname(current)
+        if parent == current:
+            break
+        current = parent
+    return next((candidate for candidate in chain if has_record(candidate)), None)
+
+
+def governed_target(touches, workspaces, same_path) -> tuple[str, str]:
+    """(reason code, workspace) when a write or delete targets a governed workspace other than the session's.
+
+    `workspaces` is {"home": the session's workspace (a real path) or None,
+    "has_record": callable(path) -> bool, "lookup": callable(workspace) -> None
+    or {"write_authorized": bool, "phase": str or None}}. `lookup` answers None
+    unless that workspace is governed, and reads only the phase that the owner
+    declared for that workspace: the session's own phase is never one of
+    another workspace. The target is the file written (after symlinks) for a
+    write and the directory entry removed for a delete. One such target blocks
+    the whole call.
+    """
+    home = workspaces.get("home")
+    found: dict = {}  # directory -> workspace
+    judged: dict = {}  # workspace -> lookup result
+    for touch, (_, entry, referent) in touches:
+        if touch not in {"write", "delete"}:
+            continue
+        directory = os.path.dirname(referent if touch == "write" else entry)
+        if directory not in found:
+            found[directory] = target_workspace(directory, workspaces["has_record"])
+        workspace = found[directory]
+        if workspace is None or (home and same_path(workspace, home)):
+            continue
+        if workspace not in judged:
+            judged[workspace] = workspaces["lookup"](workspace)
+        verdict = judged[workspace]
+        if verdict is not None and not verdict.get("write_authorized"):
+            return ("governed_phase_forbids_write" if verdict.get("phase") else "governed_write_without_phase"), workspace
+    return "", ""

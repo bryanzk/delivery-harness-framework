@@ -5,9 +5,11 @@ and a hook that reads both decide what a tool call may do. These models write
 the state machines down and let TLC, the TLA+ model checker, try every order of
 events in a small world.
 
-The models are of the code at `a262d53` (v0.4.10). They are not part of a
-release and no hook reads them. When a state machine below changes, change its
-model and run the check again.
+The models are of the code at `a262d53` (v0.4.10), and `DhfGovernance` of the
+code at v0.5.0 (SHI-706: a write is judged in the workspace of its target too,
+and a governed session with no phase that permits writes blocks shell text that
+visibly writes a file). They are not part of a release and no hook reads them.
+When a state machine below changes, change its model and run the check again.
 
 ## The state machines
 
@@ -16,7 +18,7 @@ model and run the check again.
 | Profile of a workspace | no record, standard, governed, expired, damaged | the owner's `profile` command, the clock, a damaged file | `dhf/core/state_records.py` `profile_status`, `write_profile` | `DhfGovernance` |
 | Phase declaration of the terminal | none, declared, expired, damaged | `declare`, `revoke`, the clock | `dhf/core/state_records.py` `phase_status`, `write_declaration` | `DhfGovernance` |
 | Phase line of a session (Codex) | not read, one phase; fixed for the session | the first message of the owner | `dhf/adapters/codex/hooks/task_state.py` `resolve_declared_phase` | `DhfGovernance` |
-| Decision of the Guard | fault, fixed protection, owner command, governed rules | each tool call | `dhf/core/guard_core.py` `decide`, `decide_command` | `DhfGovernance` |
+| Decision of the Guard | fault, fixed protection, owner command, governed rules of the session's workspace, governed rules of the target's workspace | each tool call | `dhf/core/guard_core.py` `decide`, `decide_command`; `dhf/core/command_rule.py` `command_writes_files` | `DhfGovernance` |
 | Grant record (Claude Code) | none, in effect, expired, damaged, spent | `grant`, `revoke-grant`, a use, the clock | `dhf/core/state_records.py` `write_grant`, `use_grant` | `DhfGrant` |
 | Notes and facts | a list of at most 8 items | `add`, `drop <number>`, `set` | `dhf/core/thread_notes.py` `_change` | `DhfNotes` |
 | Compaction ordinal (Codex) | no record, incomplete, complete with a number | SessionStart, PostCompact, the 30-day cleanup | `dhf/adapters/codex/hooks/compaction_recorder.py` `apply_event` | `DhfCompaction` |
@@ -57,8 +59,10 @@ the property that each configuration breaks today.
 | --- | --- | --- |
 | `DhfGovernance_Q1_SessionMarker` | The last word of the owner in a terminal decides the phase | The owner sets governed and declares no phase in a terminal; a session starts with the line `task-mode: development`; a write is allowed. `reproduce.py` shows the same after the owner declares `review` or revokes in a terminal. Only where the Guard can read the session line |
 | `DhfGovernance_Q2_Expiry` | A governed workspace stays governed until the owner lowers it | The owner sets governed; the record expires; the profile is light |
-| `DhfGovernance_Q3_CrossWorkspace` | A file of a governed workspace is written only in the development phase | A session that started in a second, light workspace writes a file of the governed workspace with a file tool |
-| `DhfGovernance_Q3_Shell` | The same | A session of the governed workspace, with no phase, writes a file with a shell command |
+| `DhfGovernance_Q3_CrossWorkspace` | A file of a governed workspace is written only in a phase that permits writes there: the session's phase in its own workspace, the phase that the owner declared in a terminal for any other | None: TLC finds no violation (two workspaces, one session). Before v0.5.0: a session of a second, light workspace wrote a file of the governed workspace with a file tool |
+| `DhfGovernance_Q3_Shell` | The same, and a shell write that the text shows runs in a governed session only in a phase that permits writes | None: TLC finds no violation. Before v0.5.0: a session of the governed workspace, with no phase, wrote a file with `echo x > f` |
+| `DhfGovernance_Q3_HiddenShell` | The same | A session of the governed workspace, with no phase, writes a file with a shell command whose text does not show the write (`python3 -c`, a script). Known gap |
+| `DhfGovernance_Q3_CrossShell` | The same | A session of a second, light workspace writes a file of the governed workspace with a shell command: the shell rule reads the session's workspace only. Known gap |
 | `DhfGovernance_Q4_Shell` | Only the owner changes a record of the owner | A session of a light workspace changes the record with a shell command that is not the owner command |
 | `DhfGrant_Q5_Crash` | Every grant in effect and every grant spent has its audit line | The process stops after the file write and before the audit line |
 | `DhfCompaction_Q6_StartupTwice` | A complete record holds the number of compactions | The record is removed, and the host then gives the source `startup` again for the same session |
@@ -70,9 +74,17 @@ the property that each configuration breaks today.
 ## Limits of the models
 
 - A model is a small world: one or two workspaces, two sessions, a clock of
-  three steps. TLC tries every order of events in that world and no other.
+  three steps (the configurations with two workspaces: one session and a clock
+  of two steps). TLC tries every order of events in that world and no other.
+- `DhfGovernance` assumes that the session that writes loaded the Guard and
+  that the Guard recognized the call. A session in a repository without the
+  Claude Code hooks, and a Codex hook that the owner has not trusted again
+  after its registration changed, decide nothing; the model does not hold them.
+- In `DhfGovernance` every step that is not a decision clears the last
+  decision: the properties about it are read in the state right after it.
 - A model holds the rules as this directory reads them from the code. It does
   not read the code. `reproduce.py` is the link between the two for the
   counterexamples; nothing links the `Base` properties to the code but review.
-- Paths, symbolic links, and the text rules for shell commands are not
-  modelled. Their tests are in `tests/`.
+- Paths, symbolic links, how a target's workspace is found, and the text
+  rules for shell commands are not modelled. Their tests are in `tests/`
+  (`tests/test_governed_writes.py`).

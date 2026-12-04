@@ -26,7 +26,7 @@ path under `~/.codex/`.
 | File | Host event | Role |
 | --- | --- | --- |
 | `hooks/harness_guard.py` | `PreToolUse` | The Guard. Carries a verbatim copy of the core (`scripts/build_guard_bundle.py`) |
-| `hooks/guard_command_rule.py` | none | A copy of `dhf/core/command_rule.py`. The Guard loads it in the governed profile only |
+| `hooks/guard_command_rule.py` | none | A copy of `dhf/core/command_rule.py`. The Guard loads it for a shell call in the governed profile, and for a file write while any profile record exists. When it cannot be loaded, those calls are blocked (`governed_command_rule_unavailable`) |
 | `hooks/state_records.py` | none | A copy of `dhf/core/state_records.py`: the rules and the formats of the profile, phase, and grant records |
 | `hooks/task_state.py` | none | Where those records live under `~/.codex/`, and how the owner's messages are read from a session record |
 | `hooks/evidence_records.py` | none | A copy of `dhf/core/evidence_records.py`: the fields, the limits, and the file rotation of an evidence record |
@@ -195,9 +195,44 @@ The owner declares the profile of a workspace in a terminal:
 
 - With no declaration, the profile is light. The Guard protects the control
   plane, the credential files, and the persistence locations in every profile.
-- In the governed profile, a write needs a declared phase that allows writes, a
-  write outside the workspace is blocked, and a shell command whose text names
-  a protected path is blocked.
+- In the governed profile, a write needs a declared phase that allows writes
+  (`development` or `ship`), a write outside the workspace is blocked, and a
+  shell command whose text names a protected path is blocked. While the phase
+  does not allow writes, a shell command whose text visibly writes a file is
+  blocked too: reason codes `governed_command_write_without_phase` and
+  `governed_command_phase_forbids_write`. Two kinds of text count: an output
+  redirection to a file (`>`, `>>`, `>|`, `&>`, `<>`; not `/dev/null`, not
+  `2>&1`), and a simple command named `rm`, `mv`, `cp`, `mkdir`, `rmdir`,
+  `touch`, `truncate`, `chmod`, `chown`, `ln`, `patch`, `install`, `dd of=`,
+  `tee <file>`, `sed -i`, `perl -i`, or `git` with `add`, `commit`, `checkout`,
+  `restore`, `reset`, `clean`, `rm`, `mv`, `apply`, `am`, `merge`, `rebase`,
+  `cherry-pick`, `revert`, or `stash` (except `stash list` and `stash show`).
+  `VAR=value`, and `sudo`, `doas`, `env`, `exec`, `command`, `nohup`, `nice`,
+  `time`, `timeout`, and `stdbuf` with their options, before the name are
+  skipped; `env -S` and `time -o` are read too. The script of `sh`, `bash`, or
+  `zsh -c` is read too. In `[[ ]]` and `(( ))`, `>` and `<` compare and are
+  not redirections. Tests,
+  `git status`, `git diff`, `git switch`, `git fetch`, `git pull`, and
+  `codex-task status` still run. The shell rules use the session's workspace
+  only: the workspace that a command writes to is not looked at.
+- A write or delete with a file tool is also judged in the workspace of its
+  target, in every profile of the session. The workspace of a target is the
+  first directory above it with `.git`, or, with none, the first directory
+  above it that has a profile record. A write counts the file that is written,
+  after symbolic links; a delete counts the directory entry that is removed.
+  When that workspace is another one, is governed, and has no phase that the
+  owner declared for it with `codex-task declare` that allows writes, the
+  whole call is blocked (`governed_write_without_phase` or
+  `governed_phase_forbids_write`) and the message names that workspace. The
+  phase of the session, from its phase line or from its own workspace, does
+  not count there. The governed rules of the session's own workspace come
+  first.
+- A git worktree is a workspace of its own: a session in a worktree of a
+  governed repository is light until the owner sets a profile for the
+  worktree, and a write from it to a file of the main directory is judged in
+  the main directory.
+- Profile records of this host are not read by the Claude Code Guard, and the
+  other way round.
 - `status` prints the profile, the end time of its record, and the declared
   phase.
 - In every profile the Guard blocks a shell call whose text runs `codex-task`
@@ -259,6 +294,18 @@ rule: the host decides what happens then.
   2026-12-02). There neither line is read, and `codex-task grant-check`
   refuses every action that needs a grant. Not repaired in this version. The owner declares a phase with
   `codex-task declare`, and authorizes each Level 1 action one by one.
+- The check for shell writes compares text. It does not see a write inside an
+  interpreter, a script file, or `make` (`python3 -c ...`), a command name
+  built from a variable, a command substitution, or an alias, files that a
+  test or a build makes, and `xargs rm`, `find -delete`, `find -exec rm`. A
+  light or standard session can write a file of a governed workspace with a
+  shell command.
+- It blocks more than a write of the repository: `cmd > file` for any file,
+  also under `/tmp`, `tee file`, `mkdir`, `touch`, and `git checkout <branch>`.
+  Keep a log with a pipe, and change branches with `git switch`.
+- After a change of the matcher of a hook registration the host does not run
+  that hook until the owner trusts it again in the host (see "Files"). A Guard
+  that does not run judges no write, also none to a governed workspace.
 - The specification section 「规范与现状的差距」 lists the other gaps.
 
 ## Worktree notes and owner facts

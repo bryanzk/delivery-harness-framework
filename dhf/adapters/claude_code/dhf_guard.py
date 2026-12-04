@@ -20,10 +20,11 @@ import time
 _MUTATION_TOOL_NAMES = ("Write", "Edit", "MultiEdit", "NotebookEdit")
 _FAULT = {"payload": None}
 _HINTS: dict = {}  # reason code -> what the owner can do; filled by the adapter part below
+_TARGET_HINTS: dict = {}  # the same for a target in another governed workspace, with {workspace}
 
 
-def deny(reason_code: str) -> dict[str, object]:
-    hint = _HINTS.get(reason_code)
+def deny(reason_code: str, workspace: str = "") -> dict[str, object]:
+    hint = _TARGET_HINTS[reason_code].format(workspace=workspace) if workspace else _HINTS.get(reason_code)
     return {
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
@@ -437,24 +438,29 @@ def _is_persistence_target(path: str, *, check_inode: bool = False) -> bool:
     return _is_protected("persistence", path, resolved=check_inode, inode=check_inode)
 
 
-def decide(touches, governance=None) -> str:
-    """Return the reason code that blocks these touches, or "" to let them through.
+def decide(touches, governance=None, workspaces=None) -> tuple[str, str]:
+    """Return (reason code, workspace) that block these touches, or ("", "") to let them through.
 
     A touch is (kind, (lexical, entry, referent)) with kind "read", "write",
     "delete" or "search" and the three identities produced by _target_identity().
     A "search" prints lines of every file under its root, so it is blocked when
-    the root is a credential location or contains one.
+    the root is a credential location or contains one. The workspace is set
+    only by the third governed check below; it names where the target is.
 
-    `governance` is None in the default profile. In the governed profile the
-    adapter passes {"write_authorized": bool, "phase": str or None,
+    `governance` is None unless the session's own workspace is governed. Then
+    the adapter passes {"write_authorized": bool, "phase": str or None,
     "write_roots": (real paths, ...)}: after the always-on blocks, a write or
-    delete then needs an owner-declared phase that permits writing (Position,
-    Empower) and a target inside the declared roots (Contain). Reads are never
-    affected.
+    delete needs an owner-declared phase that permits writing (Position,
+    Empower) and a target inside the declared roots (Contain).
+
+    `workspaces` is None while no workspace has a profile record. Otherwise
+    each write or delete is judged in the workspace of its target as well, by
+    governed_target() of the governed rule module (loaded only then; see there).
+    Reads are never affected.
     """
     for touch, identity in touches:
         if touch == "search" and any(_within(anchor, root) for root in set(identity) for anchor in _protected_locations("credential")):
-            return "credential_target_access"
+            return "credential_target_access", ""
     # Each target is judged by what it resolves to and by the name it is
     # reached through, against the protected names and what they resolve to.
     for kind, reason_code, referent_touches in (
@@ -464,21 +470,25 @@ def decide(touches, governance=None) -> str:
     ):
         for touch, (lexical, entry, referent) in touches:
             if touch in referent_touches and (_is_protected(kind, referent, resolved=True, inode=True) or _in_tree(kind, referent)):
-                return reason_code
+                return reason_code, ""
             if kind == "credential" or touch in {"write", "delete"}:
                 if _is_protected(kind, entry, resolved=True) or _in_tree(kind, entry) or (kind == "credential" and _is_protected(kind, lexical)):
-                    return reason_code
-    if governance is None:
-        return ""
-    for touch, (_, entry, referent) in touches:
-        if touch not in {"write", "delete"}:
-            continue
-        if not governance.get("write_authorized"):
-            return "governed_phase_forbids_write" if governance.get("phase") else "governed_write_without_phase"
-        target = referent if touch == "write" else entry
-        if not any(_within(target, root) for root in governance.get("write_roots", ())):
-            return "governed_write_outside_workspace"
-    return ""
+                    return reason_code, ""
+    if governance is not None:
+        for touch, (_, entry, referent) in touches:
+            if touch not in {"write", "delete"}:
+                continue
+            if not governance.get("write_authorized"):
+                return ("governed_phase_forbids_write" if governance.get("phase") else "governed_write_without_phase"), ""
+            target = referent if touch == "write" else entry
+            if not any(_within(target, root) for root in governance.get("write_roots", ())):
+                return "governed_write_outside_workspace", ""
+    if workspaces is None or not any(touch in {"write", "delete"} for touch, _ in touches):
+        return "", ""
+    try:
+        return _load_source("dhf_command_rule", _PROFILE["command_rule_file"]).governed_target(touches, workspaces, _same_path)
+    except Exception:
+        return "governed_command_rule_unavailable", ""
 
 
 def boundary_verdict(identity, write_roots) -> str:
@@ -629,12 +639,15 @@ def decide_command(command, governance=None, base: str | None = None) -> str:
     that changes a record is blocked (configure(owner_commands=...)): such a
     record is the owner's statement, and a session must not make it.
 
-    Apart from that the default profile never parses shell commands. In the governed profile a
-    command whose text names a protected path is blocked (docs/dhf-spec.md,
-    section 8, governed profile). The text matching lives in the command-rule
-    module next to the adapter and is loaded only here, so a call outside the
-    governed profile does not pay for compiling it. When that module cannot be
-    loaded the command is blocked: a governed check that cannot run fails closed.
+    Apart from that only a governed workspace parses shell commands
+    (docs/dhf-spec.md, sections 8 and 9). There a command whose text names a
+    protected path is blocked; and while the phase does not permit writes, a
+    command whose text visibly writes a file is blocked too. The command is
+    judged in the session's workspace only, never in the workspace of what it
+    writes. The text matching lives in the command-rule module next to the
+    adapter and is loaded only here, so a call outside the governed profile
+    does not pay for compiling it. When that module cannot be loaded the
+    command is blocked: a governed check that cannot run fails closed.
     """
     if _owner_command_write(command):
         return "owner_command_from_session"
@@ -642,10 +655,14 @@ def decide_command(command, governance=None, base: str | None = None) -> str:
         return ""
     path = _PROFILE["command_rule_file"]
     try:
-        hit = _load_source("dhf_command_rule", path).command_names_protected_path(command, base, globals())
+        rule = _load_source("dhf_command_rule", path)
+        if rule.command_names_protected_path(command, base, globals()):
+            return "governed_command_names_protected_path"
+        if not governance.get("write_authorized") and rule.command_writes_files(command):
+            return "governed_command_phase_forbids_write" if governance.get("phase") else "governed_command_write_without_phase"
     except Exception:
         return "governed_command_rule_unavailable"
-    return "governed_command_names_protected_path" if hit else ""
+    return ""
 
 
 def _receipt_text(value):
@@ -824,8 +841,18 @@ _HINTS.update({
     "governed_write_outside_workspace": "the target is outside this workspace, the temp directories, and extra_write_roots in ~/.claude/dhf/runtime/harness-scope.json",
     "governed_unrecognized_mutation": "the governed profile blocks a write call that it cannot read; the target is not resolved",
     "governed_command_names_protected_path": "the governed profile blocks a shell command whose text names a credential, control-plane, or OS persistence path, also a read-only one; the owner runs such a command in a terminal",
-    "governed_command_rule_unavailable": "dhf_command_rule.py next to the Guard could not be loaded, so the governed profile blocks shell commands; the owner installs the adapter again",
+    "governed_command_rule_unavailable": "dhf_command_rule.py next to the Guard could not be loaded, so the governed rules block shell commands, and file writes while a profile record exists; the owner installs the adapter again",
     "owner_command_from_session": "dhf-task profile, declare, revoke, grant, revoke-grant, and fact state the owner's decision; the owner runs them in a terminal. This rule does not block dhf-task status and grant-check",
+    "governed_command_write_without_phase": "the governed profile needs a declared phase before a command that writes a file (a redirection to a file, or a command such as rm, mv, cp, touch, sed -i, git commit); "
+                                            f"{_DECLARE}. Reading commands and tests still run; to keep a log, use a pipe, and change branches with git switch",
+    "governed_command_phase_forbids_write": "the declared phase does not permit a command that writes a file (a redirection to a file, or a command such as rm, mv, cp, touch, sed -i, git commit); "
+                                            f"{_DECLARE}. Reading commands and tests still run",
+})
+_TARGET_HINTS.update({
+    "governed_write_without_phase": "the target is in the governed workspace {workspace}, which has no phase that the owner declared for it; "
+                                    "the owner runs in a terminal in that workspace: ~/.claude/dhf/bin/dhf-task declare development --reason <CODE>",
+    "governed_phase_forbids_write": "the target is in the governed workspace {workspace}, and the phase that the owner declared for it does not permit writes; "
+                                    "the owner runs in a terminal in that workspace: ~/.claude/dhf/bin/dhf-task declare development --reason <CODE>",
 })
 _STATE = {"project": None, "profile": "light", "phase": None, "scope": "absent", "extra_write_roots": ()}
 
@@ -985,20 +1012,31 @@ def structured_action(payload: dict[str, object]) -> list[tuple[str, tuple[str, 
     return touches
 
 
-def governance(payload: dict[str, object]) -> dict[str, object] | None:
-    """Resolve the governed profile for this call, or None for the default profile.
+def _profile_names() -> frozenset:
+    """Names of the profile records. Empty while no workspace has one: then nothing else is loaded."""
+    try:
+        return frozenset(os.listdir(_PROFILE_DIR))
+    except (FileNotFoundError, NotADirectoryError):
+        return frozenset()
+
+
+def _records():
+    if "records" not in _STATE:
+        _STATE["records"] = _load_source("dhf_state_records", os.path.join(_HERE, "dhf_state_records.py"))
+    return _STATE["records"]
+
+
+def governance(payload: dict[str, object], names: frozenset) -> dict[str, object] | None:
+    """Resolve the governed profile of the session's workspace, or None.
 
     The owner sets a profile for a workspace with `dhf-task profile`. While no
-    workspace has one, this costs one directory listing and nothing else is
-    loaded. The workspace is the one that the session started in. In the
-    governed profile the phase comes from `dhf-task declare` only.
+    workspace has one (`names` is empty), nothing is loaded. The workspace is
+    the one that the session started in. In the governed profile the phase
+    comes from `dhf-task declare` only.
     """
-    try:
-        if not os.listdir(_PROFILE_DIR):
-            return None
-    except (FileNotFoundError, NotADirectoryError):
+    if not names:
         return None
-    records = _load_source("dhf_state_records", os.path.join(_HERE, "dhf_state_records.py"))
+    records = _records()
     where = _STATE["project"] or payload.get("cwd")
     profile, _ = records.resolve_profile(_STATE_DIR, where)
     _STATE["profile"] = profile
@@ -1018,13 +1056,23 @@ def governance(payload: dict[str, object]) -> dict[str, object] | None:
     }
 
 
+def workspaces(payload: dict[str, object], names: frozenset) -> dict[str, object] | None:
+    """What the core needs to judge a target in the workspace it belongs to, or None while no profile record exists."""
+    if not names:
+        return None
+    records = _records()
+    return records.target_workspaces(_STATE_DIR, _STATE["project"] or payload.get("cwd"), names,
+                                     lambda workspace: records.declared_phase(_STATE_DIR, workspace)[0], records.phase_permits_write)
+
+
 def decision(payload: dict[str, object]) -> dict[str, object]:
     configure_host(payload)
     name = tool_name(payload)
-    governed = governance(payload)
+    names = _profile_names()
+    governed = governance(payload, names)
     if name in SHELL_TOOLS:
         # The core reads the text of a shell command: for the owner's command in every profile,
-        # for protected paths in the governed profile only.
+        # for protected paths and visible writes in a governed workspace only.
         reason_code = decide_command(tool_input(payload).get("command"), governed, _payload_cwd(payload))
         return deny(reason_code) if reason_code else {}
     touches = structured_action(payload)
@@ -1034,8 +1082,11 @@ def decision(payload: dict[str, object]) -> dict[str, object]:
             return deny("governed_unrecognized_mutation")
         return {}
     # Reads are never governed.
-    reason_code = decide(touches, governed if any(touch in {"write", "delete"} for touch, _ in touches) else None)
-    return deny(reason_code) if reason_code else {}
+    if any(touch in {"write", "delete"} for touch, _ in touches):
+        reason_code, workspace = decide(touches, governed, workspaces(payload, names))
+    else:
+        reason_code, workspace = decide(touches)
+    return deny(reason_code, workspace) if reason_code else {}
 
 
 def _reason_code(result: dict[str, object]) -> str:
