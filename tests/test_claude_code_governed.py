@@ -124,6 +124,9 @@ class ClaudeCodeGovernedTest(unittest.TestCase):
             "dhf-task 2>/dev/null declare development --reason X",
             "dhf-task declare</dev/null development --reason X",
             "(dhf-task declare)",
+            # A disk that ignores letter case runs the same file under these names.
+            "DHF-TASK profile light --reason X",
+            "~/.claude/dhf/bin/Dhf-Task revoke",
             "echo $(dhf-task revoke)",
             "echo `dhf-task profile`",
             "x=$(dhf-task --reason X grant)",

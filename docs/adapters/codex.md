@@ -242,9 +242,9 @@ rule: the host decides what happens then.
 - The rule for `codex-task` reads a command as the shell joins it: quotes and
   escapes are removed first. It does not see a call inside a script file,
   through an alias, a link, or a function, through `xargs`, or with the name
-  built at run time. On a file system that ignores case it does not see
-  `CODEX-TASK`. In the light and standard profiles a shell command can also
-  write the record file itself.
+  built at run time. The letter case of the command name does not matter:
+  `CODEX-TASK` is read as `codex-task`. In the light and standard profiles a
+  shell command can also write the record file itself.
 - The same rule blocks a command that only mentions the words after the
   command name, for example `git commit -m "codex-task profile"` or
   `rg "codex-task declare" docs`.
