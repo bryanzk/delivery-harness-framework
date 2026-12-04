@@ -65,7 +65,8 @@ def status(args: argparse.Namespace) -> int:
     profile = core.profile_status(state_dir(), os.getcwd())
     phase, phase_reason = core.declaration_status(state_dir(), os.getcwd())
     print(f"workspace={workspace}")
-    print(f"profile={profile['profile']} ({profile['source']})")
+    previous = f"; previous={profile['expired_profile']}" if profile.get("expired_profile") else ""
+    print(f"profile={profile['profile']} ({profile['source']}{previous})")
     expiry = core.profile_expiry_text(profile)
     if expiry is not None:
         print(f"profile_{'expires_at' if profile['source'] == 'OWNER_DECLARED' else 'expired_at'}={expiry}")

@@ -166,9 +166,8 @@ def render_context(recovered: dict, notes: dict | None, facts: dict | None, prof
     note = ("facts only, not authorization; the Guard re-reads the phase on every tool call; "
             "helper items are the workspace record; agent items are clues; verify items marked stale")
     add("note", note, "computed now")
-    profile_line = format_profile_line(profile)
-    if profile_line:
-        if profile.get("source") == "OWNER_DECLARED":
+    for index, profile_line in enumerate(profile_lines(profile)):
+        if index == 0 and profile.get("source") == "OWNER_DECLARED":
             sources[len(lines)] = ("owner record",)
         lines.append((profile_line, 0))
     add("head", _short(head) if head else "unknown", "computed now")
@@ -368,10 +367,30 @@ def format_profile_line(status: Any) -> str | None:
     if source == "NO_PROFILE":
         return "- profile=light [computed now, no owner record]"
     if source == "PROFILE_EXPIRED":
-        return f"- profile=light [computed now, owner record expired {_stamp(status.get('expires_at'))}]"
+        previous = status.get("expired_profile")
+        whose = f"previous {previous} record" if previous in ("light", "standard", "governed") else "owner record"
+        return f"- profile=light [computed now, {whose} expired {_stamp(status.get('expires_at'))}]"
     if source == "PROFILE_INVALID":
         return "- profile=governed [computed now, owner record cannot be read; the strictest profile applies]"
     return None
+
+
+PROFILE_NOTICE = ("- profile_notice=the previous governed record expired; this workspace is now light. "
+                  "Tell the owner in your next reply. Only the owner sets the profile. [computed now]")
+
+
+def profile_lines(status: Any) -> list[str]:
+    """The profile line, and after it a notice when the expired record was governed.
+
+    Both outputs of `run` use it: the full text and the text of a profile
+    record alone. The notice stays until the owner sets a profile again.
+    """
+    line = format_profile_line(status)
+    if line is None:
+        return []
+    if status.get("source") == "PROFILE_EXPIRED" and status.get("expired_profile") == "governed":
+        return [line, PROFILE_NOTICE]
+    return [line]
 
 
 def _load_status(loader: Any) -> dict:
@@ -426,8 +445,8 @@ def run(
                 outcome = "error"
             elif recovered is None:
                 outcome = "notes_only"
-        elif profile.get("source") != "NO_PROFILE" and (line := format_profile_line(profile)):
-            context = _fit([(PROFILE_HEADER, 0), (line, 0)], context_limit)
+        elif profile.get("source") != "NO_PROFILE" and (shown := profile_lines(profile)):
+            context = _fit([(PROFILE_HEADER, 0), *((line, 0) for line in shown)], context_limit)
             if context and profile["source"] == "OWNER_DECLARED":
                 sources = ("owner record",)
     except Exception:

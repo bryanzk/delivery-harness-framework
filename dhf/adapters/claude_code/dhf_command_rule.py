@@ -397,7 +397,7 @@ def _consume_expression(text: str, index: int) -> int | None:
             quote = character
         elif character == "\\":
             position += 1
-        elif (text.startswith("]]", position) and text[position - 1] in " \t"
+        elif (text.startswith("]]", position) and text[position - 1] in " \t\n"
               and text[position + 2 : position + 3] in ("", " ", "\t", "\n", ";", "&", "|", ")", ">", "<")):
             return position + 2
         position += 1
@@ -473,7 +473,8 @@ def _lex(text: str) -> list[tuple[str, str]]:
             started = True
             index = end
             continue
-        if not started and text.startswith(("[[", "((") , index) and _at_command_start(tokens):
+        if not started and text.startswith(("[[", "((") , index) and (
+                _at_command_start(tokens) or (text.startswith("((", index) and tokens[-1:] == [("word", "for")])):
             end = _consume_expression(text, index)
             if end is not None:
                 tokens.append(("word", text[index:end]))

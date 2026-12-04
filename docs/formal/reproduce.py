@@ -3,7 +3,7 @@ import json, os, subprocess, sys, tempfile, uuid, shutil
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]; sys.path.insert(0, str(REPO))
-from dhf.core import state_records as sr, thread_notes as tn
+from dhf.core import bearing, state_records as sr, thread_notes as tn
 sys.path.insert(0, str(REPO / "dhf/adapters/codex/hooks"))
 import compaction_recorder as cr
 
@@ -48,7 +48,8 @@ show("Q1 session line=development, terminal revoked, write A/f", guard(p))
 
 # Q2: expiry
 st = sr.profile_status(state, str(A), now=datetime.now(timezone.utc) + timedelta(hours=2))
-show("Q2 governed declared with ttl 1h, 2h later", f"{st['profile']} ({st['source']})")
+show("Q2 governed declared with ttl 1h, 2h later", f"{st['profile']} ({st['source']}; previous={st.get('expired_profile')})")
+show("Q2 session-start lines 2h later", " | ".join(line.split(" [")[0] for line in bearing.profile_lines(st)))
 
 # Q5: the audit line fails after the record is written
 state2 = tmp / "state2"; (state2 / "audit.jsonl").mkdir(parents=True)

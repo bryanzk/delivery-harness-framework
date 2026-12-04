@@ -263,15 +263,15 @@ class SessionStartThreadNotesTest(unittest.TestCase):
                 self.owner_state(root, None)
                 profile = state_records.profile_path(state, self.cwd)
                 original = json.loads(profile.read_text())
-                for content, shown, reason in (
-                    (original, f'governed [owner record, {seconds(original["created_at"])}, expires {seconds(original["expires_at"])}]', "OWNER_DECLARED"),
-                    ({**original, "created_at": None}, "governed [owner record, time unknown", "OWNER_DECLARED"),
-                    ({**original, "expires_at": STAMP}, f"light [computed now, owner record expired {seconds(STAMP)}]", "PROFILE_EXPIRED"),
-                    ("{", "governed [computed now, owner record cannot be read; the strictest profile applies]", "PROFILE_INVALID"),
+                for content, shown, reason, count in (
+                    (original, f'governed [owner record, {seconds(original["created_at"])}, expires {seconds(original["expires_at"])}]', "OWNER_DECLARED", 2),
+                    ({**original, "created_at": None}, "governed [owner record, time unknown", "OWNER_DECLARED", 2),
+                    ({**original, "expires_at": STAMP}, f"light [computed now, previous governed record expired {seconds(STAMP)}]", "PROFILE_EXPIRED", 3),
+                    ("{", "governed [computed now, owner record cannot be read; the strictest profile applies]", "PROFILE_INVALID", 2),
                 ):
                     write(profile, content if isinstance(content, str) else json.dumps(content))
                     lines = self.start(hook).splitlines()
-                    self.assertEqual((len(lines), lines[0]), (2, "DHF profile:"))
+                    self.assertEqual((len(lines), lines[0]), (count, "DHF profile:"))
                     self.assertTrue(lines[1].startswith(f"- profile={shown}"), lines)
                     self.assertEqual(state_records.resolve_profile(state, self.cwd), (shown.split()[0], reason))
                     self.assertEqual(self.write_decision(hook), "" if reason == "PROFILE_EXPIRED" else "governed_write_without_phase")

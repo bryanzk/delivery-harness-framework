@@ -66,7 +66,8 @@ class CoreStateRecordsTest(unittest.TestCase):
             self.assertEqual(datetime.fromisoformat(text.split(",")[0]), end, "the time is the same instant, written with an offset")
         for late in (0, 5):
             answer = status(self.state, self.cwd, now=end + timedelta(seconds=late))
-            self.assertEqual(answer, {"profile": "light", "source": "PROFILE_EXPIRED", "expires_at": end, "remaining_seconds": None, "created_at": created})
+            self.assertEqual(answer, {"profile": "light", "source": "PROFILE_EXPIRED", "expires_at": end, "remaining_seconds": None, "created_at": created,
+                                      "expired_profile": "governed"})
             self.assertNotIn("left", state_records.profile_expiry_text(answer))
         self._rewrite(path, profile="standard")
         self.assertEqual(status(self.state, self.cwd, now=end - timedelta(hours=3))["profile"], "standard")

@@ -14,7 +14,7 @@ setup.
 
 ## Status
 
-- The current release is `v0.5.0`; the first one was `v0.1.0`. A release has a
+- The current release is `v0.5.1`; the first one was `v0.1.0`. A release has a
   tag and a sha256 manifest of every file
   (`scripts/build_release_manifest.py`). `CHANGELOG.md` lists the changes.
 - In this repository: the specification, the host conformance table, the
@@ -91,6 +91,8 @@ Limits of the evidence:
   phase that permits writes cannot run shell text that visibly writes a file.
   These rules have tests on both adapters. Their host probes are listed in the
   conformance table; see `CHANGELOG.md` for which of them have receipts.
+  Release `v0.5.1` makes session start and `status` say when the owner's
+  governed record has expired.
 - On Claude Code, Position, Empower, and Contain leave an audit trail only;
   they are not a hard boundary.
 - A cloud session with one repository has receipts for Restrict, Observe, and

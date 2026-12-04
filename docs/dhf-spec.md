@@ -275,6 +275,7 @@
 - 每个「功能 × 宿主」的组合，必须有一条不产生副作用的探测，和一条带日期的探测回执。没有回执的组合，视为未验证。
 - 宿主版本变化后，该宿主的全部探测回执失效。
 - 档位由 owner 显式设定：按工作区，有到期时间。没有设定或已经到期时，档位是 light。记录损坏时按 governed 处理。
+- governed 记录到期后，档位是 light，到期不自动续期。会话开始、恢复和压缩后的续接文字写明上一条 governed 记录已经到期，并请 agent 转告 owner。`status` 也写明这一点。提示一直保留，直到 owner 重新设定档位。
 - agent 不得设定档位。prompt 里的关键词不得改变档位。
 - 档位的落点：owner 在工作区里运行 `codex-task profile <档位> --reason <原因代码>` 声明（`--ttl` 可选，默认 8 小时），记录由 `task_state` 保存。守卫和 DHF skill 读这条记录。提问前的 hook（`dhf_preprompt.py`）不决定档位；它目前由 owner 关闭。
 - 成组授权的落点：owner 在会话消息里单独写一行 `成组授权: <组名>`，多个组用逗号隔开，`成组授权: none` 撤回全部授权。组和组里的动作写在动作登记表 `codex/runtime/action-registry.json`。agent 依靠成组授权行动前运行 `codex-task grant-check <动作> --session-id <会话 id>`，退出码 0 才算已授权，每次使用写一条审计记录。governed 档一律拒绝。成组授权的落点按宿主不同：Claude Code 上 owner 在终端运行 `dhf-task grant <组名> --reason <原因代码>`，agent 用 `dhf-task grant-check <动作>` 核对，不读会话消息。
@@ -312,6 +313,7 @@
 | 档位由谁设定 | owner 显式设定，按工作区，有时效；关键词不得改变档位 | 第 9 节 |
 | 先在哪些档位启用 Position、Empower、Contain | 只在 governed 档；standard 档暂时与 light 相同 | 第 9 节 |
 | governed 档下没有阶段声明 | 拦截写和删，读照常，拦截信息写明怎样声明 | 第 9 节 |
+| governed 记录到期（2026-12-03） | 到期规则不变，到期后是 light；会话开始、恢复、压缩后和 `status` 写明上一条 governed 记录已到期；会话中途到期不另加钩子，写作已知限制 | 第 9 节 |
 | governed 的写入按哪个工作区判断（2026-12-03） | 文件工具按目标所在的工作区，看 owner 在终端为那个工作区声明的阶段；shell 按会话所在的工作区，只拦文字上看得出的写法 | 第 8 节 Restrict、第 9 节 |
 
 ## 规范与现状的差距
@@ -327,5 +329,6 @@
 - 「agent 不得设定档位」：与上一条相同，守卫只拦直接运行的设定命令。
 - 宿主覆盖：七个功能只在一个宿主的一台机器上全部有探测回执。逐格状态见 `docs/dhf-conformance.json`。
 - governed 的写入保证：以下写法拦不住。light 或 standard 会话用 shell 写 governed 工作区的文件。写在解释器、脚本文件或 `make` 里的写入（如 `python3 -c`）。用变量、命令替换或别名拼出的命令。测试和构建自己产生的文件。`xargs rm`、`find -delete`、`find -exec rm`。在没有装 DHF 钩子的仓库里启动的 Claude Code 会话，和钩子登记改动后 owner 还没有重新信任的 Codex 会话，不调用守卫。在一个宿主设的档位，另一个宿主的守卫读不到。已知多拦：阶段不许写时，`cmd > 任何文件`（包括 `/tmp` 下的文件）、`tee 文件`、`mkdir`、`touch`、`git checkout <分支>` 被拦；留日志改用管道，换分支用 `git switch`。
+- governed 记录到期的提示：会话进行中记录到期，这个会话里没有提示，直到下一次压缩或下一个会话。agent 是否转告 owner，没有机械检查；owner 自己看 `status`。
 - 并行规则：现状是只写在规范里，没有工具强制。「worktree 分支不写 State Log」靠约定，没有检查。两个 worktree 并行合并、State Log 无冲突，这一点还没有实测。
 - Thread：源码已实现写入持久续接记录和会话开始时的读取。运行时证据见一致性表。提醒只督促写入。压缩后补注只适用于探测确认的宿主和场景。shell 直接改文件、使用伪终端或在脚本中执行 owner 操作可以绕过检查。经写入入口操作会留下审计记录，直接改文件没有审计保证。密钥采用模式检查。作为参数传入的密钥在检查前已进入上下文和工具调用记录。压缩后补注以钩子输出成功为准，宿主丢弃输出时补注丢失。
