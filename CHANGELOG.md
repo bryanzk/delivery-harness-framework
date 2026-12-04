@@ -1,5 +1,35 @@
 # Changelog
 
+## v0.4.9
+
+Three low-probability items of the continuity notes (SHI-702), and one of the
+host probe results (SHI-705).
+
+- The note exception of the Guard also holds for an argv list. A host that
+  passes `["bash", "-lc", "codex-task note add finding ..."]`, or the note
+  command itself as a list, no longer gets `owner_command_from_session` when
+  the note text contains a subcommand word such as `profile`. A list with a
+  second command, another interpreter, or more than one script is checked as
+  before.
+- Notes and facts: lone surrogates and the Unicode bidirectional controls are
+  removed from a value on write and on read. A lone surrogate made the write
+  fail with `INVALID_TEXT`; a bidirectional control changed what a reader saw.
+  The secret patterns run on the text before and after the removal.
+- A new secret pattern: a connection string with a password in it
+  (`scheme://user:password@host`). A reference in place of the password
+  (`$NAME`, `${NAME}`, `<name>`, `{{name}}`) passes. The same pattern is in
+  `dhf/adapters/codex/runtime/tool-policy.json`; no program in this repository
+  reads that list for command checks.
+- `scripts/dhf_conformance.py require-receipt --local-receipt`: a result
+  `not_run` of this machine counts as not passed. Before, it was left out, so
+  a receipt of the table for the same host version satisfied the rule after a
+  newer attempt on the machine could not run.
+- Already done before this release and checked against the text: the secret
+  patterns run on the cleaned text too; the specification says "repository
+  state computed at read time" and "a new session and a session after
+  compaction"; the gap section separates writes through the command (audited)
+  from direct file changes (no audit guarantee).
+
 ## v0.4.8
 
 The host probes of the Codex adapter as one command (SHI-703).

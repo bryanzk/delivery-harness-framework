@@ -547,6 +547,19 @@ def _simple_note_command(command: str) -> bool:
     )
 
 
+def _note_argv(command) -> bool:
+    """True when an argv list is one note command: the command itself, or a shell with that one script."""
+    if not all(isinstance(part, str) for part in command):
+        return False
+    if len(command) == 3 and command[0].rsplit("/", 1)[-1] in ("sh", "bash", "zsh") \
+            and command[1].startswith("-") and command[1].endswith("c") and command[1][1:].isalpha():
+        return _simple_note_command(command[2])
+    # No shell reads these words: an argument cannot start a second command.
+    return len(command) >= 2 and command[1] == "note" and any(
+        command[0] == name or command[0].endswith("/" + name) for name, _ in _PROFILE["owner_commands"]
+    )
+
+
 def _owner_command_write(command) -> bool:
     """True when the text of a shell command runs an owner command with a subcommand that changes a record.
 
@@ -560,6 +573,8 @@ def _owner_command_write(command) -> bool:
     if isinstance(command, str) and _simple_note_command(command):
         return False
     if isinstance(command, (list, tuple)):
+        if _note_argv(command):
+            return False
         command = " ".join(str(part) for part in command)
     if not isinstance(command, str):
         return False

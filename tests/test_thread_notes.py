@@ -29,11 +29,16 @@ SECRETS = (
     '"DB_PASSWORD": "{demo-pass-4821"',
     'TOKEN="$NAME-suffix"',
     "-----BEGIN OPENSSH PRIVATE KEY-----",
+    "postgres://admin:demo-pass-4821@db.example.com/app",
+    "use redis://:demo-pass-4821@cache:6379 for now",
+    "HTTPS://bot:demo-pass-4821@example.com/repo.git",
 )
 SAFE = (
     "task-state", "ask-owner", "sk-x", "Bearer auth", "PASSWORD: must reset",
     "GITHUB_TOKEN=$GITHUB_TOKEN", "API_KEY=${API_KEY}", "API_KEY=<your-key>",
     '"API_KEY": "<your-key>"', "'TOKEN': '{{placeholder}}'", "export DB_PASSWORD=  ${DB_PASSWORD}",
+    "https://bot@example.com/repo.git", "postgres://admin:$DB_PASSWORD@db/app", "postgres://admin:<password>@db/app",
+    "see http://localhost:8080/a@b", "git@github.com:org/repo.git", "at 12:30 write to a@b.example",
 )
 
 
@@ -123,6 +128,18 @@ class ThreadNotesTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "SECRET_TEXT"):
             notes.clean_text(split, on_read=False)
         self.assertEqual(notes.clean_text(split, on_read=True), notes.WITHHELD)
+        # A lone surrogate cannot be written as UTF-8; a bidi control changes what a reader sees. Both are removed.
+        for value, cleaned in (("a\ud800b", "ab"), ("ab\u202ec\u2066d\u2069", "abcd"), ("x\u200e\u200f\u061cy", "xy"),
+                               ("a\u200db", "a\u200db")):
+            with self.subTest(value=ascii(value)):
+                self.assertEqual(notes.clean_text(value, on_read=False), cleaned)
+                self.assertEqual(notes.clean_text(value, on_read=True), cleaned)
+        for mark in ("\ud800", "\u202e"):
+            split = SECRETS[0][:6] + mark + SECRETS[0][6:]
+            with self.assertRaisesRegex(ValueError, "SECRET_TEXT"):
+                notes.clean_text(split, on_read=False)
+        notes.set_value(self.state, self.cwd, "next_safe_task", "go \udcff on", now=NOW)
+        self.assertEqual(notes.load_notes(self.state, self.cwd, now=NOW)["next_safe_task"]["value"], "go  on")
         for code, text in notes.REASONS.items():
             self.assertEqual(notes.explain(code), f"{code}: {text}")
         self.assertEqual(notes.explain("OTHER"), "OTHER")
@@ -279,6 +296,15 @@ class ThreadNotesTest(unittest.TestCase):
                     (f"{name} >note declare development", owner_reason),
                     (f"{name} note x; {name} fact add y", owner_reason),
                     (f'{name} note add finding "the profile is ok"', ""),
+                    # The host can pass the command as an argv list: a shell with one script, or the command itself.
+                    (["bash", "-lc", f'{name} note add finding "the profile fact is ok"'], ""),
+                    (["/bin/zsh", "-c", f'{name} note set next "declare the phase with the owner"'], ""),
+                    ([name, "note", "add", "finding", "the profile fact is ok; declare"], ""),
+                    (["bash", "-lc", f"{name} fact add text"], owner_reason),
+                    (["bash", "-lc", f"{name} note x; {name} fact add y"], owner_reason),
+                    (["bash", "-lc", f"{name} note add finding x", f"{name} profile light"], owner_reason),
+                    (["python3", "-c", f"{name} note profile"], owner_reason),
+                    ([name, "profile", "light", "--reason", "note"], owner_reason),
                 ):
                     with self.subTest(name=name, profile=profile, command=command):
                         payload = {"hook_event_name": "PreToolUse", "session_id": "probe", "cwd": self.cwd,
