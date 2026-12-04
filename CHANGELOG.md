@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.4.10
+
+The owner-command rule of the Guard reads the command name without regard to
+letter case (SHI-695).
+
+- On a disk that ignores letter case (the macOS default),
+  `CODEX-TASK profile light --reason X` ran the owner command and the rule
+  did not see it. The rule now reads ASCII letters of the command name in
+  lower case, for `codex-task` and `dhf-task`. Subcommands are read as
+  written. The note exception reads the name the same way.
+- On a disk that keeps letter case, a different program with a name such as
+  `Codex-Task` is now checked by this rule too.
+
 ## v0.4.9
 
 Three low-probability items of the continuity notes (SHI-702), and one of the

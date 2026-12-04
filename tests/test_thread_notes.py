@@ -304,6 +304,10 @@ class ThreadNotesTest(unittest.TestCase):
                     (["/bin/zsh", "-c", f'{name} note set next "declare the phase with the owner"'], ""),
                     ([name, "note", "add", "finding", "the profile fact is ok; declare"], ""),
                     (["bash", "-lc", f"{name} fact add text"], owner_reason),
+                    # Letter case of the command name: the note exception and the rule read the name the same way.
+                    (f'{name.upper()} note add finding "the profile fact is ok"', ""),
+                    ([name.upper(), "note", "add", "finding", "the profile fact is ok"], ""),
+                    (f"{name.upper()} fact add text", owner_reason),
                     (["bash", "-lc", f"{name} note x; {name} fact add y"], owner_reason),
                     (["bash", "-lc", f"{name} note add finding x", f"{name} profile light"], owner_reason),
                     (["python3", "-c", f"{name} note profile"], owner_reason),

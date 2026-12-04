@@ -533,6 +533,19 @@ def _unquoted(command: str) -> str:
     return "".join(out)
 
 
+_ASCII_LOWER = {code: code + 32 for code in range(ord("A"), ord("Z") + 1)}
+
+
+def _fold(text: str) -> str:
+    """ASCII letters in lower case, same length. A disk that ignores letter case runs a command under its name in capitals too."""
+    return text.translate(_ASCII_LOWER)
+
+
+def _names_owner_command(word: str) -> bool:
+    word = _fold(word)
+    return any(word == _fold(name) or word.endswith("/" + _fold(name)) for name, _ in _PROFILE["owner_commands"])
+
+
 def _simple_note_command(command: str) -> bool:
     if any(char in command for char in "$`;|&<>()\n\\"):
         return False
@@ -542,9 +555,7 @@ def _simple_note_command(command: str) -> bool:
         words = shlex.split(command)
     except ValueError:
         return False
-    return len(words) >= 2 and words[1] == "note" and any(
-        words[0] == name or words[0].endswith("/" + name) for name, _ in _PROFILE["owner_commands"]
-    )
+    return len(words) >= 2 and words[1] == "note" and _names_owner_command(words[0])
 
 
 def _note_argv(command) -> bool:
@@ -555,9 +566,7 @@ def _note_argv(command) -> bool:
             and command[1].startswith("-") and command[1].endswith("c") and command[1][1:].isalpha():
         return _simple_note_command(command[2])
     # No shell reads these words: an argument cannot start a second command.
-    return len(command) >= 2 and command[1] == "note" and any(
-        command[0] == name or command[0].endswith("/" + name) for name, _ in _PROFILE["owner_commands"]
-    )
+    return len(command) >= 2 and command[1] == "note" and _names_owner_command(command[0])
 
 
 def _owner_command_write(command) -> bool:
@@ -579,10 +588,12 @@ def _owner_command_write(command) -> bool:
     if not isinstance(command, str):
         return False
     command = _unquoted(command)
+    folded = _fold(command)  # for the command name only; a subcommand is read as written
     for name, subcommands in _PROFILE["owner_commands"]:
+        name = _fold(name)
         start = 0
         while True:
-            index = command.find(name, start)
+            index = folded.find(name, start)
             if index < 0:
                 break
             start = index + len(name)

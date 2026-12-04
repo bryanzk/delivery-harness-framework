@@ -538,6 +538,9 @@ class CodexGuardTest(unittest.TestCase):
             "codex-task declare>/dev/null development --reason X",
             "(codex-task revoke)",
             "echo $(codex-task revoke)",
+            # A disk that ignores letter case runs the same file under these names.
+            "CODEX-TASK profile light --reason X",
+            "~/.codex/bin/Codex-Task revoke",
             "codex-task $SUB development --reason X",
             # Known over-blocking: the rule cannot tell a mention from a run.
             "git commit -m 'codex-task profile'",
@@ -554,7 +557,7 @@ class CodexGuardTest(unittest.TestCase):
             "python3 my-codex-task.py declare",
             "ls codex-task-notes && echo declare",
         )
-        argv_blocked = ["codex-task", "profile", "light", "--reason", "X"]
+        argv_blocked = ["CODEX-task", "profile", "light", "--reason", "X"]
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             env = _harness_guard_test_env(tmp_path)
