@@ -376,8 +376,15 @@ does not depend on the host's own session restore.
   shown is a qualitative `clean` or `dirty` value from the helper.
 - The profile line starts with `- profile=`. An active record shows creation
   and expiry times. Absent, expired, and unreadable records show a computed
-  profile. If the profile is the only record, the two-line output starts with
-  `DHF profile:`. An empty workspace supplies no bearing text. A cloud session
+  profile. If the profile is the only record, the short output starts with
+  `DHF profile:`. When the owner's record has expired, the line names the
+  profile of that record (`previous governed record expired <time>`). When
+  that profile was governed, a line `- profile_notice=` follows: it tells the
+  agent to tell the owner that the workspace is now light. The two lines come
+  back at every new session, resume, and compaction, until the owner sets a
+  profile again, or removes the record with `dhf-task profile light --reason
+  <CODE>`. A record that expires during a session gives no notice in that
+  session until the next compaction or session: no hook runs at that time. An empty workspace supplies no bearing text. A cloud session
   has no local records and can still receive the helper and diagnostic lines.
 - The existing `~/.claude/dhf/bearing-receipt.json` records timing and outcomes.
   It can record `notes_only` when local continuity data supplies the output
@@ -431,7 +438,11 @@ terminal:
   the phase is determinate, each registration of this adapter in the workspace
   (`on`, `missing`, or `off` when a settings file has `disableAllHooks`), the
   files of the installation that are missing, and the count of unrecognized
-  calls from the Guard's receipt. `--json` gives the same as JSON.
+  calls from the Guard's receipt. `--json` gives the same as JSON. For an
+  expired record the profile reads `light (PROFILE_EXPIRED; previous=governed)`,
+  and `--json` has `expired_profile`. `status` reads the workspace of the
+  directory where it runs: in a git worktree it shows the profile of the
+  worktree.
 - `status` reads the records and the installation only. It reads no session
   record and no statement of a model: with the same records it gives the same
   phase.

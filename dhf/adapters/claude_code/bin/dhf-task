@@ -247,6 +247,8 @@ def report(cwd: str):
         "profile": {"value": profile_name, "source": profile_source},
         # The end time of the owner's profile record, past or future; None when there is no record with one.
         "profile_expiry": core.profile_expiry_text(profile),
+        # The profile of an expired record; None unless the record has expired.
+        "expired_profile": profile.get("expired_profile"),
         "phase": {"value": phase if phase is not None else "unknown", "source": phase_source, "determinate": phase is not None},
         "hooks": hooks,
         "hooks_disabled_by": disabled_by,
@@ -264,7 +266,8 @@ def status(args: argparse.Namespace) -> int:
         print(json.dumps(data, ensure_ascii=False, sort_keys=True, indent=2))
         return 0
     print(f"workspace={data['workspace']}")
-    print(f"profile={data['profile']['value']} ({data['profile']['source']})")
+    previous = f"; previous={data['expired_profile']}" if data["expired_profile"] else ""
+    print(f"profile={data['profile']['value']} ({data['profile']['source']}{previous})")
     if data["profile_expiry"] is not None:
         print(f"profile_{'expires_at' if data['profile']['source'] == 'OWNER_DECLARED' else 'expired_at'}={data['profile_expiry']}")
     phase = data["phase"]

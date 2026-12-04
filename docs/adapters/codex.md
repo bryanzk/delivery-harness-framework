@@ -66,8 +66,17 @@ HEAD is read from Git files without spawning Git. Only a qualitative
 
 The profile line starts with `- profile=`. An active record shows creation and
 expiry times. Absent, expired, and unreadable records show a computed profile.
-If the profile is the only record, the two-line output starts with
-`DHF profile:`. An empty workspace produces no context. The existing bearing
+If the profile is the only record, the short output starts with
+`DHF profile:`. When the owner's record has expired, the line names the profile of that
+record (`previous governed record expired <time>`). When that profile was
+governed, a line `- profile_notice=` follows: it tells the agent to tell the
+owner that the workspace is now light. The two lines come back at every new
+session, resume, and compaction, until the owner sets a profile again, or
+removes the record with `profile light --reason <CODE>`. A record that expires
+during a session gives no notice in that session until the next compaction or
+session: no hook runs at that time. The owner sees it with
+`codex-task status`: `profile=light (PROFILE_EXPIRED; previous=governed)` and
+`profile_expired_at=`. An empty workspace produces no context. The existing bearing
 receipt can record `notes_only` when local continuity data supplies the output
 without a helper, along with the displayed data sources in first-appearance order (`sources`)
 and the final entry in that list (`last_source`).
@@ -234,7 +243,9 @@ The owner declares the profile of a workspace in a terminal:
 - Profile records of this host are not read by the Claude Code Guard, and the
   other way round.
 - `status` prints the profile, the end time of its record, and the declared
-  phase.
+  phase. For an expired record it names the profile of that record
+  (`previous=governed`). `status` reads the workspace of the directory where it
+  runs: in a git worktree it shows the profile of the worktree.
 - In every profile the Guard blocks a shell call whose text runs `codex-task`
   with `profile`, `declare`, or `revoke`: reason code
   `owner_command_from_session`. Those subcommands state the owner's decision.

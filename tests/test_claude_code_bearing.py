@@ -166,7 +166,7 @@ class ClaudeCodeBearingTest(unittest.TestCase):
         path = records.profile_path(self.state, str(self.repo))
         record = json.loads(path.read_text(encoding="utf-8"))
         path.write_text(json.dumps({**record, "expires_at": "2020-01-01T00:00:00+00:00"}), encoding="utf-8")
-        self.assertRegex(self.context(self.start()).splitlines()[2], r"^- profile=light \[computed now, owner record expired 20\d\d-.*\]$")
+        self.assertRegex(self.context(self.start()).splitlines()[2], r"^- profile=light \[computed now, previous standard record expired 20\d\d-.*\]$")
         path.write_text("{", encoding="utf-8")
         self.assertEqual(self.context(self.start()).splitlines()[2], "- profile=governed [computed now, owner record cannot be read; the strictest profile applies]")
 

@@ -160,6 +160,8 @@ WRITING_COMMANDS = (
     "[ b > a ]",
     "test b > a",
     "echo [[ a > b ]]",
+    "for ((i=0; i<3; i++)); do echo $i > out.log; done",
+    "for x in a b; do echo $x > f; done",
     # Shell options around -c, and a stash push with no subcommand.
     "bash -c -- 'touch f'",
     "bash -c -l 'touch f'",
@@ -235,6 +237,9 @@ READING_COMMANDS = (
     "sudo -u root ls",
     "timeout 5 ls",
     "nice -n 5 ls",
+    "for ((i=3; i>0; i--)); do printf '%s\\n' \"$i\"; done",
+    "if [[ b > a\n]]; then printf yes; fi",
+    "[[\n b > a\n]]",
     "bash -c -- 'git status'",
     "bash -o pipefail -c 'ls | wc -l'",
     "bash script.sh",

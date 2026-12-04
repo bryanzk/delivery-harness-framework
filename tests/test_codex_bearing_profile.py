@@ -69,7 +69,7 @@ class CodexBearingProfileTest(unittest.TestCase):
         path = self.record()
         saved = json.loads(path.read_text(encoding="utf-8"))
         write(path, json.dumps({**saved, "expires_at": "2020-01-01T00:00:00+00:00"}))
-        self.assertRegex(self.start()[2], r"^- profile=light \[computed now, owner record expired 20\d\d-.*\]$")
+        self.assertRegex(self.start()[2], r"^- profile=light \[computed now, previous standard record expired 20\d\d-.*\]$")
         write(path, "{")
         self.assertEqual(self.start()[2], "- profile=governed [computed now, owner record cannot be read; the strictest profile applies]")
         for line in self.start():
@@ -117,7 +117,7 @@ class CodexBearingProfileTest(unittest.TestCase):
         path = self.record()
         saved = json.loads(path.read_text(encoding="utf-8"))
         write(path, json.dumps({**saved, "expires_at": "2020-01-01T00:00:00+00:00"}))
-        self.assertRegex(self.task("status"), r"(?m)^profile=light \(PROFILE_EXPIRED\)\nprofile_expired_at=20\d\d-")
+        self.assertRegex(self.task("status"), r"(?m)^profile=light \(PROFILE_EXPIRED; previous=governed\)\nprofile_expired_at=20\d\d-")
 
 
 if __name__ == "__main__":

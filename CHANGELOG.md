@@ -1,5 +1,35 @@
 # Changelog
 
+## v0.5.1
+
+When the owner's governed record has expired, session start and `status`
+say so (SHI-707). The expiry rule does not change: an expired record counts
+as light, and it is not renewed.
+
+- The profile line of the session-start text names the profile of the
+  expired record: `- profile=light [computed now, previous governed record
+  expired <time>]`. When that profile was governed, a line
+  `- profile_notice=` follows; it asks the agent to tell the owner that the
+  workspace is now light. Both hosts, at session start, resume, and
+  compaction, also when the record is the only one. The lines stay until the
+  owner sets a profile again, or removes the record with
+  `profile light --reason <CODE>`.
+- `codex-task status` and `dhf-task status`:
+  `profile=light (PROFILE_EXPIRED; previous=governed)` and the time it
+  expired. `dhf-task status --json` has `expired_profile`. `status` reads the
+  workspace of the directory where it runs; in a git worktree it shows the
+  profile of the worktree.
+- `profile_status` of the state records returns `expired_profile` for an
+  expired record.
+- Known limit, in the specification: a record that expires during a session
+  gives no notice in that session until the next compaction or session. No
+  hook is added for it (owner decision of 2026-12-03).
+- Corrections to v0.5.0: the English specification had three Chinese words
+  in its list of extra blocks; five cells of the conformance table still said
+  that write targets inside shell commands are not parsed. The shell write
+  rule read `>` in `for ((i=3; i>0; i--))`, and in a `[[ ]]` whose `]]` is
+  on a new line, as a redirection; both are comparisons now.
+
 ## v0.5.0
 
 The governed profile keeps its write guarantee in two parts (SHI-706). The
