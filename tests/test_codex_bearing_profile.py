@@ -56,7 +56,7 @@ class CodexBearingProfileTest(unittest.TestCase):
     def test_the_four_sources_with_a_recovery_helper(self):
         write(self.repo / "scripts" / "harness_recover.py", HELPER)
         lines = self.start()
-        self.assertEqual((lines[0], len(lines), lines[2]), (HEADER, 11, NO_RECORD), "the helper said profile=light; that key is dropped")
+        self.assertEqual((lines[0], len(lines), lines[2]), (HEADER, 9, NO_RECORD), "the helper said profile=light; that key is dropped")
         self.task("profile", "governed", "--reason", "T-1", "--ttl", "2h")
         self.assertRegex(self.start()[2], r"^- profile=governed \[owner record, [^,]+, expires [^\]]+\]$")
         nested = self.repo / "a" / "b"
@@ -95,7 +95,7 @@ class CodexBearingProfileTest(unittest.TestCase):
         write(self.repo / "scripts" / "harness_recover.py", HELPER)
         self.task("profile", "governed", "--reason", "T-1")
         new = self.start()
-        self.assertEqual(len(new), 11)
+        self.assertEqual(len(new), 9)
         records = (self.hooks / "state_records.py").read_text(encoding="utf-8")
         require("def profile_status(" in records, "state_records.py must define profile_status")
         write(self.hooks / "state_records.py", records.replace("def profile_status(", "def _renamed_profile_status("))

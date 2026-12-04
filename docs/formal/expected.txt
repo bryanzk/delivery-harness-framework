@@ -1,5 +1,5 @@
 DhfGovernance_Base ok
-DhfGovernance_Q1_SessionMarker OwnerTerminalWordWins
+DhfGovernance_Q1_SessionMarker ok
 DhfGovernance_Q2_Expiry GovernedUntilOwnerLowers
 DhfGovernance_Q3_CrossWorkspace ok
 DhfGovernance_Q3_Shell ok

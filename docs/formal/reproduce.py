@@ -34,6 +34,7 @@ show("Q4-shell session in B (light), shell writes the profile record of A",
      guard({"tool_name": "shell", "tool_input": {"command": f"rm {sr.profile_path(state, str(A))}"}, "cwd": str(B)}))
 
 # Q1: the phase line of the session says development; the owner then declares review in a terminal.
+# Since v0.6.0 the Guard does not read the session line, so both writes are blocked (SHI-708).
 sid = str(uuid.uuid4()); d = codex / "sessions/2026/12/03"; d.mkdir(parents=True)
 t = d / f"rollout-x-{sid}.jsonl"
 ev = [{"type": "session_meta", "payload": {"id": sid, "cwd": str(A), "thread_source": "user"}},

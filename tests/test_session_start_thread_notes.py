@@ -155,60 +155,30 @@ class SessionStartThreadNotesTest(unittest.TestCase):
         write(path, "".join(json.dumps(event) + "\n" for event in events))
         return {"session_id": SESSION, "transcript_path": str(path)}
 
-    def test_codex_phase_matrix_compares_reads_and_guard_rereads(self):
+    def test_codex_phase_is_the_owner_terminal_record(self):
+        """SHI-708: the session line `task-mode:` is not read; the phase is the owner's record from a terminal."""
         thread_notes.set_value(self.codex, self.cwd, "working_phase", "planning")
         self.owner_state(self.codex, "development")
-        good = self.marker()
-        no_marker = {"session_id": SESSION}
-        missing = {**good, "transcript_path": str(self.codex / "sessions/missing.jsonl")}
-        malformed = self.codex / "sessions/malformed.jsonl"
-        write(malformed, "{")
-        wrong_id = {**good, "session_id": "other"}
-        wrong_workspace = {**good, "cwd": str(self.other)}
-        for injected, guarded, blocked in (
-            (good, no_marker, False), (no_marker, good, True), (missing, good, True),
-            ({**good, "transcript_path": str(malformed)}, good, True), (wrong_id, good, True),
-            (no_marker, no_marker, False), (good, good, True),
-        ):
-            with self.subTest(injected=injected, guarded=guarded):
-                context = self.start(CODEX_HOOK, **injected)
-                self.assertIn("- phase=unknown", context)
-                self.assertIn('- phase_record="development" [owner record, ', context)
-                self.assertIn(f'- phase_session="review" [owner message, {seconds(STAMP)}]' if injected == good
-                              else "- phase_session=not read by this hook [computed now]", context)
-                self.assertIn("agent_phase differs", context)
-                self.assertEqual(self.write_decision(CODEX_HOOK, **guarded),
-                                 "governed_phase_forbids_write" if blocked else "")
-        self.owner_state(self.codex, "development", self.other)
-        self.assertIn("phase_session=not read by this hook", self.start(CODEX_HOOK, **wrong_workspace))
-        self.assertEqual(self.write_decision(CODEX_HOOK, **good), "governed_phase_forbids_write")
-
         state = self.codex / "task-state"
-        state_records.write_declaration(state, self.cwd, "review", "TEST", "2h", None)
-        agreeing = self.start(CODEX_HOOK, **good)
-        self.assertIn(f'- phase="review" [owner message, {seconds(STAMP)}; owner record, ', agreeing)
-        self.assertIn("; agree, as of session start]", agreeing)
-        self.assertNotIn("- phase_session=", agreeing)
-        self.assertEqual(self.write_decision(CODEX_HOOK, **good), "governed_phase_forbids_write")
-        self.assertEqual(self.write_decision(CODEX_HOOK, **no_marker), "governed_phase_forbids_write")
-        self.marker(None)
-        self.assertIn("- phase_session=not read by this hook", self.start(CODEX_HOOK, **good))
-        self.assertEqual(self.write_decision(CODEX_HOOK, **good), "governed_phase_forbids_write")
-        state_records.write_declaration(state, self.cwd, "development", "TEST", "2h", None)
-        self.assertEqual(self.write_decision(CODEX_HOOK, **good), "")
-
         state_records.declaration_path(state, self.cwd).unlink()
-        good = self.marker()
-        session_only = self.start(CODEX_HOOK, **good)
-        self.assertIn("- phase=unknown", session_only)
-        self.assertIn('- phase_session="review"', session_only)
-        self.assertIn("- phase_record=none declared by owner [computed now]", session_only)
-        self.assertEqual(self.write_decision(CODEX_HOOK, **good), "governed_phase_forbids_write")
-        neither = self.start(CODEX_HOOK, **no_marker)
-        self.assertIn("- phase=unknown", neither)
-        self.assertIn("- phase_session=not read by this hook", neither)
-        self.assertIn("- phase_record=none declared by owner", neither)
-        self.assertEqual(self.write_decision(CODEX_HOOK, **no_marker), "governed_write_without_phase")
+        marked = self.marker("development")
+        plain = {"session_id": SESSION}
+        for inputs in (marked, plain):
+            with self.subTest(marked=inputs is marked):
+                state_records.write_declaration(state, self.cwd, "review", "TEST", "2h", None)
+                context = self.start(CODEX_HOOK, **inputs)
+                self.assertIn('- phase="review" [owner record, ', context)
+                self.assertIn(", as of session start]", context)
+                for gone in ("phase_session", "phase_record", "phase=unknown", "owner message"):
+                    self.assertNotIn(gone, context)
+                self.assertIn("agent_phase differs", context)
+                self.assertEqual(self.write_decision(CODEX_HOOK, **inputs), "governed_phase_forbids_write")
+                state_records.write_declaration(state, self.cwd, "development", "TEST", "2h", None)
+                self.assertEqual(self.write_decision(CODEX_HOOK, **inputs), "")
+                state_records.revoke_declaration(state, self.cwd, "TEST")
+                context = self.start(CODEX_HOOK, **inputs)
+                self.assertIn("- phase=none declared by owner [computed now, as of session start]", context)
+                self.assertEqual(self.write_decision(CODEX_HOOK, **inputs), "governed_write_without_phase")
 
     def test_codex_shell_note_in_other_worktree_stays_there(self):
         cli = [sys.executable, str(CODEX / "bin/codex-task"), "note", "set", "next", "other workspace note"]
@@ -279,11 +249,10 @@ class SessionStartThreadNotesTest(unittest.TestCase):
                 self.owner_state(root, "review")
                 path = state_records.declaration_path(state, self.cwd)
                 record = json.loads(path.read_text())
-                key = "phase_record" if hook == CODEX_HOOK else "phase"
-                self.assertIn(f'- {key}="review" [owner record, {seconds(record["created_at"])}, expires ', self.start(hook))
+                self.assertIn(f'- phase="review" [owner record, {seconds(record["created_at"])}, expires ', self.start(hook))
                 del record["created_at"]
                 write(path, json.dumps(record))
-                self.assertIn(f'- {key}="review" [owner record, time unknown, expires ', self.start(hook))
+                self.assertIn('- phase="review" [owner record, time unknown, expires ', self.start(hook))
 
     def test_full_context_keeps_required_lines_and_registration(self):
         helper_fact = "H" * 300
@@ -322,13 +291,9 @@ class SessionStartThreadNotesTest(unittest.TestCase):
                     if not has_owner_facts:
                         self.assertIn(f'- confirmed_facts="{helper_fact}" [helper, time unknown]', lines)
                     conflicts = [line for line in lines if line.startswith("- conflict=")]
-                    if hook == CODEX_HOOK:
-                        self.assertEqual(len(conflicts), 3)
-                        self.assertIn('- phase_session="review"', context)
-                        self.assertIn('- phase_record="development"', context)
-                        self.assertIn('- helper_phase="validation" [helper, time unknown]', lines)
-                    else:
-                        self.assertEqual(len(conflicts), 2)
+                    self.assertEqual(len(conflicts), 2)
+                    self.assertNotIn("phase_session", context)
+                    if hook == CLAUDE_HOOK:
                         self.assertEqual(lines[-1], "- registration=disabled_by_owner (disableAllHooks) [computed now]")
 
     def test_worktree_head_follows_packed_ref_or_detached_head(self):
@@ -358,9 +323,7 @@ class SessionStartThreadNotesTest(unittest.TestCase):
                 thread_notes.set_value(root, self.cwd, "next_safe_task", "value A before the session")
                 first = self.start(hook, source="startup")
                 self.assertIn('next_safe_task="value A before the session" [agent, ', first)
-                # The Codex hook cannot read the session declaration here, so it shows the owner record as phase_record.
-                key = "phase" if hook == CLAUDE_HOOK else "phase_record"
-                self.assertIn(f'{key}="review" [owner record, ', first)
+                self.assertIn('phase="review" [owner record, ', first)
                 self.assertIn(", as of session start]", first)
                 self.assertNotIn("as of compaction", first)
 
@@ -372,7 +335,7 @@ class SessionStartThreadNotesTest(unittest.TestCase):
                 self.assertNotIn("value A", after)
                 self.assertIn('confirmed_facts="fact written after the start" [owner record, ', after)
                 self.assertIn("profile=governed [owner record", after)
-                self.assertIn(f'{key}="development" [owner record, ', after)
+                self.assertIn('phase="development" [owner record, ', after)
                 self.assertIn(", as of compaction]", after)
                 self.assertNotIn("as of session start", after)
 

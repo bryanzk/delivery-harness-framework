@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.6.0
+
+The phase comes only from the owner's terminal (SHI-708). The Codex Guard read
+the phase line in the first message of a session (`任务模式: <phase>`) before
+the terminal declaration, so after the owner declared `review` or revoked in a
+terminal, a session that started with `task-mode: development` could still
+write. The Codex adapter no longer reads that line: the phase is the one the
+owner declared last with `codex-task declare`, as on Claude Code.
+
+- The Guard's `governance()` reads only the terminal declaration;
+  `task_state.resolve_declared_phase` and the phase-line reader are removed.
+  The group grant line (`成组授权: <group>`) is read as before.
+- Session-start text on Codex shows `phase=` from the owner record, as on
+  Claude Code. The lines `phase_session` and `phase_record`, and
+  `phase=unknown (...)`, are gone.
+- Specification zh/en (section 9, owner decisions, gaps), the Codex adapter
+  document, and `docs/formal`: `DhfGovernance_Q1_SessionMarker` now holds,
+  and `reproduce.py` shows both Q1 writes blocked.
+- On Codex CLI 0.155.1 and later the host did not write the record that the
+  line was read from, so daily use does not change: the owner declares the
+  phase with `codex-task declare`.
+
 ## v0.5.4
 
 One correction to the shell write rule of the governed profile (SHI-710,
