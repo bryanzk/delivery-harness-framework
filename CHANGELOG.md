@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.5.2
+
+Two corrections to the shell write rule of the governed profile (review of
+MyCodexEnv #108).
+
+- `perl -0777pi -e ... file` edited the file in place and was not seen: the
+  rule stopped at `-0` and did not read the `i` after its digits. `-0` and
+  `-l` with their digits are read now, and `-i` after them counts.
+- The pattern of a `case` branch is not a command: `case x in rm) ...;;
+  esac` no longer counts as `rm`. The commands of the branches are read as
+  before.
+
 ## v0.5.1
 
 When the owner's governed record has expired, session start and `status`
