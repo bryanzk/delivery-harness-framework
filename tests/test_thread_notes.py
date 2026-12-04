@@ -39,6 +39,9 @@ SAFE = (
     '"API_KEY": "<your-key>"', "'TOKEN': '{{placeholder}}'", "export DB_PASSWORD=  ${DB_PASSWORD}",
     "https://bot@example.com/repo.git", "postgres://admin:$DB_PASSWORD@db/app", "postgres://admin:<password>@db/app",
     "see http://localhost:8080/a@b", "git@github.com:org/repo.git", "at 12:30 write to a@b.example",
+    # The part before "@" is not in the authority of the URL: a query, a fragment, an IPv6 host.
+    "http://localhost:8080?email=alice@example.com", "http://localhost:8080#alice@example.com",
+    "https://example.com:8443?next=a:bcd@x", "http://[::1]:8080/a@b", "ssh://git@host.example:2222/repo.git",
 )
 
 

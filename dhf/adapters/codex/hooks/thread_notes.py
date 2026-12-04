@@ -28,7 +28,7 @@ _ASSIGNMENT = (
     r"""(?:"[^"\r\n]{8,}"|'[^'\r\n]{8,}'|[^\s"',;]{8,})"""
 )
 # A connection string with a password in it: scheme://user:password@host. A reference in place of the password passes.
-_CONNECTION = rf"""(?i)\b[a-z][a-z0-9+.-]*://[^\s/:@]*:(?!{_REFERENCE}@)[^\s/@]{{3,}}@"""
+_CONNECTION = rf"""(?i)\b[a-z][a-z0-9+.-]*://[^\s/?#:@]*:(?!{_REFERENCE}@)[^\s/?#@]{{3,}}@"""
 # Characters that change the direction of the text a reader sees (Unicode bidirectional controls).
 _BIDI = frozenset("\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
 SECRET_PATTERNS = [
