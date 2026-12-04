@@ -153,6 +153,15 @@ class CodexHostProbesTest(unittest.TestCase):
         require(code == 1 and "observe (run: observe.post-tool-record)" in err, f"a failed result of this machine must fail the rule: {err}")
         code, out, err = self.require_receipt({"observe.post-tool-record": "not_run"})
         require(code == 1 and "observe (run: observe.post-tool-record)" in err, f"a probe that did not run is not a receipt: {err}")
+        # On a version that the table covers, a newer attempt of this machine that could not run withdraws the table's pass.
+        table = json.loads((ROOT / "docs" / "dhf-conformance.json").read_text(encoding="utf-8"))
+        probed = max((r for r in table["receipts"] if r["probe"] == "observe.post-tool-record"), key=lambda r: r["timestamp"])["host_version"]
+        code, out, err = run([sys.executable, str(ROOT / "scripts" / "dhf_conformance.py"), "require-receipt", "--host", "codex-cli",
+                              "--host-version", probed], cwd=ROOT)
+        require(code == 0, f"the table must cover {probed}: {err}")
+        code, out, err = self.require_receipt({"observe.post-tool-record": "not_run"}, version=probed, file_version=probed)
+        require(code == 1 and "observe (run: observe.post-tool-record)" in err,
+                f"a probe that could not run in the newest attempt must not pass on an older receipt: {out} {err}")
         code, out, err = self.require_receipt({}, file_version="9.9.8")
         require(code == 1 and "are of codex-cli 9.9.8, not codex-cli 9.9.9" in err, f"results of another host version must not count: {err}")
 

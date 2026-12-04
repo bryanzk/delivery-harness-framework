@@ -88,9 +88,10 @@ def with_local_results(data: dict[str, Any], path: Path, host: str, host_version
         found_host, found_version, stamp = local["host"], local["host_version"], local["timestamp"]
         receipts = [
             {"probe": probe, "host": host, "host_version": host_version, "machine": str(local.get("machine") or "this machine"),
-             "result": item["result"], "key_output": str(item.get("key_output") or ""), "timestamp": stamp}
+             # A probe that could not run on this machine is not a pass: the newer attempt counts, not an older receipt.
+             "result": "pass" if item["result"] == "pass" else "fail",
+             "key_output": str(item.get("key_output") or ""), "timestamp": stamp}
             for probe, item in results.items()
-            if item["result"] in ("pass", "fail")
         ]
     except FileNotFoundError:
         return data, f"no results of this machine at {path}"

@@ -288,8 +288,17 @@ Writes print the worktree root. If you run a write from another worktree, it goe
 
 Each value is one line and at most 300 characters. Each list keeps the newest
 eight entries. Each file has a 32 KiB limit. The secret pattern check rejects
-likely credentials on write and withholds matches on read. A secret passed as
-an argument can already be in the host's tool log.
+likely credentials on write and withholds matches on read. A connection string
+with a password in it (`scheme://user:password@host`) is one of the patterns.
+A secret passed as an argument can already be in the host's tool log. Control
+characters, lone surrogates, and the Unicode characters that change the
+direction of text are removed from a value.
+
+The Guard lets one `codex-task note` command through when the words after `note`
+contain a subcommand name such as `profile`. This holds for a plain command
+line and for an argv list (the command itself, or `bash -lc` with that one
+command). A command line with `;`, `|`, `&`, `$`, a backquote, a redirect, or
+a parenthesis gets the full check.
 
 In the governed profile, put `$CODEX_HOME/bin` on PATH and use the bare
 name `codex-task`. The Guard blocks shell text that names protected paths,

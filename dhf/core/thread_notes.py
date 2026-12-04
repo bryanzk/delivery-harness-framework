@@ -27,6 +27,10 @@ _ASSIGNMENT = (
     rf"""(?!(?:"{_REFERENCE}"|'{_REFERENCE}'|{_REFERENCE})(?=$|[\s,;}}]))"""
     r"""(?:"[^"\r\n]{8,}"|'[^'\r\n]{8,}'|[^\s"',;]{8,})"""
 )
+# A connection string with a password in it: scheme://user:password@host. A reference in place of the password passes.
+_CONNECTION = rf"""(?i)\b[a-z][a-z0-9+.-]*://[^\s/?#:@]*:(?!{_REFERENCE}@)[^\s/?#@]{{3,}}@"""
+# Characters that change the direction of the text a reader sees (Unicode bidirectional controls).
+_BIDI = frozenset("\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
 SECRET_PATTERNS = [
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
     r"\bAKIA[0-9A-Z]{16}\b",
@@ -38,6 +42,7 @@ SECRET_PATTERNS = [
     r"""\b(export|set)\s+[A-Za-z_]*(TOKEN|SECRET|PASSWORD|API_KEY)\s*=\s*["']?[A-Za-z0-9_\-./+]{8,}""",
     r"--password=\S{4,}",
     _ASSIGNMENT,
+    _CONNECTION,
 ]
 REASONS = {
     "SECRET_TEXT": "the text looks like a secret (a token, a key, or a credential assignment). Nothing was written. Write it without the value",
@@ -67,8 +72,10 @@ def clean_text(value, *, on_read: bool) -> str | None:
     if not isinstance(value, str):
         return None
     raw = value
-    value = "".join(char for char in value if unicodedata.category(char) not in {"Cc", "Zl", "Zp"})
-    # Both forms: removing a control character can join or split a match.
+    # "Cs" is a lone surrogate: it cannot be written as UTF-8.
+    value = "".join(char for char in value
+                    if unicodedata.category(char) not in {"Cc", "Cs", "Zl", "Zp"} and char not in _BIDI)
+    # Both forms: removing a character can join or split a match.
     if any(pattern.search(text) for pattern in _SECRET_CHECKS for text in (raw, value)):
         if on_read:
             return WITHHELD
