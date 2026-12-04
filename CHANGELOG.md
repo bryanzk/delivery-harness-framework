@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.5.3
+
+One correction to the shell write rule of the governed profile (review of
+MyCodexEnv #108): `perl -gpi ...` and `perl -fpi ...` edited the file in
+place and were not seen, because the rule stopped at `-g` and `-f`. Every
+perl option that takes no value (`perl --help`, and `-g` of newer perl) now
+lets the rule read on to `-i`.
+
 ## v0.5.2
 
 Two corrections to the shell write rule of the governed profile (review of

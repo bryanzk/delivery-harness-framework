@@ -681,7 +681,12 @@ def _shell_script(arguments: list[str]):
 
 
 def _perl_edits_in_place(argument: str) -> bool:
-    """True when a perl option cluster holds -i, past -0 and -l with their optional digits (`-0777pi`)."""
+    """True when a perl option cluster holds -i (`-0777pi`, `-gpi`).
+
+    Options without a value let the scan go on; -0 and -l take only their own
+    digits (`perl --help`); every other option, -C included, takes the rest of
+    the word as its value.
+    """
     if not argument.startswith("-") or argument.startswith("--"):
         return False
     position = 1
@@ -696,8 +701,8 @@ def _perl_edits_in_place(argument: str) -> bool:
                 digits, position = "0123456789abcdefABCDEF", position + 1  # -0xHH: hexadecimal
             while position < len(argument) and argument[position] in digits:
                 position += 1
-        elif flag not in "acnpsStTuUvwWX":
-            return False  # -e, -E, -M, -m, -I, -F, -C, -d, -D, -x take the rest of the word as their value
+        elif flag not in "acfghnpsStTuUvwWX":
+            return False  # -C, -d, -D, -e, -E, -F, -I, -m, -M, -V, -x take the rest of the word as their value
     return False
 
 
