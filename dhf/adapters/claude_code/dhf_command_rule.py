@@ -523,12 +523,44 @@ def _lex(text: str) -> list[tuple[str, str]]:
 
 
 def _simple_commands(tokens: list[tuple[str, str]]):
-    """Each simple command as (words, output redirection targets)."""
+    """Each simple command as (words, output redirection targets).
+
+    In `case WORD in PATTERN) COMMANDS;; ... esac` the patterns are not commands.
+    """
     words: list[str] = []
     outputs: list[str] = []
+    cases = 0  # open `case` statements
+    pattern = False  # reading the pattern of a case branch, up to its `)`
     index = 0
     while index < len(tokens):
         kind, value = tokens[index]
+        if pattern:
+            if kind == "op" and value == ")":
+                pattern = False
+            elif kind == "word" and value == "esac":
+                cases -= 1
+                pattern = False
+            index += 1
+            continue
+        if kind == "word" and value == "case" and not outputs and all(word in _KEYWORDS for word in words):
+            cases += 1
+            # Skip to the word `in`: the subject is a word, not a command.
+            while index < len(tokens) and tokens[index] != ("word", "in"):
+                index += 1
+            pattern = True
+            index += 1
+            continue
+        if cases and kind == "word" and not words and not outputs and value == "esac":
+            cases -= 1
+            index += 1
+            continue
+        if cases and kind == "op" and value == ";;":
+            if words or outputs:
+                yield words, outputs
+            words, outputs = [], []
+            pattern = True
+            index += 1
+            continue
         if kind == "op" and value in _CONTROL:
             if words or outputs:
                 yield words, outputs
@@ -616,8 +648,7 @@ def _argv_writes(words: list[str]) -> bool:
                    or (argument.startswith("-") and not argument.startswith("--") and "i" in _short_flags(argument, "nErsuz"))
                    for argument in arguments)
     if name == "perl":
-        return any(argument.startswith("-") and not argument.startswith("--") and "i" in _short_flags(argument, "aFlnpstuUwWX")
-                   for argument in arguments)
+        return any(_perl_edits_in_place(argument) for argument in arguments)
     if name == "git":
         return _git_writes(arguments)
     if name in _SHELLS:
@@ -648,6 +679,24 @@ def _shell_script(arguments: list[str]):
     if command_mode and index < len(arguments):
         return arguments[index]
     return None
+
+
+def _perl_edits_in_place(argument: str) -> bool:
+    """True when a perl option cluster holds -i, past -0 and -l with their optional digits (`-0777pi`)."""
+    if not argument.startswith("-") or argument.startswith("--"):
+        return False
+    position = 1
+    while position < len(argument):
+        flag = argument[position]
+        position += 1
+        if flag == "i":
+            return True
+        if flag in "0l":
+            while position < len(argument) and (argument[position] in "0123456789abcdefABCDEF" or (flag == "0" and argument[position] in "xX")):
+                position += 1
+        elif flag not in "acnpsStTuUvwWX":
+            return False  # -e, -E, -M, -m, -I, -F, -C, -d, -D, -x take the rest of the word as their value
+    return False
 
 
 def _short_flags(argument: str, flags_without_value: str) -> str:
