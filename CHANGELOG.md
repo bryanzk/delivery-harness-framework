@@ -1,5 +1,50 @@
 # Changelog
 
+## v0.5.0
+
+The governed profile keeps its write guarantee in two parts (SHI-706). The
+Guard decides more calls than before, so this release changes behavior.
+
+- File tools: a write or delete is also judged in the workspace of its target.
+  The workspace of a target is the first directory above it with `.git`, or,
+  with none, the first directory above it that has a profile record. A write
+  counts the file that is written, after symbolic links; a delete counts the
+  directory entry that is removed. When that workspace is another one, is
+  governed, and has no phase that the owner declared for it in a terminal that
+  permits writes, the whole call is blocked with `governed_write_without_phase`
+  or `governed_phase_forbids_write`, and the message names that workspace.
+  Before, a session that started in a light workspace, or in a git worktree,
+  wrote files of a governed workspace with no block. The phase of the session
+  does not count for another workspace. The governed rules of the session's
+  own workspace come first, as before.
+- Shell: in a governed workspace whose phase does not permit writes, a command
+  whose text visibly writes a file is blocked, with
+  `governed_command_write_without_phase` or
+  `governed_command_phase_forbids_write`. That is an output redirection to a
+  file other than `/dev/null`, or a simple command such as `rm`, `mv`, `cp`,
+  `mkdir`, `touch`, `sed -i`, `tee <file>`, or `git commit`, `git checkout`,
+  `git stash`. Tests, `git status`, `git diff`, `git switch`, and the status
+  and note commands still run. The rule reads the session's workspace only.
+  Light, standard, and governed with a phase that permits writes do not run it.
+- Known gaps, in the specification: shell writes that the text does not show
+  (`python3 -c`, a script, `make`), a command name built at run time, a light
+  session that writes a governed workspace with a shell command, and
+  `xargs rm` or `find -delete`. Known extra blocks while the phase does not
+  permit writes: `cmd > file` (also under `/tmp`), `tee file`, `mkdir`,
+  `touch`, `git checkout <branch>`.
+- A git worktree stays a workspace of its own and does not inherit the
+  profile of its main directory. The specification and both adapter documents
+  say so now.
+- `docs/formal/`: the property Q3 is now two invariants that TLC finds no
+  violation of (`GovernedFileToolNeedsPhase`, `GovernedVisibleShellNeedsPhase`)
+  and two configurations that keep the gaps as counterexamples
+  (`DhfGovernance_Q3_HiddenShell`, `DhfGovernance_Q3_CrossShell`).
+  `reproduce.py` shows `Q3-cross` and `Q3-shell` blocked, and a `python3 -c`
+  write and a shell write from a light workspace allowed. `run.sh` passes
+  `-noGenerateSpecTE`: TLC 1.8 wrote trace files into `docs/formal/`.
+- Host probes: four new ones in the conformance table, two on each host.
+  `scripts/codex_host_probes.py run --owner-steps` runs the two of Codex.
+
 ## v0.4.10
 
 The owner-command rule of the Guard reads the command name without regard to

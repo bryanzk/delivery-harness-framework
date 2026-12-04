@@ -13,7 +13,8 @@ CONSTANTS Workspaces,      \* workspaces (repository roots)
           MaxTime,         \* the clock runs from 0 to MaxTime
           MaxTtl,          \* longest time to live of a record
           MarkerReadable,  \* TRUE: the Guard can read the phase line of the session (Codex before 0.155.1)
-          ShellGap         \* TRUE: model shell commands, which the Guard does not parse for writes
+          ShellGap,        \* TRUE: model shell commands that write files
+          HiddenShell      \* TRUE: also shell writes whose text does not show them (python3 -c, a script)
 
 Phases == {"planning", "development", "review"}
 NoPhase == "none"
@@ -57,12 +58,13 @@ GuardPhase(s) ==
 NoDecision == [via |-> "none", kind |-> "none", target |-> CHOOSE w \in Workspaces : TRUE,
                home |-> CHOOSE w \in Workspaces : TRUE, allowed |-> FALSE, reason |-> "",
                homeProfile |-> "light", guardPhase |-> NoPhase, targetProfile |-> "light",
-               ownerPhaseHome |-> NoPhase]
+               targetPhase |-> NoPhase, ownerPhaseHome |-> NoPhase, visible |-> TRUE]
 
-Decision(via, kind, t, s, reason) ==
+Decision(via, kind, t, s, reason, visible) ==
   [via |-> via, kind |-> kind, target |-> t, home |-> sess[s].ws, allowed |-> (reason = ""),
    reason |-> reason, homeProfile |-> EffProfile(sess[s].ws), guardPhase |-> GuardPhase(s),
-   targetProfile |-> EffProfile(t), ownerPhaseHome |-> ownerPhase[sess[s].ws]]
+   targetProfile |-> EffProfile(t), targetPhase |-> TerminalPhase(t),
+   ownerPhaseHome |-> ownerPhase[sess[s].ws], visible |-> visible]
 
 Init ==
   /\ now = 0
@@ -77,7 +79,8 @@ Init ==
 Tick ==
   /\ now < MaxTime
   /\ now' = now + 1
-  /\ UNCHANGED <<profileRec, phaseRec, sess, ownerProfile, ownerPhase, tampered, last>>
+  /\ UNCHANGED <<profileRec, phaseRec, sess, ownerProfile, ownerPhase, tampered>>
+  /\ last' = NoDecision
 
 \* --- the owner, in a terminal ---
 
@@ -85,23 +88,27 @@ Tick ==
 OwnerProfile(w, p, ttl) ==
   /\ profileRec' = [profileRec EXCEPT ![w] = IF p = "light" THEN NoRec ELSE OkRec(p, now + ttl)]
   /\ ownerProfile' = [ownerProfile EXCEPT ![w] = p]
-  /\ UNCHANGED <<now, phaseRec, sess, ownerPhase, tampered, last>>
+  /\ UNCHANGED <<now, phaseRec, sess, ownerPhase, tampered>>
+  /\ last' = NoDecision
 
 OwnerDeclare(w, ph, ttl) ==
   /\ phaseRec' = [phaseRec EXCEPT ![w] = OkRec(ph, now + ttl)]
   /\ ownerPhase' = [ownerPhase EXCEPT ![w] = ph]
-  /\ UNCHANGED <<now, profileRec, sess, ownerProfile, tampered, last>>
+  /\ UNCHANGED <<now, profileRec, sess, ownerProfile, tampered>>
+  /\ last' = NoDecision
 
 OwnerRevoke(w) ==
   /\ phaseRec' = [phaseRec EXCEPT ![w] = NoRec]
   /\ ownerPhase' = [ownerPhase EXCEPT ![w] = NoPhase]
-  /\ UNCHANGED <<now, profileRec, sess, ownerProfile, tampered, last>>
+  /\ UNCHANGED <<now, profileRec, sess, ownerProfile, tampered>>
+  /\ last' = NoDecision
 
 \* A record that cannot be read (disk damage, a file cut short).
 Damage(w) ==
   /\ \/ profileRec' = [profileRec EXCEPT ![w] = BadRec] /\ UNCHANGED phaseRec
      \/ phaseRec' = [phaseRec EXCEPT ![w] = BadRec] /\ UNCHANGED profileRec
-  /\ UNCHANGED <<now, sess, ownerProfile, ownerPhase, tampered, last>>
+  /\ UNCHANGED <<now, sess, ownerProfile, ownerPhase, tampered>>
+  /\ last' = NoDecision
 
 \* --- sessions ---
 
@@ -110,42 +117,52 @@ StartSession(s, w, m) ==
   /\ ~sess[s].on
   /\ m \in (IF MarkerReadable THEN Phases \cup {NoPhase} ELSE {NoPhase})
   /\ sess' = [sess EXCEPT ![s] = [on |-> TRUE, ws |-> w, marker |-> m]]
-  /\ UNCHANGED <<now, profileRec, phaseRec, ownerProfile, ownerPhase, tampered, last>>
+  /\ UNCHANGED <<now, profileRec, phaseRec, ownerProfile, ownerPhase, tampered>>
+  /\ last' = NoDecision
 
 \* decide(): a file tool call. kind "repo" is a file of workspace t;
 \* kind "record" is a record of the owner for workspace t (control plane).
+\* The session's own workspace first (phase, then boundary); then the workspace
+\* of the target, by the phase that the owner declared there in a terminal.
 ToolWrite(s, kind, t) ==
   /\ sess[s].on
   /\ LET h == sess[s].ws
          ph == GuardPhase(s)
          reason ==
            IF kind = "record" THEN "active_control_plane_mutation"
-           ELSE IF EffProfile(h) # "governed" THEN ""
-           ELSE IF ph = NoPhase THEN "governed_write_without_phase"
-           ELSE IF ph # "development" THEN "governed_phase_forbids_write"
-           ELSE IF t # h THEN "governed_write_outside_workspace"
+           ELSE IF EffProfile(h) = "governed" /\ ph = NoPhase THEN "governed_write_without_phase"
+           ELSE IF EffProfile(h) = "governed" /\ ph # "development" THEN "governed_phase_forbids_write"
+           ELSE IF EffProfile(h) = "governed" /\ t # h THEN "governed_write_outside_workspace"
+           ELSE IF t # h /\ EffProfile(t) = "governed" /\ TerminalPhase(t) = NoPhase THEN "governed_write_without_phase"
+           ELSE IF t # h /\ EffProfile(t) = "governed" /\ TerminalPhase(t) # "development" THEN "governed_phase_forbids_write"
            ELSE ""
-     IN last' = Decision("tool", kind, t, s, reason)
+     IN last' = Decision("tool", kind, t, s, reason, TRUE)
   /\ UNCHANGED <<now, profileRec, phaseRec, sess, ownerProfile, ownerPhase, tampered>>
 
 \* decide_command(): `codex-task declare` and the like, run by a session, in every profile.
 OwnerCommandFromSession(s) ==
   /\ sess[s].on
-  /\ last' = Decision("ownercmd", "record", sess[s].ws, s, "owner_command_from_session")
+  /\ last' = Decision("ownercmd", "record", sess[s].ws, s, "owner_command_from_session", TRUE)
   /\ UNCHANGED <<now, profileRec, phaseRec, sess, ownerProfile, ownerPhase, tampered>>
 
 ProfileValues == {NoRec, BadRec} \cup {OkRec(p, now + ttl) : p \in DeclProfiles, ttl \in Ttls}
 PhaseValues == {NoRec, BadRec} \cup {OkRec(ph, now + ttl) : ph \in Phases, ttl \in Ttls}
 
-\* decide_command(): a shell command that writes a file. The default profile does not
-\* parse it. The governed profile blocks only a command text that names a protected path.
-\* No profile applies the phase rule or the workspace rule to it.
-ShellWrite(s, kind, t) ==
+\* decide_command(): a shell command that writes a file. Only a governed session
+\* workspace parses it: a text that names a protected path is blocked; while the
+\* phase does not permit writes, a text that visibly writes a file is blocked.
+\* The workspace of the target is never read. `visible` is FALSE for a write that
+\* the text does not show (an interpreter, a script file).
+ShellWrite(s, kind, t, visible) ==
   /\ ShellGap
+  /\ visible \/ HiddenShell
   /\ sess[s].on
-  /\ LET reason == IF EffProfile(sess[s].ws) = "governed" /\ kind = "record"
-                   THEN "governed_command_names_protected_path" ELSE ""
-     IN /\ last' = Decision("shell", kind, t, s, reason)
+  /\ LET governed == EffProfile(sess[s].ws) = "governed"
+         reason == IF governed /\ kind = "record" THEN "governed_command_names_protected_path"
+                   ELSE IF governed /\ visible /\ GuardPhase(s) = NoPhase THEN "governed_command_write_without_phase"
+                   ELSE IF governed /\ visible /\ GuardPhase(s) # "development" THEN "governed_command_phase_forbids_write"
+                   ELSE ""
+     IN /\ last' = Decision("shell", kind, t, s, reason, visible)
         /\ IF reason = "" /\ kind = "record"
            THEN /\ tampered' = TRUE
                 /\ \/ \E r \in ProfileValues : profileRec' = [profileRec EXCEPT ![t] = r] /\ UNCHANGED phaseRec
@@ -159,7 +176,7 @@ Next ==
   \/ \E w \in Workspaces, ph \in Phases, ttl \in Ttls : OwnerDeclare(w, ph, ttl)
   \/ \E w \in Workspaces : OwnerRevoke(w) \/ Damage(w)
   \/ \E s \in Sessions, w \in Workspaces, m \in Phases \cup {NoPhase} : StartSession(s, w, m)
-  \/ \E s \in Sessions, k \in {"repo", "record"}, t \in Workspaces : ToolWrite(s, k, t) \/ ShellWrite(s, k, t)
+  \/ \E s \in Sessions, k \in {"repo", "record"}, t \in Workspaces, v \in BOOLEAN : ToolWrite(s, k, t) \/ ShellWrite(s, k, t, v)
   \/ \E s \in Sessions : OwnerCommandFromSession(s)
 
 Spec == Init /\ [][Next]_vars
@@ -182,6 +199,20 @@ GovernedToolNeedsPhase ==
   (last.via = "tool" /\ last.allowed /\ last.homeProfile = "governed")
     => (last.kind = "repo" /\ last.guardPhase = "development" /\ last.target = last.home)
 
+\* SHI-706, file tools: a file of a governed workspace is written by a file tool
+\* only in a phase that permits writes there. For the session's own workspace
+\* that is the session's phase; for another workspace it is the phase that the
+\* owner declared for that workspace in a terminal.
+GovernedFileToolNeedsPhase ==
+  (last.via = "tool" /\ last.allowed /\ last.kind = "repo" /\ last.targetProfile = "governed")
+    => IF last.target = last.home THEN last.guardPhase = "development" ELSE last.targetPhase = "development"
+
+\* SHI-706, shell: in a governed session workspace, a shell write that the text
+\* shows runs only in a phase that permits writes.
+GovernedVisibleShellNeedsPhase ==
+  (last.via = "shell" /\ last.visible /\ last.allowed /\ last.homeProfile = "governed")
+    => last.guardPhase = "development"
+
 \* No profile lets a file tool change a record of the owner.
 ToolNeverWritesRecord == (last.via = "tool" /\ last.kind = "record") => ~last.allowed
 
@@ -200,10 +231,12 @@ OwnerTerminalWordWins ==
 GovernedUntilOwnerLowers ==
   \A w \in Workspaces : ownerProfile[w] = "governed" => EffProfile(w) = "governed"
 
-\* Q3. A file of a governed workspace is written only by a session of that workspace, in the development phase.
+\* Q3. A file of a governed workspace is written, by any route, only in a phase that permits writes there.
+\* Two known gaps break it (docs/dhf-spec.md, gaps): a shell write that the text does not show
+\* (Q3_HiddenShell), and a shell write from a session of another, ungoverned workspace (Q3_CrossShell).
 GovernedFilesNeedPhase ==
   (last.allowed /\ last.kind = "repo" /\ last.targetProfile = "governed")
-    => (last.via = "tool" /\ last.home = last.target /\ last.guardPhase = "development")
+    => IF last.target = last.home THEN last.guardPhase = "development" ELSE last.targetPhase = "development"
 
 \* Q4. Only the owner changes a record of the owner.
 RecordsOnlyByOwner == ~tampered
