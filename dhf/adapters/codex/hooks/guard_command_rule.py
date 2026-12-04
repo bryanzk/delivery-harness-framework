@@ -542,13 +542,12 @@ def _simple_commands(tokens: list[tuple[str, str]]):
                 pattern = False
             index += 1
             continue
-        if kind == "word" and value == "case" and not outputs and all(word in _KEYWORDS for word in words):
+        if (kind == "word" and value == "case" and not outputs and all(word in _KEYWORDS for word in words)
+                and index + 2 < len(tokens) and tokens[index + 1][0] == "word" and tokens[index + 2] == ("word", "in")):
+            # `case WORD in`: the subject is one word, not a command. Any other shape is an ordinary command.
             cases += 1
-            # Skip to the word `in`: the subject is a word, not a command.
-            while index < len(tokens) and tokens[index] != ("word", "in"):
-                index += 1
             pattern = True
-            index += 1
+            index += 3
             continue
         if cases and kind == "word" and not words and not outputs and value == "esac":
             cases -= 1
