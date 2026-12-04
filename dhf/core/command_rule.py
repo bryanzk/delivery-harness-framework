@@ -692,7 +692,10 @@ def _perl_edits_in_place(argument: str) -> bool:
         if flag == "i":
             return True
         if flag in "0l":
-            while position < len(argument) and (argument[position] in "0123456789abcdefABCDEF" or (flag == "0" and argument[position] in "xX")):
+            digits = "01234567"
+            if flag == "0" and argument[position : position + 1] in ("x", "X"):
+                digits, position = "0123456789abcdefABCDEF", position + 1  # -0xHH: hexadecimal
+            while position < len(argument) and argument[position] in digits:
                 position += 1
         elif flag not in "acnpsStTuUvwWX":
             return False  # -e, -E, -M, -m, -I, -F, -C, -d, -D, -x take the rest of the word as their value
