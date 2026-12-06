@@ -14,7 +14,7 @@ setup.
 
 ## Status
 
-- The current release is `v0.6.1`; the first one was `v0.1.0`. A release has a
+- The current release is `v0.6.2`; the first one was `v0.1.0`. A release has a
   tag and a sha256 manifest of every file
   (`scripts/build_release_manifest.py`). `CHANGELOG.md` lists the changes.
 - In this repository: the specification, the host conformance table, the
@@ -59,7 +59,7 @@ The source of these six points is `docs/dhf-spec.md` (English:
 probes, and the receipts. Read it with:
 
 ```
-python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-version 2.1.335
+python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-version 2.1.337
 ```
 
 Limits of the evidence:
@@ -70,17 +70,17 @@ Limits of the evidence:
   build of `v0.3.0`, installed there through the source repository: the owner
   command rule and the profile line at session start. See
   `docs/adapters/codex.md`.
-- The local Claude Code receipts were taken on 2026-12-03 from an installation
-  made from this repository: Claude Code 2.1.335, one Mac, the private probe
-  repository `bryanzk/dhf-host-probe`, sessions started with `claude -p`. All
-  seven functions have receipts there. The executing agent session ran the
-  probes, not the owner. See `docs/adapters/claude-code.md`.
+- The local Claude Code receipts were taken on 2026-12-06 from an installation
+  made from this repository: Claude Code 2.1.337, one Mac, the private probe
+  repository `bryanzk/dhf-host-probe` with the adapter build of `v0.6.0`,
+  sessions started with `claude -p`. All seven functions have receipts there,
+  and all 18 local probes passed. The executing agent session ran the probes,
+  not the owner; the owner steps were run by Claude on the owner's one-time authorization, not by the owner at a terminal. See `docs/adapters/claude-code.md`.
 - Release `v0.4.0` changed both adapters (worktree notes, owner facts, and
   source and time marks at session start). The fifteen local Claude Code
   probes ran on the build of `v0.4.4` on 2026-12-03. On Codex, two probes ran
   on builds since `v0.4.0`: the profile line at session start (`v0.4.1`) and
-  the note round trip (`v0.4.4`). The five cloud probes were not run again;
-  their receipts are of the build of `v0.3.0` on Claude Code 2.1.334.
+  the note round trip (`v0.4.4`).
 - On Codex, an agent in a session started with the `workspace-write` sandbox
   can write a note only after the owner makes the notes directory a writable
   root of the sandbox. Since `v0.4.4` a note write touches that directory only.
@@ -96,8 +96,8 @@ Limits of the evidence:
 - On Claude Code, Position, Empower, and Contain leave an audit trail only;
   they are not a hard boundary.
 - A cloud session with one repository has receipts for Restrict, Observe, and
-  Thread (2026-12-02, a cloud scheduled-task run that the executing agent
-  session started). Position, Empower, and Contain are not wired there. A cloud thread in a claude.ai Project runs no
+  Thread (2026-12-06, Claude Code 2.1.337, the adapter build of `v0.6.0`, a
+  cloud scheduled-task run that the executing agent session started). Position, Empower, and Contain are not wired there. A cloud thread in a claude.ai Project runs no
   repository hook.
 - A Claude Code receipt names the adapter build that was probed. A receipt of
   another build does not count for this one

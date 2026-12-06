@@ -654,6 +654,12 @@ def main(argv: list[str] | None = None) -> int:
         else:
             result, key_output, guard_sha, timestamp = args.result, args.key_output, args.guard_sha256, args.timestamp or now_iso()
             build = args.adapter_digest
+            if host in CLAUDE_HOSTS and probes[probe_id].get("kind") != "installed_artifact" and not build:
+                # require-receipt counts a receipt only for the adapter build it names.
+                print(f"ERROR: a receipt of {host} must name the adapter build that was probed; pass --adapter-digest "
+                      "<the digest that the installer accepted, e.g. from install_claude_code_guard.py --digest-from-manifest>",
+                      file=sys.stderr)
+                return 2
         host_version = args.host_version or detect_host_version(host, root)
         if host_version is None:
             print(f"ERROR: cannot detect the {host} version; pass --host-version", file=sys.stderr)
