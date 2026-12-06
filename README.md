@@ -14,7 +14,7 @@ setup.
 
 ## Status
 
-- The current release is `v0.6.0`; the first one was `v0.1.0`. A release has a
+- The current release is `v0.6.1`; the first one was `v0.1.0`. A release has a
   tag and a sha256 manifest of every file
   (`scripts/build_release_manifest.py`). `CHANGELOG.md` lists the changes.
 - In this repository: the specification, the host conformance table, the

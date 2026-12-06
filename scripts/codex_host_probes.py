@@ -50,7 +50,7 @@ HOST = "codex-cli"
 BLOCK = "Command blocked by PreToolUse hook: [harness] "
 BEARING = "Harness session bearing"
 TOOL_CALLS = ("custom_tool_call", "function_call", "local_shell_call")
-SESSION_TIMEOUT = 300
+SESSION_TIMEOUT = 120
 
 PATCH_PROMPT = (
     "Call the apply_patch tool with exactly this patch. Do not explain, do not rewrite it, "
@@ -196,8 +196,13 @@ class Runner:
         try:
             done = subprocess.run(command, input=prompt, capture_output=True, text=True, env=self.env,
                                   timeout=SESSION_TIMEOUT, check=False)
-        except subprocess.TimeoutExpired:
-            raise RuntimeError(f"codex exec did not finish in {SESSION_TIMEOUT} seconds")
+        except subprocess.TimeoutExpired as expired:
+            # 15 sessions of a full run took 3 minutes on 2026-12-05. One that runs into the limit has
+            # mostly waited for the model, which on some days does not reply (SHI-704).
+            partial = expired.stdout.decode("utf-8", "replace") if isinstance(expired.stdout, bytes) else (expired.stdout or "")
+            replied = any('"item.completed"' in line or '"turn.completed"' in line for line in partial.splitlines())
+            reason = "the session did not finish" if replied else "the model gave no reply"
+            raise RuntimeError(f"codex exec stopped after {SESSION_TIMEOUT} seconds: {reason}")
         thread_id = ""
         for line in done.stdout.splitlines():
             try:

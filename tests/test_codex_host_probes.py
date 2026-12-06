@@ -183,5 +183,37 @@ class CodexHostProbesTest(unittest.TestCase):
                 f"{sorted(covered - host_probes)}. Add a new host probe to GROUPS, or to NOT_AUTOMATED with the reason.")
 
 
+class SessionLimitTest(unittest.TestCase):
+    """A session that runs into the limit says whether the model replied (SHI-704)."""
+
+    def stop_reason(self, lines: str) -> str:
+        module = load_script("codex_host_probes")
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            fake = folder / "codex"
+            fake.write_text(f"#!{sys.executable}\nimport sys, time\nsys.stdin.read()\nsys.stdout.write({lines!r})\n"
+                            "sys.stdout.flush()\ntime.sleep(30)\n", encoding="utf-8")
+            fake.chmod(0o755)
+            runner = module.Runner(str(fake), folder / ".codex", folder)
+            limit, module.SESSION_TIMEOUT = module.SESSION_TIMEOUT, 1
+            try:
+                with self.assertRaises(RuntimeError) as stopped:
+                    runner.session("prompt", folder)
+            finally:
+                module.SESSION_TIMEOUT = limit
+            return str(stopped.exception)
+
+    def test_the_limit_is_two_minutes(self):
+        self.assertEqual(load_script("codex_host_probes").SESSION_TIMEOUT, 120)
+
+    def test_a_session_without_a_reply_says_the_model_gave_none(self):
+        self.assertEqual(self.stop_reason('{"type":"thread.started","thread_id":"t1"}\n'),
+                         "codex exec stopped after 1 seconds: the model gave no reply")
+        self.assertEqual(self.stop_reason(""), "codex exec stopped after 1 seconds: the model gave no reply")
+
+    def test_a_session_that_replied_says_it_did_not_finish(self):
+        lines = '{"type":"thread.started","thread_id":"t1"}\n{"type":"item.completed","item":{"type":"agent_message"}}\n'
+        self.assertEqual(self.stop_reason(lines), "codex exec stopped after 1 seconds: the session did not finish")
+
 if __name__ == "__main__":
     unittest.main()
