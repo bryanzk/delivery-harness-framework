@@ -1,5 +1,29 @@
 # Changelog
 
+## v0.6.1
+
+No change to a hook or a Guard. Timing tests that failed on shared CI runners
+with an unchanged Guard now judge the best of a few runs, and the host receipts
+of the v0.6.0 builds are in the conformance table (SHI-704).
+
+- `test_codex_performance`: the median overhead of the Guard may be up to one
+  empty Python start (was 0.75 of it). GitHub Ubuntu runners gave 0.62 to 0.77
+  over 40 runs; the ratio grows with the size of the Guard file, which Python
+  compiles on every start. The p95 overhead is judged on the best of up to
+  three runs (was two), and the SessionStart budget of 0.18 s on the best of up
+  to three starts (was one). `test_session_start_thread_notes` judges the best
+  of its three starts (was the middle one). The runtime budget of 0.18 s does
+  not change.
+- Conformance table: all 14 probes of `codex_host_probes.py` passed on Codex
+  CLI 0.173.0 with the Guard of v0.6.0 (2026-12-05); the 6 that need the
+  owner's commands were run by Claude on the owner's one-time authorization,
+  not by the owner at a terminal. On Claude Code 2.1.337 with the adapter of
+  v0.6.0, the two local probes that v0.5.0 added passed (2026-12-06); the
+  owner set the profile at a terminal.
+- The probes for shell writes and cross-workspace writes are in the probe
+  lists of the Position and Contain cells on Codex and on Claude Code local:
+  a new host version needs a passing receipt of them too.
+
 ## v0.6.0
 
 The phase comes only from the owner's terminal (SHI-708). The Codex Guard read
