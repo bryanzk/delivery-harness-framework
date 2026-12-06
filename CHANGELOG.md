@@ -26,6 +26,12 @@ Host acceptance of v0.7.0 on the reference machine, 2026-12-06 (Codex CLI
   Skill tool and answers `dhf-task`. For a design review on Claude Code,
   where `impeccable` is not installed, the agent used the generic practice and
   named `impeccable` to install.
+- Committee plan review outside the consumer repository, started in Chinese
+  on Claude Code: the owner's routing skill sent it to
+  `committee-review-loop`, which read the consumer's Plan Governor addendum
+  and gave an admission verdict for each finding. In `claude -p` this needed
+  `--add-dir ~/.claude/skills`; without it the read of the addendum was
+  refused and the agent used the routing skill's summary.
 - `routed-skills.json`: `verified_on` is set where the installed `SKILL.md`
   is byte-identical to the recorded source commit: the five pstack skills and
   `committee-review-loop` on both hosts, and 8 of the 19 matt skills on Codex
