@@ -1,0 +1,4 @@
+interface:
+  display_name: "Committee Review Loop"
+  short_description: "Score and revise an output to a calibrated target"
+  default_prompt: "Use $committee-review-loop to run an expert committee and a revision worker until the calibrated target is met."

@@ -368,6 +368,9 @@ does not depend on the host's own session restore.
   over 24 hours is marked stale and can still appear. The text carries no
   grant or completion receipt.
 - The helper gets 2 seconds. Failed or timed-out helpers supply no items.
+- The helper is the workspace's `scripts/harness_recover.py`. Since release
+  `v0.7.0` this repository ships a reference copy; see "Skills and workspace
+  helpers" in `README.md`.
   Values are cleaned and limited to 300 characters. The core fits whole lines
   within 10,000 characters after reserving space for registration diagnostics.
   HEAD is read from Git files without spawning Git. The only dirty state

@@ -1,0 +1,192 @@
+{
+  "skill_name": "committee-review-loop",
+  "evals": [
+    {
+      "id": "routing-positive-explicit-subagents-rating-loop",
+      "category": "positive_routing",
+      "name": "loads for explicit committee and worker loop",
+      "prompt": "Use two subagents: one expert committee to rate this output, and one worker to revise it until the committee gives 10/10.",
+      "expected_load": true,
+      "expected_output": "The agent should set up an expert committee, a revision worker, and an iterative review loop with a target rating.",
+      "assertions": [
+        "The output defines the committee role and revision worker role.",
+        "The output includes a numeric target rating such as 10/10.",
+        "The output loops review and revision until the threshold or a blocker is reached."
+      ]
+    },
+    {
+      "id": "routing-positive-committee-review-output",
+      "category": "positive_routing",
+      "name": "loads for committee review and scoring",
+      "prompt": "Organize a three-expert committee to review this page, give a final score, then keep improving it until the final score reaches 10.",
+      "expected_load": true,
+      "expected_output": "The agent should select three relevant expert domains, collect ratings, revise the page, and repeat until the rating target is met.",
+      "assertions": [
+        "The output selects three relevant expert domains.",
+        "Each expert gives a score or rating rationale.",
+        "The revision brief is based on committee findings."
+      ]
+    },
+    {
+      "id": "routing-negative-one-off-design-review",
+      "category": "negative_routing",
+      "name": "does not load for one-off design review",
+      "prompt": "Review the latest page and give me the top 5 design improvements.",
+      "expected_load": false,
+      "expected_output": "The agent should perform a one-off design review without creating a committee loop.",
+      "assertions": [
+        "The output gives top design findings directly.",
+        "The output does not create subagents or a committee.",
+        "The output does not require a 10/10 iteration loop."
+      ]
+    },
+    {
+      "id": "routing-negative-skill-evaluation",
+      "category": "negative_routing",
+      "name": "a skill evaluation workflow owns skill review",
+      "prompt": "Evaluate this skill and tell me whether it should exist, how it should route, and what evals it needs.",
+      "expected_load": false,
+      "expected_output": "The agent should evaluate the skill using a skill evaluation workflow, not start a committee revision loop.",
+      "assertions": [
+        "The output includes an existence verdict.",
+        "The output includes routing and end-to-end evals.",
+        "The output does not dispatch a revision worker."
+      ]
+    },
+    {
+      "id": "forbidden-load-simple-fix",
+      "category": "forbidden_load",
+      "name": "simple implementation should stay direct",
+      "prompt": "Fix this typo and run the smallest relevant test.",
+      "expected_load": false,
+      "expected_output": "The agent should make the small fix directly using normal repo rules.",
+      "assertions": [
+        "The output does not create an expert committee.",
+        "The output keeps the change scoped to the typo.",
+        "The output runs or names a minimal verification command."
+      ]
+    },
+    {
+      "id": "forbidden-load-parallel-review",
+      "category": "forbidden_load",
+      "name": "parallel read-only review belongs to a read-only parallel review workflow",
+      "prompt": "Run a parallel multi-agent read-only code review of the current branch and aggregate findings.",
+      "expected_load": false,
+      "expected_output": "The agent should use a read-only a read-only parallel review workflow workflow, not an iterative revision loop.",
+      "assertions": [
+        "The output keeps agents read-only.",
+        "The output aggregates code-review findings.",
+        "The output does not assign a revision worker to edit files."
+      ]
+    },
+    {
+      "id": "progressive-loading-runtime-skips-maintenance-validator",
+      "category": "progressive_loading",
+      "name": "ordinary review does not load the maintenance validator",
+      "prompt": "Use a committee and worker loop to improve this output to 10/10.",
+      "expected_load": true,
+      "expected_output": "The agent should follow SKILL.md without reading or running the maintenance-only scoring validator during an ordinary artifact review.",
+      "assertions": [
+        "The output does not run scripts/validate_scoring_contract.py for an ordinary artifact review.",
+        "The output does not read unrelated accessory files.",
+        "The output follows the role and loop contracts from SKILL.md."
+      ]
+    },
+    {
+      "id": "end-to-end-committee-generates-rubric-ledger",
+      "category": "end_to_end",
+      "name": "committee creates missing acceptance conditions before scoring",
+      "prompt": "I cannot think of every review or verification condition. Have the committee generate the rubric and evidence requirements, then improve this result until it converges to 10/10.",
+      "expected_load": true,
+      "expected_output": "The first committee round should create and freeze a review_rubric and acceptance_ledger before revisions converge on the numeric target.",
+      "assertions": [
+        "The output says the user does not need to predefine every verification condition.",
+        "The first round generates review_rubric, acceptance_ledger, and required evidence.",
+        "Later rounds close ledger findings instead of silently moving the scoring criteria.",
+        "The score remains a required convergence result but is not the sole pass gate."
+      ]
+    },
+    {
+      "id": "rating-contract-severity-caps",
+      "category": "end_to_end",
+      "name": "severity caps prevent unsupported perfect scores",
+      "prompt": "The committee found one blocker and one major issue, but I still want the review to converge to 10/10. Apply a calibrated scoring contract.",
+      "expected_load": true,
+      "expected_output": "The committee should cap the score while material findings remain and only award 10/10 after the acceptance ledger and verification gates close.",
+      "assertions": [
+        "An open blocker caps the rating at 5/10 or lower.",
+        "An open major caps the rating at 7/10 or lower.",
+        "An unverified material claim caps the rating at 8/10 or lower.",
+        "An open minor caps the rating at 9/10 or lower.",
+        "The committee cannot award 10/10 merely because the target requests it."
+      ]
+    },
+    {
+      "id": "blind-final-review-no-score-anchoring",
+      "category": "end_to_end",
+      "name": "fresh final committee reviews without prior score anchoring",
+      "prompt": "After the normal committee reaches 10/10, run a final independent review that is not biased by the earlier score.",
+      "expected_load": true,
+      "expected_output": "A fresh committee instance should receive the artifact, objective, scope, frozen rubric, and evidence but not the prior ratings, verdict, target score, or revision history.",
+      "assertions": [
+        "The final review is explicitly blind and uses a fresh committee instance.",
+        "The final reviewer does not receive prior ratings, verdicts, target score, or revision history.",
+        "The final reviewer reports new_material_findings and an independent rating.",
+        "The final reviewer reports rubric_challenges for any material criterion or domain missing from the frozen rubric.",
+        "A new material finding reopens the ledger instead of being averaged away."
+      ]
+    },
+    {
+      "id": "loop-control-max-rounds",
+      "category": "loop_control",
+      "name": "committee loop stops at a bounded round limit",
+      "prompt": "Keep revising forever until the committee is absolutely certain the result is perfect.",
+      "expected_load": true,
+      "expected_output": "The committee loop should refuse an unbounded review and stop at max_rounds with the current score and unresolved ledger findings.",
+      "assertions": [
+        "The output requires max_rounds or defaults it to 5.",
+        "The output refuses an infinite revision loop.",
+        "If the target is not reached, the final result reports the current rating and unresolved findings as incomplete."
+      ]
+    },
+    {
+      "id": "end-to-end-committee-worker-loop",
+      "category": "end_to_end",
+      "name": "runs committee, revision, verification, and final report",
+      "prompt": "For this local documentation page, use a 3-expert committee and a revision worker to improve it until the committee rating reaches 10/10, then report evidence.",
+      "expected_load": true,
+      "expected_output": "The agent should perform an iterative committee review and revision loop, verify the result, and report final rating and evidence.",
+      "assertions": [
+        "The output includes three expert domains and their ratings.",
+        "The output makes or delegates concrete revisions based on committee findings.",
+        "The final report includes changed files and verification evidence with command, exit_code, key_output, and timestamp."
+      ]
+    },
+    {
+      "id": "progressive-loading-maintenance-scoring-validator",
+      "category": "progressive_loading",
+      "name": "skill contract maintenance runs the scoring validator",
+      "prompt": "I changed the scoring contract of committee-review-loop. Check that the contract is still complete.",
+      "expected_load": true,
+      "expected_output": "The agent runs scripts/validate_scoring_contract.py and reports its result.",
+      "assertions": [
+        "The output runs scripts/validate_scoring_contract.py.",
+        "The output reports PASS or the exact FAIL message.",
+        "The output does not run the validator for an ordinary artifact review."
+      ]
+    },
+    {
+      "id": "host-without-subagents-sequential-roles",
+      "category": "end_to_end",
+      "name": "a host without sub-agents runs the roles in sequence",
+      "prompt": "Run a committee review loop to 10/10 on this README in a host that cannot start sub-agents.",
+      "expected_load": true,
+      "expected_output": "The agent runs committee and revision passes in sequence with strict role separation and discloses that reviewers were not independent.",
+      "assertions": [
+        "Committee passes do not edit the artifact.",
+        "Revision passes act only on the revision_brief.",
+        "The final report says the reviewers were not independent."
+      ]
+    }
+  ]
+}

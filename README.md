@@ -14,12 +14,13 @@ setup.
 
 ## Status
 
-- The current release is `v0.6.2`; the first one was `v0.1.0`. A release has a
+- The current release is `v0.7.0`; the first one was `v0.1.0`. A release has a
   tag and a sha256 manifest of every file
   (`scripts/build_release_manifest.py`). `CHANGELOG.md` lists the changes.
 - In this repository: the specification, the host conformance table, the
   host-neutral Guard core, the Codex adapter, the Claude Code adapter with its
-  installer, the packet and evidence schemas, and the tools that check them.
+  installer, the packet and evidence schemas, the tools that check them, and
+  two skills with the workspace helpers they use.
 - The `mechanism` paths in the Codex cells of the conformance table
   (`codex/hooks/...`, `codex/bin/...`, `scripts/sync_codex_home.sh`) are paths
   in the source repository. Here the adapter is under `dhf/adapters/codex/`,
@@ -121,6 +122,9 @@ Limits of the evidence:
 | `dhf/adapters/codex/` | Codex adapter: hooks, `codex-task`, runtime files, and the hook registration |
 | `dhf/adapters/claude_code/` | Claude Code adapter and its hook registration |
 | `schemas/` | JSON schemas of the DHF packet and of evidence records |
+| `skills/delivery-harness-framework/` | The lifecycle skill: stage gates, templates, and the skill map (`references/skill-map.md`) |
+| `skills/committee-review-loop/` | A skill that scores and revises an output to a calibrated target |
+| `scripts/harness_*.py` | Seven workspace helpers that the lifecycle skill uses: recovery, checkpoint, requirements, agent team, report |
 | `scripts/dhf_conformance.py` | Check and read the conformance table; record receipts |
 | `scripts/codex_host_probes.py` | Run the host probes of the Codex adapter against the installed Codex |
 | `scripts/build_guard_bundle.py` | Check that each adapter carries the current core |
@@ -151,6 +155,27 @@ release (`docs/adapters/claude-code.md`, "Install").
 The Codex adapter has no installer. `docs/adapters/codex.md` gives the steps
 and the commands that check an installation. `~/.codex` is a control plane:
 only the owner of the machine installs into it.
+
+## Skills and workspace helpers
+
+The lifecycle skill defines the gate of each stage of delivery work. It does not
+choose the skill that does the work; `references/skill-map.md` lists optional
+skills per host, with their sources. The skills have CI tests; whether a host
+loads them was checked on the hosts and dates in `CHANGELOG.md`.
+
+Install:
+
+1. Copy `skills/delivery-harness-framework/` and `skills/committee-review-loop/`
+   to `~/.codex/skills/` (Codex) or to `~/.claude/skills/` or the repository's
+   `.claude/skills/` (Claude Code).
+2. Copy the seven `scripts/harness_*.py` together to the `scripts/` directory
+   of the workspace. They import each other. With them, the session start text
+   of both adapters carries `helper` lines from `scripts/harness_recover.py`.
+3. Copy `skills/delivery-harness-framework/templates/harness-state.md` to the
+   workspace's `docs/harness-state.md`.
+
+The installer of the Claude Code adapter does not install the skills or the
+helpers.
 
 ## Where the files come from
 
