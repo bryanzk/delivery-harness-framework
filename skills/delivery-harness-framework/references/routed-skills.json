@@ -43,7 +43,7 @@
       },
       "verified_on": {
         "codex": null,
-        "claude-code": null
+        "claude-code": "2026-12-06"
       }
     },
     {
@@ -57,7 +57,7 @@
         "claude-code": "/mattpocock-skills:grill-with-docs"
       },
       "verified_on": {
-        "codex": null,
+        "codex": "2026-12-06",
         "claude-code": null
       }
     },
@@ -73,7 +73,7 @@
       },
       "verified_on": {
         "codex": null,
-        "claude-code": null
+        "claude-code": "2026-12-06"
       }
     },
     {
@@ -87,7 +87,7 @@
         "claude-code": "/mattpocock-skills:to-spec"
       },
       "verified_on": {
-        "codex": null,
+        "codex": "2026-12-06",
         "claude-code": null
       }
     },
@@ -147,8 +147,8 @@
         "claude-code": "/mattpocock-skills:codebase-design"
       },
       "verified_on": {
-        "codex": null,
-        "claude-code": null
+        "codex": "2026-12-06",
+        "claude-code": "2026-12-06"
       }
     },
     {
@@ -163,7 +163,7 @@
       },
       "verified_on": {
         "codex": null,
-        "claude-code": null
+        "claude-code": "2026-12-06"
       }
     },
     {
@@ -177,8 +177,8 @@
         "claude-code": "/mattpocock-skills:research"
       },
       "verified_on": {
-        "codex": null,
-        "claude-code": null
+        "codex": "2026-12-06",
+        "claude-code": "2026-12-06"
       }
     },
     {
@@ -192,8 +192,8 @@
         "claude-code": "/mattpocock-skills:tdd"
       },
       "verified_on": {
-        "codex": null,
-        "claude-code": null
+        "codex": "2026-12-06",
+        "claude-code": "2026-12-06"
       }
     },
     {
@@ -237,8 +237,8 @@
         "claude-code": "/mattpocock-skills:diagnosing-bugs"
       },
       "verified_on": {
-        "codex": null,
-        "claude-code": null
+        "codex": "2026-12-06",
+        "claude-code": "2026-12-06"
       }
     },
     {
@@ -253,7 +253,7 @@
       },
       "verified_on": {
         "codex": null,
-        "claude-code": null
+        "claude-code": "2026-12-06"
       }
     },
     {
@@ -267,8 +267,8 @@
         "claude-code": "/mattpocock-skills:pr"
       },
       "verified_on": {
-        "codex": null,
-        "claude-code": null
+        "codex": "2026-12-06",
+        "claude-code": "2026-12-06"
       }
     },
     {
@@ -312,8 +312,8 @@
         "claude-code": "/mattpocock-skills:writing-for-agents"
       },
       "verified_on": {
-        "codex": null,
-        "claude-code": null
+        "codex": "2026-12-06",
+        "claude-code": "2026-12-06"
       }
     },
     {
@@ -327,8 +327,8 @@
         "claude-code": "/principle-prove-it-works"
       },
       "verified_on": {
-        "codex": null,
-        "claude-code": null
+        "codex": "2026-12-06",
+        "claude-code": "2026-12-06"
       }
     },
     {
@@ -342,8 +342,8 @@
         "claude-code": "/create-verification-skill"
       },
       "verified_on": {
-        "codex": null,
-        "claude-code": null
+        "codex": "2026-12-06",
+        "claude-code": "2026-12-06"
       }
     },
     {
@@ -357,8 +357,8 @@
         "claude-code": "/maintain-verification-skill"
       },
       "verified_on": {
-        "codex": null,
-        "claude-code": null
+        "codex": "2026-12-06",
+        "claude-code": "2026-12-06"
       }
     },
     {
@@ -372,8 +372,8 @@
         "claude-code": "/create-formal-verification-skill"
       },
       "verified_on": {
-        "codex": null,
-        "claude-code": null
+        "codex": "2026-12-06",
+        "claude-code": "2026-12-06"
       }
     },
     {
@@ -387,8 +387,8 @@
         "claude-code": "/maintain-formal-verification-skill"
       },
       "verified_on": {
-        "codex": null,
-        "claude-code": null
+        "codex": "2026-12-06",
+        "claude-code": "2026-12-06"
       }
     },
     {
@@ -564,8 +564,8 @@
         "claude-code": "/committee-review-loop"
       },
       "verified_on": {
-        "codex": null,
-        "claude-code": null
+        "codex": "2026-12-06",
+        "claude-code": "2026-12-06"
       }
     },
     {
