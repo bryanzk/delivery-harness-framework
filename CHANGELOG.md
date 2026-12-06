@@ -22,7 +22,8 @@ helpers they use.
   derived from `--host codex-cli` or `--host claude-code-local`; without one,
   recovery reads only the workspace and Git and reports verification as
   unknown. Both adapters call `scripts/harness_recover.py --bearing` when it
-  exists.
+  exists. `--codex-home DIR` still works as `--evidence-dir DIR/harness/evidence`
+  in this release and will be removed in the next one.
 - Docs: the READMEs say how to install the skills and helpers; the adapter
   docs and the conformance note for the Claude Code thread no longer say this
   repository has no recovery helper.
