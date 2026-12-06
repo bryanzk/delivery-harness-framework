@@ -20,6 +20,10 @@ of the v0.6.0 builds are in the conformance table (SHI-704).
   not by the owner at a terminal. On Claude Code 2.1.337 with the adapter of
   v0.6.0, the two local probes that v0.5.0 added passed (2026-12-06); the
   owner set the profile at a terminal.
+- `scripts/codex_host_probes.py` stops a Codex session after 120 s (was 300 s)
+  and says whether the model gave no reply or the session did not finish. A
+  full run of 15 sessions took 3 minutes on 2026-12-05; on a day when the
+  model did not reply, one run took over 20 minutes.
 - The probes for shell writes and cross-workspace writes are in the probe
   lists of the Position and Contain cells on Codex and on Claude Code local:
   a new host version needs a passing receipt of them too.
