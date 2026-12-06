@@ -4,18 +4,16 @@ Status: adapter and installer are in the repository and tested. Installed only i
 `bryanzk/dhf-host-probe`, a private probe repository, and the owner's command
 under `~/.claude/dhf/` of one Mac; not installed in any working repository.
 
-Host probe receipts are in `docs/dhf-conformance.json`. The local probes ran
-on 2026-12-03 on Claude Code 2.1.335, on the adapter build of release
-`v0.4.4`. The cloud probes ran on 2026-12-02 on Claude Code 2.1.334, on the
-build of `v0.3.0`, and were not run again on this build.
+Host probe receipts are in `docs/dhf-conformance.json`. The local and the
+cloud probes ran on 2026-12-06 on Claude Code 2.1.337, on the adapter build of
+release `v0.6.0` (the adapter of `v0.6.1` and `v0.6.2` is the same build).
 
-- Local session: all seven functions are `enforced_verified`. Fifteen probes
-  passed. One of them is new: a note that one session writes with `dhf-task
-  note` reaches the next session with its source, time, and HEAD. The sessions were started with `claude -p`; an interactive session
+- Local session: all seven functions are `enforced_verified`. All eighteen
+  local probes passed. The sessions were started with `claude -p`; an interactive session
   was not probed.
 - Cloud session with one repository, outside a Project: Restrict, Observe, and
-  Thread are `enforced_verified`, with five probes of 2026-12-02 on the build
-  of `v0.3.0`. The session was a cloud scheduled-task run that the executing agent
+  Thread are `enforced_verified`, with five probes of 2026-12-06 on the build
+  of `v0.6.0`. The session was a cloud scheduled-task run that the executing agent
   session started; a cloud session that the owner opens by hand was not
   probed. Position, Empower, and Contain are
   `absent`: the owner's records are on the owner's machine. Transact is
@@ -25,9 +23,9 @@ build of `v0.3.0`, and were not run again on this build.
 
 Who ran the local probes: the executing session, not the owner. Where a probe
 needs the owner's command, the executing session ran `dhf-task` through a
-pseudo terminal. The release into the probe repository used the digest of a
-manifest that the executing session built from the branch. The receipts say
-so.
+pseudo terminal; on 2026-12-06 it did so on the owner's one-time
+authorization. The release into the probe repository used the digest of the
+release manifest of `v0.6.0`. The receipts say so.
 
 Position, Empower, and Contain leave an audit trail only; they are not a hard
 boundary. The owner's command and its records are reachable from a session
@@ -401,8 +399,8 @@ does not depend on the host's own session restore.
 Two host probes of this build quote lines of the text in `claude -p` sessions:
 the profile line and the note of the agent. After a compaction the hook reads
 every record again and injects the text again. Host probe
-`thread.cc-local-reinject-after-compaction` of 2026-12-03 (Claude Code
-2.1.335, build of `v0.4.6`): after each of four automatic compactions the
+`thread.cc-local-reinject-after-compaction` of 2026-12-06 (Claude Code
+2.1.337, build of `v0.6.0`): after each of four automatic compactions the
 session record holds one `hook_additional_context` attachment before the next
 tool call, with a note that was written from outside the session after its
 start and the phase line marked `as of compaction`. Not covered on this
@@ -634,7 +632,7 @@ What follows for the adapter:
 
 ## Not done
 
-- No host probe of this build on a host version other than 2.1.335, and none
+- No host probe of this build on a host version other than 2.1.337, and none
   in an interactive session. Probes are defined in `docs/dhf-conformance.json`.
 - No probe in a cloud session that the owner opens by hand. The five cloud
   probes ran in a cloud scheduled-task run.

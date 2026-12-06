@@ -172,6 +172,22 @@ class ConformanceClaudeCodeTest(unittest.TestCase):
         code, out, err = run([sys.executable, copied, "check"], cwd=copy_root)
         self.assertEqual(code, 0, err or out)
 
+    def test_a_recorded_claude_code_receipt_must_name_the_adapter_build(self):
+        copy_root = self.root / "copy"
+        for relative in ("docs/dhf-conformance.json", "scripts/dhf_conformance.py"):
+            write(copy_root / relative, (ROOT / relative).read_text(encoding="utf-8"))
+        before = (copy_root / "docs" / "dhf-conformance.json").read_text(encoding="utf-8")
+        copied = str(copy_root / "scripts" / "dhf_conformance.py")
+        for probe in ("observe.cc-local-tool-record", "transact.cc-local-injected-failure"):
+            code, out, err = run([sys.executable, copied, "record", "--probe", probe, "--result", "pass",
+                                  "--key-output", "fixture", "--host-version", "2.1.333", "--machine", "fixture"], cwd=copy_root)
+            self.assertEqual(code, 2, out)
+            self.assertIn("--adapter-digest", err)
+        self.assertEqual((copy_root / "docs" / "dhf-conformance.json").read_text(encoding="utf-8"), before, "nothing is recorded")
+        code, out, err = run([sys.executable, copied, "record", "--probe", "restrict.control-plane-delete", "--result", "pass",
+                              "--key-output", "fixture", "--host-version", "0.1.0", "--machine", "fixture"], cwd=copy_root)
+        self.assertNotIn("--adapter-digest", err, "a Codex receipt has no adapter digest")
+
     def test_a_receipt_counts_for_the_adapter_build_that_was_probed(self):
         installer = load_script("install_claude_code_guard")
         digest = self.conformance.adapter_digest(HOST)

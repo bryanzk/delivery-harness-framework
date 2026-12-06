@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.6.2
+
+No change to a hook or a Guard. The Claude Code receipts are new: they would
+have gone stale between 2026-12-31 and 2027-01-02.
+
+- Conformance table: all 18 local probes and all 5 cloud probes passed on
+  Claude Code 2.1.337 with the adapter of v0.6.0, the same build as in this
+  release (2026-12-06). The executing session ran them; the owner steps
+  (`dhf-task profile`, `declare`, `revoke`, `grant`, `revoke-grant`) were run
+  by Claude on the owner's one-time authorization, not by the owner at a
+  terminal. The cloud probes ran in a cloud scheduled-task run.
+- `dhf_conformance.py record` refuses a Claude Code local receipt without
+  `--adapter-digest`. Two receipts of v0.6.1 named no build, and
+  `require-receipt` did not count them.
+
 ## v0.6.1
 
 No change to a hook or a Guard. Timing tests that failed on shared CI runners
