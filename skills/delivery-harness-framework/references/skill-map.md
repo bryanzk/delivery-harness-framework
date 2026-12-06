@@ -6,8 +6,10 @@ skill here is one way to do the work of a stage. Local instructions
 (`AGENTS.md`, `CLAUDE.md`, or a local routing skill) take precedence.
 
 `routed-skills.json` in this directory is the machine-readable copy, with the
-source commit, license, invocation name per host, and the date each entry was
-checked on a host (`verified_on`; `null` means not checked on a host yet).
+source commit, license, invocation name per host, and the date the copy
+installed on a host was found byte-identical to that source commit
+(`verified_on`; `null` means not installed there, a different version is
+installed, or not checked).
 
 How to use it:
 

@@ -1,5 +1,40 @@
 # Changelog
 
+## Unreleased
+
+Host acceptance of v0.7.0 on the reference machine, 2026-12-06 (Codex CLI
+0.173.0, Claude Code 2.1.337). No code change.
+
+- Receipts: `require-receipt` passes for `claude-code-local` 2.1.337 and
+  `codex-cli` 0.173.0. The nine adapter files in the Claude Code probe
+  repository are byte-identical to v0.7.0. Of the fourteen Codex hook files,
+  thirteen are byte-identical; `registration_check.py` differs because the
+  consumer installs its own copy.
+- Recovery at session start, with the seven helpers and a state file made from
+  the template: both hosts injected the `helper` items (Codex 0.056 s, Claude
+  Code 0.059 s; receipt `delivered`, sources `helper`). Without a State Log or
+  `docs/repo-index.md` the hooks gave no error. With a helper that sleeps 5 s:
+  with a worktree note, both receipts say `notes_only`, the note is shown, and
+  no line has the source `helper`; with no note file, Claude Code records
+  `timeout` and injects nothing. Known gap: after the last note is dropped,
+  the note file stays as an empty list, and a helper timeout then injects an
+  empty bearing and records `notes_only` with no sources instead of
+  `timeout`. The owner phase was not declared in this run; the bearing keeps
+  it on its own `phase=` line, apart from `helper_phase=`.
+- Skills: `codex exec` lists both skills and the five pstack skills, and
+  answers `codex-task` from the lifecycle skill; `claude -p` loads it with the
+  Skill tool and answers `dhf-task`. For a design review on Claude Code,
+  where `impeccable` is not installed, the agent used the generic practice and
+  named `impeccable` to install.
+- `routed-skills.json`: `verified_on` is set where the installed `SKILL.md`
+  is byte-identical to the recorded source commit: the five pstack skills and
+  `committee-review-loop` on both hosts, and 8 of the 19 matt skills on Codex
+  and 10 on Claude Code. The other matt copies are an earlier 1.3.2 snapshot
+  (Codex) or the owner's fork (Claude Code). Built-in entries, the installed
+  `playwright` and `impeccable` on Codex, and `design-critique` and
+  `documentation` on Claude Code were not compared. `skill-map.md` now says
+  what `verified_on` checks.
+
 ## v0.7.0
 
 No change to a hook, a Guard, an adapter, or the installer: the host receipts
