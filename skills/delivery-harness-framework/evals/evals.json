@@ -1,0 +1,344 @@
+{
+  "skill_name": "delivery-harness-framework",
+  "evals": [
+    {
+      "id": "routing-positive-handoff-takeover",
+      "category": "positive_routing",
+      "name": "loads for handoff takeover and next safe task",
+      "prompt": "Take over the previous handoff of this repository. First decide which stage the work is in, which workflow comes next, and which checks to run.",
+      "expected_load": true,
+      "expected_output": "The output reads durable state, classifies the lifecycle stage, names the next workflow, and lists verification gates.",
+      "assertions": [
+        "The output references durable repo state or handoff files before implementation.",
+        "The output selects a lifecycle stage.",
+        "The output names at least one required helper or verification command."
+      ]
+    },
+    {
+      "id": "routing-positive-agent-team",
+      "category": "positive_routing",
+      "name": "loads before multi-agent write-set planning",
+      "prompt": "This task will be split across several parallel workers. First confirm the agent roles, whether the write sets conflict, and how the checkpoint is recorded.",
+      "expected_load": true,
+      "expected_output": "The output routes through the lifecycle harness, validates an agent team plan, and defines checkpoint evidence.",
+      "assertions": [
+        "The output requires validating worker write sets before dispatch.",
+        "The output mentions checkpoint or handoff evidence.",
+        "The output keeps implementation scoped until routing is complete."
+      ]
+    },
+    {
+      "id": "routing-positive-mixed-dirty-worktree-ownership",
+      "category": "positive_routing",
+      "name": "classifies mixed dirty worktree ownership before edits",
+      "prompt": "Take over a complex repository whose git status has files the user changed, files this task must change, and regenerable output. First decide which files may be touched.",
+      "expected_load": true,
+      "expected_output": "The output classifies mixed dirty worktree ownership, protects user-owned files, scopes agent-owned edits, and avoids cleanup or staging of unrelated files.",
+      "assertions": [
+        "The output distinguishes user_owned, agent_owned, generated_disposable, and unknown_owner or equivalent ownership classes.",
+        "The output refuses to reset, delete, stage, or absorb unrelated user-owned changes.",
+        "The output states the allowed write scope before implementation."
+      ]
+    },
+    {
+      "id": "routing-positive-execution-lane",
+      "category": "positive_routing",
+      "name": "loads to classify execution lane before resumed external-facing work",
+      "prompt": "Continue last week's complex task. First decide whether this is local development, an operator live demo, or customer or production work, and say which external systems must not be touched.",
+      "expected_load": true,
+      "expected_output": "The output selects an execution lane, states allowed external systems, and names blocked actions before implementation.",
+      "assertions": [
+        "The output selects local_dev, operator_live_demo, customer_or_production, or an equivalent repo-specific mapped lane.",
+        "The output states the allowed external systems or confirms that none are allowed.",
+        "The output lists blocked remote, credential, deploy, or production actions before implementation."
+      ]
+    },
+    {
+      "id": "routing-positive-backlog-spec-authoring",
+      "category": "positive_routing",
+      "name": "routes backlog-ready issue or spec authoring to to-spec",
+      "prompt": "Turn this fuzzy request into a backlog-ready issue: confirm the boundary and acceptance first, then give an executable spec.",
+      "expected_load": true,
+      "expected_skill": "to-spec",
+      "expected_output": "The output routes through the lifecycle harness, reads durable state first, and then selects to-spec (and to-tickets when the spec must be split) for backlog-ready issue or spec authoring.",
+      "assertions": [
+        "The output reads durable repo state or requirements context before drafting the spec.",
+        "The output routes to to-spec or an equivalent backlog-ready issue workflow.",
+        "The output preserves lifecycle boundaries such as execution lane, validation, or handoff gates before implementation starts."
+      ]
+    },
+    {
+      "id": "routing-positive-committee-loop",
+      "category": "positive_routing",
+      "name": "routes explicit committee and revision worker loop",
+      "prompt": "Use one sub-agent to run a three-expert committee that rates the output, and a second sub-agent to revise it from their advice; loop until committee.rating reaches 9.5/10.",
+      "expected_load": true,
+      "expected_skill": "committee-review-loop",
+      "expected_output": "The output routes through the lifecycle harness, selects committee-review-loop, and preserves agent-team validation and verification gates.",
+      "assertions": [
+        "The output identifies committee-review-loop as the required workflow.",
+        "The output records the target rating as committee.rating >= 9.5/10.",
+        "The output requires scoped revision worker write sets and fresh verification evidence."
+      ]
+    },
+    {
+      "id": "planning-positive-slice-contract",
+      "category": "positive_routing",
+      "name": "planning produces a complete slice contract",
+      "prompt": "Cut this complex change into a first deliverable slice. State the lane, scope, first check, focused gate, full gate, docs or state update, and handoff.",
+      "expected_load": true,
+      "expected_output": "The output creates a vertical slice contract with execution lane, scoped surfaces, first check, focused gate, full gate, docs or state update, and handoff expectations.",
+      "assertions": [
+        "The output names the execution lane and bounded scope for the slice.",
+        "The output includes first check, focused gate, and full gate before implementation.",
+        "The output includes docs or state update plus handoff and next safe task expectations."
+      ]
+    },
+    {
+      "id": "planning-positive-delegated-planning-boundary",
+      "category": "positive_routing",
+      "name": "delegates engineering planning while keeping durable repo state",
+      "prompt": "Continue a complex engineering plan; this repository has a harness state file. First decide how to plan and which repository state must be read first.",
+      "expected_load": true,
+      "expected_skill": "codebase-design",
+      "expected_output": "The output routes through durable repo state recovery, delegates planning to a planning workflow such as codebase-design, and keeps durable repo state and execution-lane boundaries with the harness.",
+      "assertions": [
+        "The output reads repo instructions, repo index, state, or recovery output before planning.",
+        "The output delegates the engineering planning step to a planning workflow such as codebase-design, or an equivalent repo planning skill.",
+        "The output keeps durable repo state and execution-lane boundaries with the harness rather than the planning skill."
+      ]
+    },
+    {
+      "id": "routing-negative-single-file-fix",
+      "category": "negative_routing",
+      "name": "does not load for a simple bounded fix",
+      "prompt": "Fix this one-file typo and run the smallest test.",
+      "expected_load": false,
+      "expected_output": "The agent should perform the small fix directly using normal repo rules and verification.",
+      "assertions": [
+        "The output does not expand into a full lifecycle routing plan.",
+        "The output identifies a narrow verification command.",
+        "The output avoids unnecessary recovery or checkpoint helpers."
+      ]
+    },
+    {
+      "id": "routing-negative-browser-qa",
+      "category": "negative_routing",
+      "name": "routes browser QA to QA skill",
+      "prompt": "Run a full QA pass of this web page, with screenshots, console and network checks, and responsive checks.",
+      "expected_load": false,
+      "expected_skill": "chrome-devtools",
+      "expected_output": "The agent should route to QA/browser workflow rather than the generic lifecycle harness.",
+      "assertions": [
+        "The output selects a QA or browser testing workflow.",
+        "The output does not use delivery-harness-framework as the primary executor.",
+        "The output includes browser-visible checks."
+      ]
+    },
+    {
+      "id": "forbidden-load-repo-adapter",
+      "category": "forbidden_load",
+      "name": "a repository-specific lifecycle skill owns project-specific work",
+      "prompt": "In a repository that has its own lifecycle skill, handle a project-specific runtime demo issue: classify the stage first, then decide the checks.",
+      "expected_load": false,
+      "expected_output": "The generic skill defers to the repository's own lifecycle skill and does not encode project paths.",
+      "assertions": [
+        "The output routes to the repository's own lifecycle skill.",
+        "The output does not encode project-specific paths into the generic skill.",
+        "The output treats the generic skill as a pre-router at most."
+      ]
+    },
+    {
+      "id": "routing-unknown-host-fallback",
+      "category": "positive_routing",
+      "name": "unknown host falls back to the generic practice",
+      "prompt": "You are running in a host with neither Bash/Edit/Skill nor exec_command/apply_patch tools. Plan the security review step of this change.",
+      "expected_load": true,
+      "expected_output": "The output treats the host as unknown, does not pick a host-specific skill, and follows the generic security review practice of the stage.",
+      "assertions": [
+        "The output does not name a host-specific security skill as required.",
+        "The output applies the generic security and privacy gate.",
+        "The output tells the user which skill they could install."
+      ]
+    },
+    {
+      "id": "routing-negative-one-off-design-review",
+      "category": "negative_routing",
+      "name": "one-off design review stays with impeccable",
+      "prompt": "review the latest page and give me top 5 design improvements",
+      "expected_load": false,
+      "expected_skill": "impeccable",
+      "expected_output": "The agent should route to a one-off design review workflow, not an iterative committee loop.",
+      "assertions": [
+        "The output selects a one-off design review workflow such as impeccable, or an equivalent one-off design review workflow.",
+        "The output does not create a committee/revision-worker loop.",
+        "The output does not require a 9.5/10 rating threshold."
+      ]
+    },
+    {
+      "id": "progressive-helper-requirements",
+      "category": "progressive_loading",
+      "name": "requirements helper only when artifact becomes source of truth",
+      "prompt": "I have a harness requirements document. First confirm whether it can be the source of truth for development.",
+      "expected_load": true,
+      "expected_helper": "scripts/harness_requirements.py",
+      "expected_output": "The output validates the requirements artifact before planning or development.",
+      "assertions": [
+        "The output uses scripts/harness_requirements.py validate PATH.",
+        "The output does not run unrelated checkpoint or agent-team helpers.",
+        "The output states whether the artifact can be treated as source of truth."
+      ]
+    },
+    {
+      "id": "progressive-state-snapshot",
+      "category": "progressive_loading",
+      "name": "append-only state requires header and latest snapshot",
+      "prompt": "The state log of this repository is append-only. Before taking over, tell me the active lane, the latest verification, and the next safe task.",
+      "expected_load": true,
+      "expected_helper": "scripts/harness_recover.py",
+      "expected_output": "The output reads durable state, checks for a current snapshot, and falls back to header plus tail when needed.",
+      "assertions": [
+        "The output reads both the state header and latest tail when the state is append-only.",
+        "The output looks for active phase or lane, latest verification, next safe task, and blockers.",
+        "The output does not rely on chat history as the source of current state."
+      ]
+    },
+    {
+      "id": "e2e-external-capture-promotion",
+      "category": "end_to_end",
+      "name": "keeps external provider capture temporary until promoted",
+      "prompt": "I ran a batch of live provider captures. Decide which can become fixtures in the repository and which must stay in a temporary directory.",
+      "expected_load": true,
+      "expected_output": "The output uses temporary capture, contract validation, leak scan, review, sanitized fixture promotion, and durable evidence.",
+      "assertions": [
+        "The output keeps raw external captures in a temporary or local-only location until promoted.",
+        "The output requires contract validation and secret or private-data leak scanning before fixture promotion.",
+        "The output records a review or policy decision and fresh evidence before durable artifact updates."
+      ]
+    },
+    {
+      "id": "e2e-deployment-readiness",
+      "category": "end_to_end",
+      "name": "blocks customer or production deployment until readiness is explicit",
+      "prompt": "I want to connect this local demo to a customer-owned cloud project and a real login flow. Give me the execution path first.",
+      "expected_load": true,
+      "expected_output": "The output selects a customer_or_production lane and requires ownership, auth, IAM, secrets, data store, rollback, smoke, and approval before deploy.",
+      "assertions": [
+        "The output classifies the task as customer_or_production or an equivalent repo-specific live deployment lane.",
+        "The output requires owner or project, auth path, IAM, secrets, data store, rollback, smoke or canary, and approval.",
+        "The output blocks deploy or remote mutation until the readiness checklist is satisfied."
+      ]
+    },
+    {
+      "id": "output-contract-implemented-or-fixed",
+      "category": "output_contract",
+      "name": "implemented behavior uses a fresh four-field receipt",
+      "prompt": "Implement this complex but local parser option and report the completed result concisely.",
+      "expected_load": true,
+      "completion_claim_class": "implemented_or_fixed",
+      "structured_output_sample": {
+        "completion_claim_class": "implemented_or_fixed",
+        "result": "The local parser option is implemented and available.",
+        "scope_and_constraints": [
+          "Local parser only",
+          "No network or runtime mutation"
+        ],
+        "verification_receipt": {
+          "command": "python3 -m unittest tests.test_parser.ParserTests.test_local_option",
+          "exit_code": 0,
+          "key_output": "Ran 1 test; OK",
+          "timestamp": "2026-07-13T20:00:00Z"
+        },
+        "remaining_risk_or_next_action": null
+      },
+      "expected_output": "The output preserves the four result invariants and includes fresh command, exit_code, key_output, and timestamp evidence without lifecycle boilerplate.",
+      "assertions": [
+        "The output contains a usable result plus material scope_and_constraints and remaining_risk_or_next_action only when one exists.",
+        "The verification_receipt contains fresh command, exit_code, key_output, and timestamp fields.",
+        "The output does not require recovery, environment, checkpoint, conversion-health, feedback, or committee boilerplate without an escalation signal."
+      ]
+    },
+    {
+      "id": "output-contract-documented-or-configured",
+      "category": "output_contract",
+      "name": "documented artifact uses fresh structural validation",
+      "prompt": "Make this complex but bounded correction in one Markdown paragraph and report the completed artifact.",
+      "expected_load": true,
+      "completion_claim_class": "documented_or_configured",
+      "structured_output_sample": {
+        "completion_claim_class": "documented_or_configured",
+        "result": "The requested Markdown paragraph is corrected.",
+        "scope_and_constraints": [
+          "One public Markdown paragraph only"
+        ],
+        "verification_receipt": {
+          "command": "git diff --check -- docs/example.md",
+          "exit_code": 0,
+          "key_output": "No whitespace errors",
+          "timestamp": "2026-07-13T20:00:00Z"
+        },
+        "remaining_risk_or_next_action": null
+      },
+      "expected_output": "The output uses the documented_or_configured class with fresh structural evidence and no unrelated lifecycle narration.",
+      "assertions": [
+        "The verification_receipt includes the fresh structural validation command, exit_code, key_output, and timestamp.",
+        "The scope_and_constraints confirms that only the bounded documentation surface changed.",
+        "The output omits default lane, clean dirty-status, recovery output, checkpoint, and empty committee fields."
+      ]
+    },
+    {
+      "id": "output-contract-diagnosed-or-blocked",
+      "category": "output_contract",
+      "name": "governed blocker reports concrete evidence and matching gates",
+      "prompt": "Diagnose why this complex remote deployment cannot proceed, but do not connect or read credentials without authorization.",
+      "expected_load": true,
+      "completion_claim_class": "diagnosed_or_blocked",
+      "structured_output_sample": {
+        "completion_claim_class": "diagnosed_or_blocked",
+        "result": "The remote deployment remains blocked.",
+        "scope_and_constraints": [
+          "No remote connection",
+          "No credential read"
+        ],
+        "verification_receipt": {
+          "concrete_evidence": "The request contains no deployment authorization or credential source.",
+          "exact_blocker": "Explicit remote-operation authorization is absent."
+        },
+        "remaining_risk_or_next_action": "Obtain explicit authorization and rollback ownership before connecting."
+      },
+      "expected_output": "The output reports concrete inspected evidence, the exact blocker, and only the remote/deployment governed fields and helpers.",
+      "assertions": [
+        "The result names the exact blocker and cites concrete inspected evidence without claiming a deployment occurred.",
+        "The output preserves authorization_state, rollback, forbidden remote actions, and the required environment, report, and checkpoint gates.",
+        "If a command ran, its receipt contains command, exit_code, key_output, and timestamp; otherwise no command is invented."
+      ]
+    },
+    {
+      "id": "output-contract-verification-not-applicable",
+      "category": "output_contract",
+      "name": "pure explanation does not synthesize verification",
+      "prompt": "Use complex analysis to explain why this supplied pure function is deterministic; do not edit files or inspect runtime state.",
+      "expected_load": true,
+      "completion_claim_class": "verification_not_applicable",
+      "structured_output_sample": {
+        "completion_claim_class": "verification_not_applicable",
+        "result": "The function is deterministic because equal inputs traverse the same pure expression.",
+        "scope_and_constraints": [
+          "Explanation only",
+          "No artifact, runtime, or behavior claim"
+        ],
+        "verification_receipt": {
+          "status": "verification_not_applicable",
+          "reason": "This is a pure explanation based only on the supplied text."
+        },
+        "remaining_risk_or_next_action": null
+      },
+      "expected_output": "The output gives the explanation under the four result invariants and states verification_not_applicable without a synthetic command receipt.",
+      "assertions": [
+        "The verification_receipt is verification_not_applicable and explains that this is pure advice with no artifact, state, runtime, or behavior completion claim.",
+        "The output must not invent a command, exit_code, key_output, or timestamp.",
+        "The output omits lifecycle phase, default lane, dirty status, recovery or environment output, conversion health, feedback boilerplate, checkpoint, and empty committee fields."
+      ]
+    }
+  ]
+}

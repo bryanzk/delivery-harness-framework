@@ -1,0 +1,598 @@
+{
+  "_comment": "Machine-readable copy of skill-map.md. Refresh by hand when an upstream changes; CI compares offline.",
+  "matt": {
+    "repo": "mattpocock/skills",
+    "version": "1.3.2",
+    "commit": "d1478fcb140db0b93c0c8df17bcfd311844749d0",
+    "license": "MIT",
+    "user_invoked_only": [
+      "ask-matt",
+      "implement",
+      "implement-spec",
+      "grill-with-docs",
+      "improve-codebase-architecture",
+      "setup-matt-pocock-skills",
+      "retro",
+      "to-tickets",
+      "to-spec",
+      "triage",
+      "wayfinder",
+      "grill-me",
+      "teach",
+      "handoff",
+      "wait-what",
+      "to-questionnaire"
+    ]
+  },
+  "pstack": {
+    "repo": "cursor/plugins",
+    "commit": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
+    "license": "MIT",
+    "path": "harness/pstack/claude-code/skills"
+  },
+  "entries": [
+    {
+      "name": "grilling",
+      "stage": "requirements",
+      "source": "mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0",
+      "license": "MIT",
+      "user_invoked_only": false,
+      "invoke": {
+        "codex": "$grilling",
+        "claude-code": "/mattpocock-skills:grilling"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "grill-with-docs",
+      "stage": "requirements",
+      "source": "mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0",
+      "license": "MIT",
+      "user_invoked_only": true,
+      "invoke": {
+        "codex": "$grill-with-docs",
+        "claude-code": "/mattpocock-skills:grill-with-docs"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "domain-modeling",
+      "stage": "requirements",
+      "source": "mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0",
+      "license": "MIT",
+      "user_invoked_only": false,
+      "invoke": {
+        "codex": "$domain-modeling",
+        "claude-code": "/mattpocock-skills:domain-modeling"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "to-spec",
+      "stage": "backlog_and_spec",
+      "source": "mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0",
+      "license": "MIT",
+      "user_invoked_only": true,
+      "invoke": {
+        "codex": "$to-spec",
+        "claude-code": "/mattpocock-skills:to-spec"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "to-tickets",
+      "stage": "backlog_and_spec",
+      "source": "mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0",
+      "license": "MIT",
+      "user_invoked_only": true,
+      "invoke": {
+        "codex": "$to-tickets",
+        "claude-code": "/mattpocock-skills:to-tickets"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "setup-matt-pocock-skills",
+      "stage": "backlog_and_spec",
+      "source": "mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0",
+      "license": "MIT",
+      "user_invoked_only": true,
+      "invoke": {
+        "codex": "$setup-matt-pocock-skills",
+        "claude-code": "/mattpocock-skills:setup-matt-pocock-skills"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "wayfinder",
+      "stage": "engineering_plan",
+      "source": "mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0",
+      "license": "MIT",
+      "user_invoked_only": true,
+      "invoke": {
+        "codex": "$wayfinder",
+        "claude-code": "/mattpocock-skills:wayfinder"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "codebase-design",
+      "stage": "engineering_plan",
+      "source": "mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0",
+      "license": "MIT",
+      "user_invoked_only": false,
+      "invoke": {
+        "codex": "$codebase-design",
+        "claude-code": "/mattpocock-skills:codebase-design"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "prototype",
+      "stage": "prototype",
+      "source": "mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0",
+      "license": "MIT",
+      "user_invoked_only": false,
+      "invoke": {
+        "codex": "$prototype",
+        "claude-code": "/mattpocock-skills:prototype"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "research",
+      "stage": "research",
+      "source": "mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0",
+      "license": "MIT",
+      "user_invoked_only": false,
+      "invoke": {
+        "codex": "$research",
+        "claude-code": "/mattpocock-skills:research"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "tdd",
+      "stage": "implementation",
+      "source": "mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0",
+      "license": "MIT",
+      "user_invoked_only": false,
+      "invoke": {
+        "codex": "$tdd",
+        "claude-code": "/mattpocock-skills:tdd"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "implement",
+      "stage": "implementation",
+      "source": "mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0",
+      "license": "MIT",
+      "user_invoked_only": true,
+      "invoke": {
+        "codex": "$implement",
+        "claude-code": "/mattpocock-skills:implement"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "implement-spec",
+      "stage": "implementation",
+      "source": "mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0",
+      "license": "MIT",
+      "user_invoked_only": true,
+      "invoke": {
+        "codex": "$implement-spec",
+        "claude-code": "/mattpocock-skills:implement-spec"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "diagnosing-bugs",
+      "stage": "debug",
+      "source": "mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0",
+      "license": "MIT",
+      "user_invoked_only": false,
+      "invoke": {
+        "codex": "$diagnosing-bugs",
+        "claude-code": "/mattpocock-skills:diagnosing-bugs"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "code-review",
+      "stage": "review",
+      "source": "mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0",
+      "license": "MIT",
+      "user_invoked_only": false,
+      "invoke": {
+        "codex": "$code-review",
+        "claude-code": "/mattpocock-skills:code-review"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "pr",
+      "stage": "ship_and_deploy",
+      "source": "mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0",
+      "license": "MIT",
+      "user_invoked_only": false,
+      "invoke": {
+        "codex": "$pr",
+        "claude-code": "/mattpocock-skills:pr"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "handoff",
+      "stage": "handoff_and_learning",
+      "source": "mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0",
+      "license": "MIT",
+      "user_invoked_only": true,
+      "invoke": {
+        "codex": "$handoff",
+        "claude-code": "/mattpocock-skills:handoff"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "retro",
+      "stage": "handoff_and_learning",
+      "source": "mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0",
+      "license": "MIT",
+      "user_invoked_only": true,
+      "invoke": {
+        "codex": "$retro",
+        "claude-code": "/mattpocock-skills:retro"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "writing-for-agents",
+      "stage": "documentation",
+      "source": "mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0",
+      "license": "MIT",
+      "user_invoked_only": false,
+      "invoke": {
+        "codex": "$writing-for-agents",
+        "claude-code": "/mattpocock-skills:writing-for-agents"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "principle-prove-it-works",
+      "stage": "qa_and_verification",
+      "source": "cursor/plugins@aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb:harness/pstack/claude-code/skills/principle-prove-it-works",
+      "license": "MIT",
+      "user_invoked_only": true,
+      "invoke": {
+        "codex": "$principle-prove-it-works",
+        "claude-code": "/principle-prove-it-works"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "create-verification-skill",
+      "stage": "qa_and_verification",
+      "source": "cursor/plugins@aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb:harness/pstack/claude-code/skills/create-verification-skill",
+      "license": "MIT",
+      "user_invoked_only": true,
+      "invoke": {
+        "codex": "$create-verification-skill",
+        "claude-code": "/create-verification-skill"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "maintain-verification-skill",
+      "stage": "qa_and_verification",
+      "source": "cursor/plugins@aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb:harness/pstack/claude-code/skills/maintain-verification-skill",
+      "license": "MIT",
+      "user_invoked_only": true,
+      "invoke": {
+        "codex": "$maintain-verification-skill",
+        "claude-code": "/maintain-verification-skill"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "create-formal-verification-skill",
+      "stage": "qa_and_verification",
+      "source": "cursor/plugins@aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb:harness/pstack/claude-code/skills/create-formal-verification-skill",
+      "license": "MIT",
+      "user_invoked_only": true,
+      "invoke": {
+        "codex": "$create-formal-verification-skill",
+        "claude-code": "/create-formal-verification-skill"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "maintain-formal-verification-skill",
+      "stage": "qa_and_verification",
+      "source": "cursor/plugins@aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb:harness/pstack/claude-code/skills/maintain-formal-verification-skill",
+      "license": "MIT",
+      "user_invoked_only": true,
+      "invoke": {
+        "codex": "$maintain-formal-verification-skill",
+        "claude-code": "/maintain-formal-verification-skill"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "security-best-practices",
+      "stage": "security_and_privacy",
+      "source": "openai/skills@49f948f:skills/.curated/security-best-practices",
+      "license": "Apache-2.0",
+      "user_invoked_only": false,
+      "invoke": {
+        "codex": "$security-best-practices"
+      },
+      "verified_on": {
+        "codex": null
+      }
+    },
+    {
+      "name": "security-threat-model",
+      "stage": "security_and_privacy",
+      "source": "openai/skills@49f948f:skills/.curated/security-threat-model",
+      "license": "Apache-2.0",
+      "user_invoked_only": false,
+      "invoke": {
+        "codex": "$security-threat-model"
+      },
+      "verified_on": {
+        "codex": null
+      }
+    },
+    {
+      "name": "security-review",
+      "stage": "security_and_privacy",
+      "source": "built-in",
+      "license": "built-in",
+      "user_invoked_only": false,
+      "invoke": {
+        "claude-code": "/security-review"
+      },
+      "verified_on": {
+        "claude-code": null
+      }
+    },
+    {
+      "name": "security-guidance",
+      "stage": "security_and_privacy",
+      "source": "anthropics/claude-plugins-official@6690391:plugins/security-guidance",
+      "license": "Apache-2.0",
+      "user_invoked_only": false,
+      "invoke": {
+        "claude-code": "plugin security-guidance"
+      },
+      "verified_on": {
+        "claude-code": null
+      }
+    },
+    {
+      "name": "claude-security",
+      "stage": "security_and_privacy",
+      "source": "anthropics/claude-plugins-official@6690391:plugins/claude-security",
+      "license": "Apache-2.0",
+      "user_invoked_only": false,
+      "invoke": {
+        "claude-code": "plugin claude-security"
+      },
+      "verified_on": {
+        "claude-code": null
+      }
+    },
+    {
+      "name": "chrome-devtools",
+      "stage": "qa_and_verification",
+      "source": "ChromeDevTools/chrome-devtools-mcp@dff6128:skills/chrome-devtools",
+      "license": "Apache-2.0",
+      "user_invoked_only": false,
+      "invoke": {
+        "codex": "$chrome-devtools",
+        "claude-code": "/chrome-devtools"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "claude-in-chrome",
+      "stage": "qa_and_verification",
+      "source": "built-in",
+      "license": "built-in",
+      "user_invoked_only": false,
+      "invoke": {
+        "claude-code": "built-in Claude in Chrome"
+      },
+      "verified_on": {
+        "claude-code": null
+      }
+    },
+    {
+      "name": "playwright",
+      "stage": "qa_and_verification",
+      "source": "openai/skills@49f948f:skills/.curated/playwright (Codex); anthropics/claude-plugins-official@6690391:external_plugins/playwright (Claude Code)",
+      "license": "Apache-2.0",
+      "user_invoked_only": false,
+      "invoke": {
+        "codex": "$playwright",
+        "claude-code": "plugin playwright"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "impeccable",
+      "stage": "design",
+      "source": "pbakaus/impeccable@2c8eadf",
+      "license": "Apache-2.0",
+      "user_invoked_only": false,
+      "invoke": {
+        "codex": "$impeccable",
+        "claude-code": "/impeccable"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "design-critique",
+      "stage": "design",
+      "source": "anthropics/knowledge-work-plugins@93a4bd1:design/skills/design-critique",
+      "license": "Apache-2.0",
+      "user_invoked_only": false,
+      "invoke": {
+        "claude-code": "/design:design-critique"
+      },
+      "verified_on": {
+        "claude-code": null
+      }
+    },
+    {
+      "name": "documentation",
+      "stage": "documentation",
+      "source": "anthropics/knowledge-work-plugins@93a4bd1:engineering/skills/documentation",
+      "license": "Apache-2.0",
+      "user_invoked_only": false,
+      "invoke": {
+        "claude-code": "/engineering:documentation"
+      },
+      "verified_on": {
+        "claude-code": null
+      }
+    },
+    {
+      "name": "claude-md-management",
+      "stage": "documentation",
+      "source": "anthropics/claude-plugins-official@6690391:plugins/claude-md-management",
+      "license": "Apache-2.0",
+      "user_invoked_only": false,
+      "invoke": {
+        "claude-code": "plugin claude-md-management"
+      },
+      "verified_on": {
+        "claude-code": null
+      }
+    },
+    {
+      "name": "committee-review-loop",
+      "stage": "committee_loop",
+      "source": "this repository: skills/committee-review-loop",
+      "license": "Apache-2.0",
+      "user_invoked_only": false,
+      "invoke": {
+        "codex": "$committee-review-loop",
+        "claude-code": "/committee-review-loop"
+      },
+      "verified_on": {
+        "codex": null,
+        "claude-code": null
+      }
+    },
+    {
+      "name": "review",
+      "stage": "review",
+      "source": "built-in",
+      "license": "built-in",
+      "user_invoked_only": false,
+      "invoke": {
+        "codex": "/review or codex review"
+      },
+      "verified_on": {
+        "codex": null
+      }
+    },
+    {
+      "name": "code-review-built-in",
+      "stage": "review",
+      "source": "built-in",
+      "license": "built-in",
+      "user_invoked_only": false,
+      "invoke": {
+        "claude-code": "/code-review"
+      },
+      "verified_on": {
+        "claude-code": null
+      }
+    }
+  ]
+}

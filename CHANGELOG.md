@@ -1,5 +1,38 @@
 # Changelog
 
+## v0.7.0
+
+No change to a hook, a Guard, an adapter, or the installer: the host receipts
+of v0.6.2 stay valid. The repository now ships two skills and the workspace
+helpers they use.
+
+- `skills/delivery-harness-framework/`: the lifecycle skill, in a generic
+  English version. It defines the gate of each stage and names no skill
+  (specification section 9). `references/skill-map.md` and
+  `references/routed-skills.json` list optional skills per host (Codex and
+  Claude Code) with source commit and license; no entry is verified on a host
+  yet (`verified_on` is `null`). Templates for the state file, the
+  requirements document, and the agent brief are in `templates/`.
+- `skills/committee-review-loop/`: scores and revises an output to a
+  calibrated target, with rating caps, a frozen rubric, and a blind final
+  review. Its validator reads only its own skill directory.
+- `scripts/harness_*.py`: seven workspace helpers (recovery, feedback,
+  checkpoint, checkpoint contract, requirements, agent team, report). They do
+  not import `dhf/core`. The evidence directory is `--evidence-dir`, or
+  derived from `--host codex-cli` or `--host claude-code-local`; without one,
+  recovery reads only the workspace and Git and reports verification as
+  unknown. Both adapters call `scripts/harness_recover.py --bearing` when it
+  exists. `--codex-home DIR` still works as `--evidence-dir DIR/harness/evidence`
+  in this release and will be removed in the next one.
+- Docs: the READMEs say how to install the skills and helpers; the adapter
+  docs and the conformance note for the Claude Code thread no longer say this
+  repository has no recovery helper.
+
+Provenance: the skills and helpers are generic versions of the owner's own
+private skills and scripts, written by the owner and Claude, and published
+under this repository's license. The skill map names third-party skills by
+source and commit and copies none of their text.
+
 ## v0.6.2
 
 No change to a hook or a Guard. The Claude Code receipts are new: they would

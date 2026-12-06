@@ -267,12 +267,18 @@ When the Guard raises, it blocks `apply_patch`, `write`, `edit`, `multi_edit`,
 call continue. A Guard that cannot start or that times out never reaches this
 rule: the host decides what happens then.
 
+## Recovery helper
+
+`hooks/bearing.py` calls the workspace's `scripts/harness_recover.py` when it
+exists. Since release `v0.7.0` this repository ships a reference copy with six
+helpers it imports; see "Skills and workspace helpers" in `README.md`. Without
+an evidence directory it reads only the workspace state and Git, and reports
+verification as unknown.
+
 ## Not in this repository
 
 - The hook that tells a session its name rule, and the hooks that add text
   before a prompt. They belong to the source repository.
-- The lifecycle skill, its templates, and the recovery helper
-  (`scripts/harness_recover.py`).
 - The script that the source repository uses to install and promote the files
   (`scripts/sync_codex_home.sh`). The `mechanism` text of some cells of the
   conformance table names it, and the Transact probe was run with it.
