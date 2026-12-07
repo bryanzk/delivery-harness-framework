@@ -240,7 +240,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     args.evidence_dir = resolve_evidence_dir(args)
     if args.evidence_dir is None:
-        parser.error("provide --evidence-dir, --host, or --codex-home")
+        parser.error("provide --evidence-dir or --host")
     if args.limit is not None and args.limit < 0:
         print("ERROR: --limit must be >= 0", file=sys.stderr)
         return 1
