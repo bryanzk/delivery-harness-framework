@@ -8,7 +8,7 @@ English: [README.md](README.md)
 
 ## 现状
 
-- 当前的发布版本是 `v0.7.1`，第一个是 `v0.1.0`。每个发布版本有一个 tag，和一份所有文件的 sha256 清单（`scripts/build_release_manifest.py`）。改动见 `CHANGELOG.md`。
+- 当前的发布版本是 `v0.7.2`，第一个是 `v0.1.0`。每个发布版本有一个 tag，和一份所有文件的 sha256 清单（`scripts/build_release_manifest.py`）。改动见 `CHANGELOG.md`。
 - 本仓库有：规范、宿主一致性表、不依赖宿主的 Guard 核心、Codex 适配器、Claude Code 适配器和它的安装脚本、packet 与证据的 schema、检查这些内容的工具，以及两个 skill 和它们用到的工作区脚本。
 - 一致性表里 Codex 格子的 `mechanism` 路径（`codex/hooks/...`、`codex/bin/...`、`scripts/sync_codex_home.sh`）是来源仓库里的路径。在本仓库，适配器在 `dhf/adapters/codex/` 下；`scripts/sync_codex_home.sh` 这个脚本不在本仓库。
 - 规范 `docs/dhf-spec.md` 用中文写。`docs/dhf-spec.en.md` 是它的英文译本，逐行对应。中文文本是权威来源。
@@ -35,7 +35,7 @@ python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-versio
 证据的边界：
 
 - Codex CLI 的回执来自来源仓库的参考环境：一台 Mac，Codex CLI 0.172.0。其中多数写的是守卫较早的版本。2026-12-02 的两条回执取自 `v0.3.0` 的构建（经来源仓库安装到那台机器）：owner 命令规则，和会话开始时的档位一行。见 `docs/adapters/codex.md`。
-- Claude Code 本地的回执是 2026-12-06 在用本仓库做的安装上取的：Claude Code 2.1.337，一台 Mac，私有的探测仓库 `bryanzk/dhf-host-probe`，装的是 `v0.6.0` 的适配器，会话用 `claude -p` 启动。七个功能在那里都有回执，18 条本地探测全部通过。探测由执行任务的 agent 会话运行，不是 owner 运行；需要 owner 命令的步骤由 Claude 按 owner 当次授权代跑，不是 owner 本人在终端运行。见 `docs/adapters/claude-code.md`。
+- Claude Code 本地的回执是 2026-12-07 在用本仓库做的安装上取的：Claude Code 2.1.337，一台 Mac，私有的探测仓库 `bryanzk/dhf-host-probe`，装的是 `v0.7.1` 的适配器，会话用 `claude -p` 启动。七个功能在那里都有回执，18 条本地探测全部通过。探测由执行任务的 agent 会话运行，不是 owner 运行；需要 owner 命令的步骤由 Claude 按 owner 当次授权代跑，不是 owner 本人在终端运行。见 `docs/adapters/claude-code.md`。
 - 发布版本 `v0.4.0` 改了两个适配器（worktree 的续接笔记、owner 事实、会话开始时每一行的来源和时间）。Claude Code 本地的 15 条探测于 2026-12-03 在 `v0.4.4` 的构建上跑过。Codex 上，`v0.4.0` 以来的构建跑过两条：会话开始时的档位一行（`v0.4.1`），和笔记从一个会话到下一个会话（`v0.4.4`）。
 - Codex 上，用 `workspace-write` 沙箱启动的会话里，agent 要写笔记，owner 必须先把笔记目录设为沙箱的可写目录。从 `v0.4.4` 起，写一条笔记只动这一个目录。见 `docs/adapters/codex.md`。2026-12-03 有一条宿主探测在参考机器上覆盖了它，那台机器的 owner 做了这项设置。
 - 发布版本 `v0.5.0` 改了两个适配器的 governed 规则：一次写入还按目标所在的工作区判断；governed 会话在不许写的阶段，不能运行文字上看得出写文件的 shell 命令。两个适配器都有这些规则的测试。它们的宿主探测登记在一致性表里，哪些已有回执见 `CHANGELOG.md`。发布版本 `v0.5.1` 让会话开始时的文字和 `status` 写明 owner 的 governed 记录已经到期。

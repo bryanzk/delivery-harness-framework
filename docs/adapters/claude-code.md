@@ -4,9 +4,10 @@ Status: adapter and installer are in the repository and tested. Installed only i
 `bryanzk/dhf-host-probe`, a private probe repository, and the owner's command
 under `~/.claude/dhf/` of one Mac; not installed in any working repository.
 
-Host probe receipts are in `docs/dhf-conformance.json`. The local and the
-cloud probes ran on 2026-12-06 on Claude Code 2.1.337, on the adapter build of
-release `v0.6.0` (the adapter of `v0.6.1` and `v0.6.2` is the same build).
+Host probe receipts are in `docs/dhf-conformance.json`. The local probes ran
+on 2026-12-07 on Claude Code 2.1.337, on the adapter build of release `v0.7.1`.
+The cloud probes ran on 2026-12-06 on the adapter build of release `v0.6.0`;
+`v0.7.1` changed only the note reader, and the cloud receipts still count.
 
 - Local session: all seven functions are `enforced_verified`. All eighteen
   local probes passed. The sessions were started with `claude -p`; an interactive session
@@ -23,9 +24,10 @@ release `v0.6.0` (the adapter of `v0.6.1` and `v0.6.2` is the same build).
 
 Who ran the local probes: the executing session, not the owner. Where a probe
 needs the owner's command, the executing session ran `dhf-task` through a
-pseudo terminal; on 2026-12-06 it did so on the owner's one-time
-authorization. The release into the probe repository used the digest of the
-release manifest of `v0.6.0`. The receipts say so.
+pseudo terminal; on 2026-12-06 and again on 2026-12-07 it did so on the
+owner's one-time authorization for that run. The release into the probe
+repository used the digest of the release manifest of `v0.7.1`. The receipts
+say so.
 
 Position, Empower, and Contain leave an audit trail only; they are not a hard
 boundary. The owner's command and its records are reachable from a session
@@ -402,8 +404,8 @@ does not depend on the host's own session restore.
 Two host probes of this build quote lines of the text in `claude -p` sessions:
 the profile line and the note of the agent. After a compaction the hook reads
 every record again and injects the text again. Host probe
-`thread.cc-local-reinject-after-compaction` of 2026-12-06 (Claude Code
-2.1.337, build of `v0.6.0`): after each of four automatic compactions the
+`thread.cc-local-reinject-after-compaction` of 2026-12-07 (Claude Code
+2.1.337, build of `v0.7.1`): after each of four automatic compactions the
 session record holds one `hook_additional_context` attachment before the next
 tool call, with a note that was written from outside the session after its
 start and the phase line marked `as of compaction`. Not covered on this

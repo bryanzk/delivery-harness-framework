@@ -14,7 +14,7 @@ setup.
 
 ## Status
 
-- The current release is `v0.7.1`; the first one was `v0.1.0`. A release has a
+- The current release is `v0.7.2`; the first one was `v0.1.0`. A release has a
   tag and a sha256 manifest of every file
   (`scripts/build_release_manifest.py`). `CHANGELOG.md` lists the changes.
 - In this repository: the specification, the host conformance table, the
@@ -71,9 +71,9 @@ Limits of the evidence:
   build of `v0.3.0`, installed there through the source repository: the owner
   command rule and the profile line at session start. See
   `docs/adapters/codex.md`.
-- The local Claude Code receipts were taken on 2026-12-06 from an installation
+- The local Claude Code receipts were taken on 2026-12-07 from an installation
   made from this repository: Claude Code 2.1.337, one Mac, the private probe
-  repository `bryanzk/dhf-host-probe` with the adapter build of `v0.6.0`,
+  repository `bryanzk/dhf-host-probe` with the adapter build of `v0.7.1`,
   sessions started with `claude -p`. All seven functions have receipts there,
   and all 18 local probes passed. The executing agent session ran the probes,
   not the owner; the owner steps were run by Claude on the owner's one-time authorization, not by the owner at a terminal. See `docs/adapters/claude-code.md`.
