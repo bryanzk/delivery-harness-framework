@@ -205,7 +205,10 @@ def _load(path: Path | None, *, facts: bool, now: datetime | None) -> dict | Non
             if item is not None:
                 data[key] = item
         else:
-            data[key] = [item for record in value if (item := _clean_record(record, now)) is not None][-ITEM_LIMIT:]
+            items = [item for record in value if (item := _clean_record(record, now)) is not None][-ITEM_LIMIT:]
+            # A list dropped to nothing is no note: the file stays, the key does not (SHI-714).
+            if items:
+                data[key] = items
     return data
 
 

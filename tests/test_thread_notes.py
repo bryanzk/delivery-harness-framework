@@ -111,6 +111,13 @@ class ThreadNotesTest(unittest.TestCase):
             self.assertEqual([item["value"] for item in load(self.state, self.cwd, now=NOW)[key]], list("12345678"))
             notes.drop_item(self.state, self.cwd, key, 1, now=NOW)
             self.assertEqual(load(self.state, self.cwd, now=NOW)[key][0]["value"], "2")
+        # A file whose lists were dropped to nothing reads as no notes at all (SHI-714).
+        for key in ("blockers", "findings", "facts"):
+            load = notes.load_facts if key == "facts" else notes.load_notes
+            while load(self.state, self.cwd, now=NOW).get(key):
+                notes.drop_item(self.state, self.cwd, key, 1, now=NOW)
+        self.assertEqual(notes.load_facts(self.state, self.cwd, now=NOW), {})
+        self.assertEqual(set(notes.load_notes(self.state, self.cwd, now=NOW)), {"next_safe_task", "working_phase"})
         path = notes.note_path(self.state, self.cwd)
         for invalid in (" " * (32 * 1024 + 1), "not JSON", '{"blockers": 1}'):
             write(path, invalid)
@@ -246,7 +253,7 @@ class ThreadNotesTest(unittest.TestCase):
                 self.assertIn("facts 1 owner fact", cli("note", "show")[1])
                 self.assertEqual(json.loads(cli("note", "show", "--json")[1])["facts"][0]["value"], "owner fact")
                 self.assertEqual(cli("fact", "drop", "1", terminal=True)[0], 0)
-                self.assertEqual(notes.load_facts(state, self.cwd), {"facts": []})
+                self.assertEqual(notes.load_facts(state, self.cwd), {})
                 audit_text = (state / "thread-state" / "audit.jsonl").read_text()
                 records = [json.loads(line) for line in audit_text.splitlines()]
                 self.assertEqual({record["event"] for record in records}, {"note_write"})

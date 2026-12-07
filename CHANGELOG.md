@@ -2,8 +2,14 @@
 
 ## Unreleased
 
+- Thread notes: a note file whose lists were all dropped now reads as no
+  notes. After the last note is dropped, a helper that runs out of time gives
+  a `timeout` receipt and no text, as with no note file (SHI-714). `note show
+  --json` leaves out a list with no items. The change is in
+  `dhf/core/thread_notes.py` and its two adapter copies.
+
 Host acceptance of v0.7.0 on the reference machine, 2026-12-06 (Codex CLI
-0.173.0, Claude Code 2.1.337). No code change.
+0.173.0, Claude Code 2.1.337). The acceptance itself changed no code.
 
 - Receipts: `require-receipt` passes for `claude-code-local` 2.1.337 and
   `codex-cli` 0.173.0. The nine adapter files in the Claude Code probe
@@ -19,7 +25,7 @@ Host acceptance of v0.7.0 on the reference machine, 2026-12-06 (Codex CLI
   `timeout` and injects nothing. Known gap: after the last note is dropped,
   the note file stays as an empty list, and a helper timeout then injects an
   empty bearing and records `notes_only` with no sources instead of
-  `timeout`. The owner phase was not declared in this run; the bearing keeps
+  `timeout` (fixed in the first item above). The owner phase was not declared in this run; the bearing keeps
   it on its own `phase=` line, apart from `helper_phase=`.
 - Skills: `codex exec` lists both skills and the five pstack skills, and
   answers `codex-task` from the lifecycle skill; `claude -p` loads it with the

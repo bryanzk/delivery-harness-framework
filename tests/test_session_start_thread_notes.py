@@ -363,6 +363,22 @@ class SessionStartThreadNotesTest(unittest.TestCase):
         self.assertEqual(self.start(CODEX_HOOK, cwd=str(empty), source="compact"), "")
         self.assertEqual(json.loads((self.codex / "harness/bearing-receipt.json").read_text())["last_outcome"], "timeout")
 
+    def test_helper_timeout_after_the_last_note_is_dropped(self):
+        # The dropped note leaves {"findings": []}: no text, and a timeout receipt (SHI-714).
+        write(self.repo / "scripts/harness_recover.py", "import time\ntime.sleep(30)\n")
+        for hook, cli, receipt_dir in (
+            (CLAUDE_HOOK, CLAUDE / "bin/dhf-task", self.claude),
+            (CODEX_HOOK, CODEX / "bin/codex-task", self.codex / "harness"),
+        ):
+            with self.subTest(hook=hook.name):
+                receipt_dir.mkdir(parents=True, exist_ok=True)
+                for args in (("add", "finding", "x"), ("drop", "finding", "1")):
+                    code, out, err = run([sys.executable, str(cli), "note", *args], cwd=self.repo, env=self.env)
+                    self.assertEqual((code, err), (0, ""), args)
+                self.assertEqual(self.start(hook), "")
+                receipt = json.loads((receipt_dir / "bearing-receipt.json").read_text())
+                self.assertEqual((receipt["last_outcome"], receipt["sources"]), ("timeout", []))
+
     def test_read_only_git_and_bad_head_after_helper_timeout(self):
         (self.repo / ".git/HEAD").unlink()
 
