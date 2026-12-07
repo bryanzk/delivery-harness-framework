@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+## v0.7.2
+
+Fresh Claude Code receipts on the adapter build of v0.7.1, and the host
+acceptance of v0.7.1 on the reference machine, 2026-12-07 (Codex CLI
+0.173.0, Claude Code 2.1.337). No code change.
+
+- `docs/dhf-conformance.json`: all 18 local Claude Code probes passed on
+  Claude Code 2.1.337 with the adapter build of v0.7.1 (`ee47205ef525`), in
+  the probe repository. The executing session ran them; the owner steps
+  (`dhf-task profile`, `declare`, `revoke`, `grant`, `revoke-grant`) were run
+  by Claude on the owner's one-time authorization for this run.
+  `require-receipt --host claude-code-local` passes again. The cloud receipts
+  of v0.6.0 still count.
+- The SHI-714 case on both hosts, in a scratch repository with the last note
+  dropped (the note file holds `{"findings": []}`) and a recovery helper that
+  sleeps 5 s: Claude Code (`claude -p`) and Codex (`codex exec`) both record
+  `timeout` with no sources, and the session record holds no bearing. On
+  Codex, a probe session a minute earlier on the same installation did get
+  its bearing.
+- Codex, after the consumer took v0.7.1: `codex_host_probes.py run` without
+  `--owner-steps` passed all 8 probes it runs; the 6 probes that need the
+  owner's commands were not run on this build.
+- READMEs and `docs/adapters/claude-code.md`: date, host version and build of
+  the Claude Code receipts.
+
 ## v0.7.1
 
 The note reader and its two adapter copies changed. The Claude Code adapter
