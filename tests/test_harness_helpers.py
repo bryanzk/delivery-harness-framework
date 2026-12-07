@@ -161,16 +161,13 @@ with contextlib.redirect_stdout(io.StringIO()):
         override = self.base / "override"
         codex = Path(self.env["CODEX_HOME"]) / "harness" / "evidence"
         claude = Path(self.env["CLAUDE_CONFIG_DIR"]) / "dhf" / "evidence"
-        legacy_home = self.base / "legacy"
-        legacy = legacy_home / "harness" / "evidence"
-        for directory in (explicit, override, codex, claude, legacy):
+        for directory in (explicit, override, codex, claude):
             self.write_events(directory, [self.verification(str(directory))])
         self.env["CODEX_HARNESS_EVIDENCE_DIR"] = str(override)
         for directory, args in (
-            (explicit, ("--evidence-dir", explicit, "--host", "codex-cli", "--codex-home", legacy_home)),
-            (override, ("--host", "codex-cli", "--codex-home", legacy_home)),
-            (claude, ("--host", "claude-code-local", "--codex-home", legacy_home)),
-            (legacy, ("--codex-home", legacy_home)),
+            (explicit, ("--evidence-dir", explicit, "--host", "codex-cli")),
+            (override, ("--host", "codex-cli")),
+            (claude, ("--host", "claude-code-local")),
             (codex, ("--host", "codex-cli")),
         ):
             if directory == codex:
@@ -205,8 +202,13 @@ with contextlib.redirect_stdout(io.StringIO()):
         missing = json.loads(self.run_helper("report", "--json", "--evidence-dir", self.base / "missing").stdout)
         self.assertEqual(missing["total_events"], 0)
         error = self.run_helper("report", code=2).stderr
-        for flag in ("--evidence-dir", "--host", "--codex-home"):
+        for flag in ("--evidence-dir", "--host"):
             self.assertIn(flag, error)
+        # --codex-home was accepted for one release (v0.7.0) and is gone.
+        self.assertNotIn("--codex-home", error)
+        for helper in ("recover", "report"):
+            gone = self.run_helper(helper, "--json", "--codex-home", self.base / "legacy", code=2).stderr
+            self.assertIn("unrecognized arguments: --codex-home", gone)
         self.assertFalse((self.base / "missing").exists())
 
     def test_feedback_command_precedence_and_unusable_records(self):

@@ -2,11 +2,21 @@
 
 ## Unreleased
 
+## v0.7.1
+
+The note reader and its two adapter copies changed. The Claude Code adapter
+build is therefore new: `require-receipt --host claude-code-local` fails for
+this build until the local probes run again. The Codex receipts name no
+adapter build and still count for Codex CLI 0.173.0.
+
 - Thread notes: a note file whose lists were all dropped now reads as no
   notes. After the last note is dropped, a helper that runs out of time gives
   a `timeout` receipt and no text, as with no note file (SHI-714). `note show
   --json` leaves out a list with no items. The change is in
   `dhf/core/thread_notes.py` and its two adapter copies.
+- `scripts/harness_recover.py` and `scripts/harness_report.py` no longer
+  accept `--codex-home`, as v0.7.0 announced. Use `--evidence-dir DIR` or
+  `--host codex-cli`.
 
 Host acceptance of v0.7.0 on the reference machine, 2026-12-06 (Codex CLI
 0.173.0, Claude Code 2.1.337). The acceptance itself changed no code.

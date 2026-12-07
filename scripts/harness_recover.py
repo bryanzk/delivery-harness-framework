@@ -23,7 +23,6 @@ DEFAULT_VERIFICATION_AGE = 24.0
 def add_evidence_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--evidence-dir", type=Path, help="Directory containing evidence JSONL files")
     parser.add_argument("--host", choices=("codex-cli", "claude-code-local"), help="Use the selected host's evidence directory")
-    parser.add_argument("--codex-home", help="Deprecated evidence source")
 
 
 def resolve_evidence_dir(args: argparse.Namespace) -> Path | None:
@@ -36,8 +35,6 @@ def resolve_evidence_dir(args: argparse.Namespace) -> Path | None:
         return Path(os.environ.get("CODEX_HOME") or "~/.codex").expanduser() / "harness" / "evidence"
     if args.host == "claude-code-local":
         return Path(os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude").expanduser() / "dhf" / "evidence"
-    if args.codex_home is not None:
-        return Path(args.codex_home).expanduser() / "harness" / "evidence"
     return None
 
 
@@ -493,7 +490,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if len(argv) == 4 and argv[0] == "--repo-root" and not argv[1].startswith("-") and argv[2:] == ["--bearing", "--json"]:
         args = SimpleNamespace(
             repo_root=argv[1], bearing=True, json_output=True, evidence_dir=None, host=None,
-            codex_home=None, max_verification_age=DEFAULT_VERIFICATION_AGE,
+            max_verification_age=DEFAULT_VERIFICATION_AGE,
         )
     else:
         args = parse_arguments(argv)
