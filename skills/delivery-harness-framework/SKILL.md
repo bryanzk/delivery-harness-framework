@@ -215,6 +215,7 @@ changes the decision. Optional skills for each stage are in the skill map.
 | Stage | Signals | Gate |
 | --- | --- | --- |
 | Research | Unknown repo, stale handoff, unclear ownership, missing context. | Read durable sources and recover state, then classify again. |
+| Unknowns triage | An explicit request to inventory the unknowns of a project, or to choose its next P0 and P1 from its priorities. | The priorities have a named source; each unknown carries evidence and a stated or inferred mark; each P0 and P1 has one action and a done condition; no project code changes. |
 | Requirements | Goal, audience, success criteria, scope, terms, or acceptance unclear. | Interrogate until each acceptance criterion is observable; use the glossary and ADRs; validate any requirements artifact. |
 | Backlog and spec | A fuzzy request must become a spec or tickets before work starts. | The spec and each ticket inherit source-of-truth reads, lane, acceptance scenarios, and validation gates. |
 | Product boundary | What to build, for whom, positioning, pricing, demo scope. | Record the decision in a durable artifact before planning. |
