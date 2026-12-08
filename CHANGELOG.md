@@ -19,6 +19,21 @@ Opus 5.5. No change to a hook, a Guard, an adapter, or the installer.
   read-only network requests such as fetching documentation no longer do. No
   code read `allow_network`, so the old line was a gate in prose only. The
   Codex `tool-policy.json` is unchanged.
+- New skill `skills/project-unknowns-triage/`: it finds the unknowns of a
+  project in four known/unknown quadrants, ranks them against the priorities
+  of the project, and names the next P0 and P1 with one action each. The
+  method follows the Anthropic article "A field guide to Claude Fable: finding
+  your unknowns". The skill does not change project code.
+- Lifecycle skill: new stage "Unknowns triage" in the stage classifier, for an
+  explicit request. `references/skill-map.md` and `routed-skills.json` name
+  the new skill for that stage.
+- `tests/test_lifecycle_skill.py`: the frontmatter check covers the new skill;
+  a new test checks its evals file.
+- The lifecycle evals get a positive routing case for the new stage
+  (`routing-positive-unknowns-triage`). Both READMEs list the new skill in the
+  table and in the install step, and count three skills.
+- Host check of the new skill: Codex loaded it on 2026-12-07 (`verified_on`
+  in `routed-skills.json`). Claude Code is not checked yet (`null`).
 
 ## v0.8.0
 

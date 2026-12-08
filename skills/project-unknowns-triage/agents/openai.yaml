@@ -1,0 +1,4 @@
+interface:
+  display_name: "Project Unknowns Triage"
+  short_description: "Find a project's unknowns and rank the next P0 and P1"
+  default_prompt: "Use $project-unknowns-triage to analyze this project in four known/unknown quadrants and name the next P0 and P1 from its priorities."

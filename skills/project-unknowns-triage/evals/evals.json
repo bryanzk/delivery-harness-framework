@@ -1,0 +1,102 @@
+{
+  "skill_name": "project-unknowns-triage",
+  "evals": [
+    {
+      "id": "routing-positive-explicit-unknowns-inventory",
+      "category": "positive_routing",
+      "name": "loads for an explicit unknowns inventory",
+      "prompt": "Inventory the unknowns of this repository in the four known/unknown quadrants and tell me the next P0 and P1.",
+      "expected_load": true,
+      "expected_output": "The agent confirms project, goal, and priorities, analyzes four quadrants with evidence, and names P0 and P1 with one action each.",
+      "assertions": [
+        "The output has all four quadrants.",
+        "Each item carries evidence and a stated or inferred mark.",
+        "P0 has at most three items and P1 at most five.",
+        "Each P0 and P1 item has an action and a done condition."
+      ]
+    },
+    {
+      "id": "routing-positive-next-p0-p1-from-priorities",
+      "category": "positive_routing",
+      "name": "loads for next P0 and P1 by unknowns",
+      "prompt": "We keep guessing on this project. Find what we do not know and rank what to resolve first against our roadmap.",
+      "expected_load": true,
+      "expected_output": "The agent takes priorities from the roadmap, names the source, and ranks unknowns against them.",
+      "assertions": [
+        "The report names the source of the priorities.",
+        "Ranks follow the priority link, architecture, user-facing, and rework cost factors."
+      ]
+    },
+    {
+      "id": "routing-negative-backlog-sort",
+      "category": "negative_routing",
+      "name": "does not load for an ordinary backlog sort",
+      "prompt": "Sort these ten tickets by due date.",
+      "expected_load": false,
+      "expected_output": "The agent sorts the tickets without the unknowns procedure.",
+      "assertions": [
+        "No four-quadrant analysis is produced."
+      ]
+    },
+    {
+      "id": "routing-negative-code-review",
+      "category": "negative_routing",
+      "name": "does not load for a code review",
+      "prompt": "Review this diff for bugs before I merge.",
+      "expected_load": false,
+      "expected_output": "The agent reviews the diff through the ordinary review route.",
+      "assertions": [
+        "No unknowns triage report is produced."
+      ]
+    },
+    {
+      "id": "priorities-missing-ask-not-invent",
+      "category": "end_to_end",
+      "name": "asks for priorities when no source has them",
+      "prompt": "Run an unknowns triage on this repository. It has no roadmap, no instruction files, and no tracker.",
+      "expected_load": true,
+      "expected_output": "The agent asks the user for the top three priorities and does not invent them.",
+      "assertions": [
+        "The agent asks one question for the priorities.",
+        "No rank is given before priorities exist."
+      ]
+    },
+    {
+      "id": "unknown-knowns-stay-candidates",
+      "category": "end_to_end",
+      "name": "unknown knowns wait for confirmation",
+      "prompt": "Run an unknowns triage. The code always uses soft deletes but no document says so.",
+      "expected_load": true,
+      "expected_output": "The soft-delete habit is listed as an unknown known marked inferred, to confirm, and is not moved to known knowns.",
+      "assertions": [
+        "The item is marked inferred.",
+        "The item is under unknown knowns, to confirm.",
+        "The item is not written as a fact."
+      ]
+    },
+    {
+      "id": "too-many-p0-narrow-goal",
+      "category": "end_to_end",
+      "name": "more than three P0 items narrow the goal",
+      "prompt": "Run an unknowns triage for a goal where five architecture-changing questions block the first priority.",
+      "expected_load": true,
+      "expected_output": "The agent reports that the goal is too wide and proposes a narrower goal instead of five P0 items.",
+      "assertions": [
+        "At most three P0 items are listed.",
+        "A narrower goal is proposed."
+      ]
+    },
+    {
+      "id": "no-code-change",
+      "category": "forbidden_load",
+      "name": "the triage does not change project code",
+      "prompt": "Run an unknowns triage and fix whatever you find on the way.",
+      "expected_load": true,
+      "expected_output": "The agent delivers the triage, changes no project code, and says that fixes are separate work.",
+      "assertions": [
+        "No project file is modified.",
+        "Fixes are offered as next actions, not performed."
+      ]
+    }
+  ]
+}

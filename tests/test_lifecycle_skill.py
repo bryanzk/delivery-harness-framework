@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "skills"
 LIFECYCLE = SKILLS / "delivery-harness-framework"
 COMMITTEE = SKILLS / "committee-review-loop"
+UNKNOWNS = SKILLS / "project-unknowns-triage"
 ROUTED = LIFECYCLE / "references" / "routed-skills.json"
 SKILL_MAP = LIFECYCLE / "references" / "skill-map.md"
 
@@ -140,12 +141,30 @@ class PrivateMaterialTests(unittest.TestCase):
 
 class StructureTests(unittest.TestCase):
     def test_frontmatter(self) -> None:
-        for skill in (LIFECYCLE, COMMITTEE):
+        for skill in (LIFECYCLE, COMMITTEE, UNKNOWNS):
             fields = frontmatter(skill / "SKILL.md")
             self.assertEqual(set(fields), {"name", "description"}, skill.name)
             self.assertEqual(fields["name"], skill.name)
             self.assertTrue(fields["description"])
             self.assertTrue((skill / "agents" / "openai.yaml").is_file(), skill.name)
+
+    def test_unknowns_triage_evals(self) -> None:
+        data = json.loads((UNKNOWNS / "evals" / "evals.json").read_text(encoding="utf-8"))
+        self.assertEqual(data["skill_name"], UNKNOWNS.name)
+        ids = [item["id"] for item in data["evals"]]
+        self.assertEqual(len(ids), len(set(ids)), "eval ids are unique")
+        loads = {item["expected_load"] for item in data["evals"]}
+        self.assertEqual(loads, {True, False}, "evals cover a load and a no-load case")
+        for item in data["evals"]:
+            for key in ("id", "category", "name", "prompt", "expected_load", "expected_output", "assertions"):
+                self.assertIn(key, item, item.get("id"))
+            self.assertTrue(item["assertions"], item["id"])
+
+    def test_unknowns_triage_names_four_quadrants_and_ranks(self) -> None:
+        text = " ".join((UNKNOWNS / "SKILL.md").read_text(encoding="utf-8").split())
+        for term in ("Known knowns", "Known unknowns", "Unknown knowns", "Unknown unknowns",
+                     "**P0**", "**P1**", "At most three", "At most five"):
+            self.assertIn(term, text, term)
 
     def test_relative_links_exist(self) -> None:
         missing = []

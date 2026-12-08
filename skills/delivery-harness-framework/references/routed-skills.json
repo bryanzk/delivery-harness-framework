@@ -569,6 +569,21 @@
       }
     },
     {
+      "name": "project-unknowns-triage",
+      "stage": "unknowns_triage",
+      "source": "this repository: skills/project-unknowns-triage",
+      "license": "Apache-2.0",
+      "user_invoked_only": false,
+      "invoke": {
+        "codex": "$project-unknowns-triage",
+        "claude-code": "/project-unknowns-triage"
+      },
+      "verified_on": {
+        "codex": "2026-12-07",
+        "claude-code": null
+      }
+    },
+    {
       "name": "review",
       "stage": "review",
       "source": "built-in",

@@ -56,6 +56,7 @@ Nothing here is copied into this repository; each entry names its source.
 | Security and privacy | `security-best-practices`; threat model: `security-threat-model` | `/security-review` (built in); plugins `security-guidance`, `claude-security` |
 | Review | `code-review`; built in: `/review`, `codex review` | `code-review`; built in: `/code-review` |
 | Committee loop | `committee-review-loop` (this repository) | same |
+| Unknowns triage | `project-unknowns-triage` (this repository) | same |
 | Ship and deploy | `pr` for the PR text | same |
 | Documentation | none; update the documents a change affects in the same change | `documentation` (knowledge-work-plugins, `engineering`); for CLAUDE.md only: plugin `claude-md-management` |
 | Handoff and learning | ask the user to run `/handoff`; review a session: ask the user to run `/retro` | same |

@@ -20,7 +20,7 @@ setup.
 - In this repository: the specification, the host conformance table, the
   host-neutral Guard core, the Codex adapter, the Claude Code adapter with its
   installer, the agy (Antigravity CLI) adapter with its installer, the packet and evidence schemas, the tools that check them, and
-  two skills with the workspace helpers they use.
+  three skills with the workspace helpers they use.
 - The `mechanism` paths in the Codex cells of the conformance table
   (`codex/hooks/...`, `codex/bin/...`, `scripts/sync_codex_home.sh`) are paths
   in the source repository. Here the adapter is under `dhf/adapters/codex/`,
@@ -132,6 +132,7 @@ Limits of the evidence:
 | `schemas/` | JSON schemas of the DHF packet and of evidence records |
 | `skills/delivery-harness-framework/` | The lifecycle skill: stage gates, templates, and the skill map (`references/skill-map.md`) |
 | `skills/committee-review-loop/` | A skill that scores and revises an output to a calibrated target |
+| `skills/project-unknowns-triage/` | A skill that finds the unknowns of a project in four known/unknown quadrants and ranks the next P0 and P1 against its priorities |
 | `scripts/harness_*.py` | Seven workspace helpers that the lifecycle skill uses: recovery, checkpoint, requirements, agent team, report |
 | `scripts/dhf_conformance.py` | Check and read the conformance table; record receipts |
 | `scripts/codex_host_probes.py` | Run the host probes of the Codex adapter against the installed Codex |
@@ -181,7 +182,8 @@ loads them was checked on the hosts and dates in `CHANGELOG.md`.
 
 Install:
 
-1. Copy `skills/delivery-harness-framework/` and `skills/committee-review-loop/`
+1. Copy `skills/delivery-harness-framework/`, `skills/committee-review-loop/`,
+   and `skills/project-unknowns-triage/`
    to `~/.codex/skills/` (Codex) or to `~/.claude/skills/` or the repository's
    `.claude/skills/` (Claude Code).
 2. Copy the seven `scripts/harness_*.py` together to the `scripts/` directory

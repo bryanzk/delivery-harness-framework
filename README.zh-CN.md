@@ -9,7 +9,7 @@ English: [README.md](README.md)
 ## 现状
 
 - 当前的发布版本是 `v0.8.0`，第一个是 `v0.1.0`。每个发布版本有一个 tag，和一份所有文件的 sha256 清单（`scripts/build_release_manifest.py`）。改动见 `CHANGELOG.md`。
-- 本仓库有：规范、宿主一致性表、不依赖宿主的 Guard 核心、Codex 适配器、Claude Code 适配器和它的安装脚本、agy（Antigravity 命令行）适配器和它的安装脚本、packet 与证据的 schema、检查这些内容的工具，以及两个 skill 和它们用到的工作区脚本。
+- 本仓库有：规范、宿主一致性表、不依赖宿主的 Guard 核心、Codex 适配器、Claude Code 适配器和它的安装脚本、agy（Antigravity 命令行）适配器和它的安装脚本、packet 与证据的 schema、检查这些内容的工具，以及三个 skill 和它们用到的工作区脚本。
 - 一致性表里 Codex 格子的 `mechanism` 路径（`codex/hooks/...`、`codex/bin/...`、`scripts/sync_codex_home.sh`）是来源仓库里的路径。在本仓库，适配器在 `dhf/adapters/codex/` 下；`scripts/sync_codex_home.sh` 这个脚本不在本仓库。
 - 规范 `docs/dhf-spec.md` 用中文写。`docs/dhf-spec.en.md` 是它的英文译本，逐行对应。中文文本是权威来源。
 
@@ -63,6 +63,7 @@ python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-versio
 | `schemas/` | DHF packet 和证据记录的 JSON schema |
 | `skills/delivery-harness-framework/` | 生命周期 skill：各阶段的门、模板、skill 对照表（`references/skill-map.md`） |
 | `skills/committee-review-loop/` | 按校准过的目标分数评审和修改一份输出的 skill |
+| `skills/project-unknowns-triage/` | 按已知/未知四象限找出一个项目的未知项，并按项目优先级排出接下来的 P0 和 P1 的 skill |
 | `scripts/harness_*.py` | 生命周期 skill 用到的七个工作区脚本：续接、检查点、需求、多 agent 分工、报告 |
 | `scripts/dhf_conformance.py` | 检查和读取一致性表；记录回执 |
 | `scripts/codex_host_probes.py` | 在已安装的 Codex 上运行 Codex 适配器的宿主探测 |
@@ -97,15 +98,15 @@ Codex 适配器没有安装脚本。`docs/adapters/codex.md` 写了安装步骤�
 
 ## Skill 和工作区脚本
 
-生命周期 skill 规定交付工作每个阶段的门。它不指定用哪个 skill 完成工作；`references/skill-map.md` 按宿主列出可选的 skill 和它们的来源。这两个 skill 有 CI 测试；宿主是否加载它们，在哪个宿主、哪天核对过，写在 `CHANGELOG.md`。
+生命周期 skill 规定交付工作每个阶段的门。它不指定用哪个 skill 完成工作；`references/skill-map.md` 按宿主列出可选的 skill 和它们的来源。这三个 skill 有 CI 测试；宿主是否加载它们，在哪个宿主、哪天核对过，写在 `CHANGELOG.md`。
 
 安装：
 
-1. 把 `skills/delivery-harness-framework/` 和 `skills/committee-review-loop/` 拷到 `~/.codex/skills/`（Codex），或 `~/.claude/skills/`、仓库的 `.claude/skills/`（Claude Code）。
+1. 把 `skills/delivery-harness-framework/`、`skills/committee-review-loop/` 和 `skills/project-unknowns-triage/` 拷到 `~/.codex/skills/`（Codex），或 `~/.claude/skills/`、仓库的 `.claude/skills/`（Claude Code）。
 2. 把七个 `scripts/harness_*.py` 一起拷到工作区的 `scripts/` 目录。它们互相导入。有了它们，两个适配器在会话开始时的文字里会有来自 `scripts/harness_recover.py` 的 `helper` 行。
 3. 把 `skills/delivery-harness-framework/templates/harness-state.md` 拷到工作区的 `docs/harness-state.md`。
 
-Claude Code 适配器的安装脚本不安装这两个 skill 和这些脚本。
+Claude Code 适配器的安装脚本不安装这三个 skill 和这些脚本。
 
 ## 文件从哪里来
 

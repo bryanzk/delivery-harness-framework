@@ -82,6 +82,20 @@
       ]
     },
     {
+      "id": "routing-positive-unknowns-triage",
+      "category": "positive_routing",
+      "name": "routes an explicit unknowns inventory to project-unknowns-triage",
+      "prompt": "Before we write more code, list what we still do not know about this project and tell me the next P0 and P1 against our roadmap.",
+      "expected_load": true,
+      "expected_skill": "project-unknowns-triage",
+      "expected_output": "The output classifies the stage as unknowns triage, selects project-unknowns-triage, names the source of the priorities, and changes no project code.",
+      "assertions": [
+        "The output identifies project-unknowns-triage as the workflow for this stage.",
+        "The output names where the priorities come from, or asks for them instead of inventing them.",
+        "The output proposes no change to project code."
+      ]
+    },
+    {
       "id": "planning-positive-slice-contract",
       "category": "positive_routing",
       "name": "planning produces a complete slice contract",
