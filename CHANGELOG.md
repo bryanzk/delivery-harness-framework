@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+The lifecycle skill catches up with v0.8.0 and with the session start text.
+Found by the `prompt-audit` of the `claude-api` skill, run against Claude
+Opus 5.5. No change to a hook, a Guard, an adapter, or the installer.
+
+- `skills/delivery-harness-framework/SKILL.md`: agy is the third host. The
+  Hosts table has an agy column (no task command, light profile only,
+  `~/.gemini/dhf/evidence`, `--host agy-cli`); the host is identified from
+  `run_command`, `write_file`, and `edit_file`; the skill map has no agy
+  column, so agy uses the generic practice of a stage; agy has no session
+  start hook. The helpers accepted `--host agy-cli` since v0.8.0.
+- The same file: the session start text also marks a line `no source` when
+  nothing is recorded for an item, as `dhf/core/bearing.py` writes it.
+
 ## v0.8.0
 
 The adapter for agy (Antigravity CLI), Restrict and Observe (SHI-644). The
