@@ -5,9 +5,10 @@ functions: Restrict (the Guard) and Observe (evidence of each tool call). The
 other five functions are not wired on this host in this version
 (owner decision, 2026-12-07, SHI-644).
 
-Status: the code, the installer, and the probes are in this repository. The
-conformance cells of `agy-cli` still say `absent` until the owner installs the
-adapter on the reference machine and the probes there have receipts.
+Status: installed on the reference machine (the owner's Mac) on 2026-12-08.
+Restrict, Observe, and Transact are `enforced_verified` in the conformance
+table, from host probes on agy 1.5.26 and adapter build `2aeaa27148b7`
+(release `v0.8.0`). agy updates itself; a receipt counts for one agy version.
 
 ## What it covers
 
