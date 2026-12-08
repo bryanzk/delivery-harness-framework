@@ -1,11 +1,21 @@
 # Changelog
 
-## Unreleased
+## v0.8.0
 
 The adapter for agy (Antigravity CLI), Restrict and Observe (SHI-644). The
-conformance cells of `agy-cli` do not change yet: they change after the owner
-installs the adapter on the reference machine and the host probes there have
-receipts.
+owner installed it on the reference machine on 2026-12-08. Restrict, Observe,
+and Transact of `agy-cli` are `enforced_verified`: all ten host probes and the
+installed-artifact probe passed on agy 1.5.26 and adapter build
+`2aeaa27148b7`. Position, Empower, Contain, and Thread are not wired on agy.
+
+- Conformance cells of `agy-cli`: the old note said that a hook error blocks
+  the call. That was true on agy 1.5.19. On 1.5.25 a failed hook lets the call
+  through, and the cells now say so.
+- `restrict.agy-allow-cannot-override` failed in the first run on 1.5.25: the
+  deny stood and nothing was written, but the project allow group did not run.
+  agy runs the global groups first. After a global deny it does not run the
+  project groups. The probe now checks that the allow group was loaded and does
+  not require it to run on the denied call (#48).
 
 - `dhf/adapters/agy/`: a launcher that agy runs for every tool call, the inner
   Guard (the core, generated), the observer, and the `dhf` hook group. agy

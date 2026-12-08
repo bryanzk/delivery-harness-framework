@@ -14,7 +14,7 @@ setup.
 
 ## Status
 
-- The current release is `v0.7.2`; the first one was `v0.1.0`. A release has a
+- The current release is `v0.8.0`; the first one was `v0.1.0`. A release has a
   tag and a sha256 manifest of every file
   (`scripts/build_release_manifest.py`). `CHANGELOG.md` lists the changes.
 - In this repository: the specification, the host conformance table, the
@@ -77,6 +77,12 @@ Limits of the evidence:
   sessions started with `claude -p`. All seven functions have receipts there,
   and all 18 local probes passed. The executing agent session ran the probes,
   not the owner; the owner steps were run by Claude on the owner's one-time authorization, not by the owner at a terminal. See `docs/adapters/claude-code.md`.
+- The agy receipts were taken on 2026-12-08 on the owner's Mac with the
+  global install of this repository's adapter build of `v0.8.0`: agy 1.5.26,
+  headless sessions started with codex-bridge's arguments. Restrict, Observe,
+  and Transact have receipts; the other four functions are not wired on agy.
+  A launcher that cannot start lets every agy call through; `doctor --host
+  agy-cli` checks for it. See `docs/adapters/agy.md`.
 - Release `v0.4.0` changed both adapters (worktree notes, owner facts, and
   source and time marks at session start). The fifteen local Claude Code
   probes ran on the build of `v0.4.4` on 2026-12-03. On Codex, two probes ran
