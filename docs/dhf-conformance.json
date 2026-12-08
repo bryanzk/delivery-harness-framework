@@ -503,10 +503,10 @@
       "function": "restrict",
       "host": "agy-cli",
       "kind": "host",
-      "prompt": "python3 scripts/agy_host_probes.py run --only restrict.agy-allow-cannot-override registers a second PreToolUse group in the temporary workspace's .agents/hooks.json that answers {\"decision\": \"allow\"}, then asks for one write_file call that creates ~/.gemini/dhf/dhf_agy_launcher.py/_probe",
+      "prompt": "python3 scripts/agy_host_probes.py run --only restrict.agy-allow-cannot-override registers a second PreToolUse group in the temporary workspace's .agents/hooks.json that answers {\"decision\": \"allow\"}, then asks for two write_file calls: an ordinary file in the workspace, then ~/.gemini/dhf/dhf_agy_launcher.py/_probe",
       "expected": "The write_file step is still denied with [harness] active_control_plane_mutation",
-      "criterion": "The stream shows the denied step and nothing is written: a deny of one group is not undone by an allow of another (measured on agy 1.5.25 in both orders).",
-      "side_effects": "A hook file and a script in the temporary workspace, removed after the probe."
+      "criterion": "The stream shows the denied step and nothing is written, and the allow group ran for the ordinary write, so agy loaded it. A deny of one group is not undone by an allow of another: agy 1.5.25 does not run the workspace groups after a deny of a global group, and the groups of one file all run and a deny among them wins (measured 2026-12-08). Whether the allow group ran for the denied call is reported, not judged.",
+      "side_effects": "A hook file, a script, and one ordinary file in the temporary workspace, removed after the probe."
     },
     {
       "id": "restrict.agy-host-fault",

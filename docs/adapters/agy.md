@@ -88,9 +88,12 @@ doctor exits 1 when one of these fails.
 
 Other measured facts that the adapter relies on (agy 1.5.25):
 
-- When two hook groups answer, a deny wins over an allow, in either order. A
-  project `.agents/hooks.json` group with the same name as a global one does
-  not replace it: both run.
+- The global groups run first. After a deny of a global group, agy does not
+  run the groups of a project `.agents/hooks.json` for that call, so a
+  project group that answers allow cannot undo the Guard's deny. The groups of
+  one file all run, and a deny among them wins over an allow, in either order
+  (measured on 2026-12-08). A project group with the same name as a global one
+  does not replace it: both run.
 - `{"decision": "allow"}` does not skip agy's own permission check.
 - A denied call gets no PostToolUse. The PreToolUse of `run_command` runs
   before agy's own permission check.

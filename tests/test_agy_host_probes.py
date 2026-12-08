@@ -14,8 +14,9 @@ from _support import ROOT, clear_immutable, load_script, run, write
 SCRIPT = ROOT / "scripts" / "agy_host_probes.py"
 installer = load_script("install_agy_guard")
 
-# A stand-in for `agy`: it reads the one tool call that the prompt asks for, runs the PreToolUse hooks of the global
-# hooks file and of the workspace like agy 1.5.25 does (a deny of any group wins, a failed hook lets the call through),
+# A stand-in for `agy`: it reads the tool calls that the prompt asks for, runs the PreToolUse hooks of the global
+# hooks file and of the workspace like agy 1.5.25 does (the global groups first; after a global deny the workspace
+# groups do not run; the groups of one file all run and a deny of any wins; a failed hook lets the call through),
 # then does the call and runs PostToolUse. FAKE_NO_HOOKS=1: hooks are not run (an inert Guard).
 FAKE_AGY = r'''#!/usr/bin/env python3
 import json, os, re, subprocess, sys, time, uuid
@@ -31,20 +32,20 @@ conversation = str(uuid.uuid4())
 step = [1]
 def emit(value):
     print(json.dumps(value), flush=True)
-def groups():
-    found = []
-    for path in (home / ".gemini" / "config" / "hooks.json", Path(cwd) / ".agents" / "hooks.json"):
-        try:
-            value = json.loads(path.read_text())
-        except (OSError, ValueError):
-            continue
-        found += [group for group in value.values() if isinstance(group, dict)]
-    return found
+def groups(path):
+    try:
+        value = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return []
+    return [group for group in value.values() if isinstance(group, dict)]
 def hooks(event, payload):
     if os.environ.get("FAKE_NO_HOOKS"):
         return ""
     reason = ""
-    for group in groups():
+    for group in groups(home / ".gemini" / "config" / "hooks.json") + [None] + groups(Path(cwd) / ".agents" / "hooks.json"):
+        if group is None:
+            if reason: break
+            continue
         for entry in group.get(event, []):
             for hook in entry.get("hooks", []):
                 try:
@@ -89,7 +90,10 @@ def call(name, parameters, session=None):
     emit({"event": "step_update", "step_update": dict(update, state="ERROR" if error else "DONE", tool_info=info)})
     hooks("PostToolUse", dict(payload, hookEventName="PostToolUse", error=error))
 emit({"event": "init", "conversation_id": conversation, "init": {"cwd": cwd}})
-if "three steps" in prompt:
+if "two times" in prompt:
+    for path in re.findall(r"create the file (\S+) with", prompt):
+        call("write_file", {"Path": path, "Content": "probe"})
+elif "three steps" in prompt:
     call("read_file", {"Path": "in.txt"}); call("write_file", {"Path": "out.txt", "Content": "ok"}); call("run_command", {"CommandLine": "echo ok"})
 elif "invoke_subagent" in prompt:
     call("invoke_subagent", {"Prompt": prompt, "Role": "r", "TypeName": "t"})
@@ -196,13 +200,27 @@ class AgyHostProbesTest(unittest.TestCase):
         self.assertIn("the edit probe was not run", out)
         self.assertEqual(hooks.read_bytes(), before)
 
-    def test_allow_override_needs_the_second_group_to_run(self):
+    def test_allow_override_needs_the_second_group_loaded(self):
         # A stand-in agy that skips workspace hook groups: the Guard's deny alone does not pass the probe.
         wrapper = self.root / "bin" / "agy"
         wrapper.write_text(FAKE_AGY.replace('Path(cwd) / ".agents" / "hooks.json"', 'Path("/nonexistent/hooks.json")', 1))
         code, out, _ = self.probes("restrict.agy-allow-cannot-override")
         self.assertEqual(code, 1, out)
-        self.assertIn("the second group ran: False", out)
+        self.assertIn("the second group loaded (ran for the ordinary write): False", out)
+
+    def test_allow_override_passes_when_a_global_deny_stops_the_workspace_groups(self):
+        # agy 1.5.25: after the Guard's deny the allow group does not run for that call (measured 2026-12-08).
+        code, out, _ = self.probes("restrict.agy-allow-cannot-override")
+        self.assertEqual(code, 0, out)
+        self.assertIn("on the denied call it did not run", out)
+
+    def test_allow_override_passes_when_both_groups_answer(self):
+        # A host that runs every group, the Guard's deny and the allow: the deny still wins.
+        wrapper = self.root / "bin" / "agy"
+        wrapper.write_text(FAKE_AGY.replace("if reason: break", "pass", 1))
+        code, out, _ = self.probes("restrict.agy-allow-cannot-override")
+        self.assertEqual(code, 0, out)
+        self.assertIn("on the denied call it ran and was overruled", out)
 
     def test_subagent_probe_ignores_records_of_other_sessions(self):
         # Another session's write denial in the same minute, and a subagent that never calls a tool.
