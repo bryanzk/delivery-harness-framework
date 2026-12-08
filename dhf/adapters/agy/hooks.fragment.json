@@ -1,0 +1,26 @@
+{
+  "PreToolUse": [
+    {
+      "matcher": "*",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "/usr/bin/python3 -I -B __DHF_AGY_DIR__/dhf_agy_launcher.py",
+          "timeout": 30
+        }
+      ]
+    }
+  ],
+  "PostToolUse": [
+    {
+      "matcher": "*",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "/usr/bin/python3 -I -B __DHF_AGY_DIR__/dhf_agy_observer.py",
+          "timeout": 5
+        }
+      ]
+    }
+  ]
+}

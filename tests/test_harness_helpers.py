@@ -161,13 +161,15 @@ with contextlib.redirect_stdout(io.StringIO()):
         override = self.base / "override"
         codex = Path(self.env["CODEX_HOME"]) / "harness" / "evidence"
         claude = Path(self.env["CLAUDE_CONFIG_DIR"]) / "dhf" / "evidence"
-        for directory in (explicit, override, codex, claude):
+        agy = Path(self.env["HOME"]) / ".gemini" / "dhf" / "evidence"
+        for directory in (explicit, override, codex, claude, agy):
             self.write_events(directory, [self.verification(str(directory))])
         self.env["CODEX_HARNESS_EVIDENCE_DIR"] = str(override)
         for directory, args in (
             (explicit, ("--evidence-dir", explicit, "--host", "codex-cli")),
             (override, ("--host", "codex-cli")),
             (claude, ("--host", "claude-code-local")),
+            (agy, ("--host", "agy-cli")),
             (codex, ("--host", "codex-cli")),
         ):
             if directory == codex:
@@ -225,6 +227,11 @@ for event in (codex, claude):
 assert compute_conversion_health([claude, dict(codex, command="other"), claude])["repeated_command_count"] == 1
 assert compute_conversion_health([codex, dict(codex, command_sha256_prefix=[]), codex])["repeated_command_count"] == 1
 assert compute_conversion_health([codex, empty, claude])["repeated_command_count"] == 1
+# agy writes a pre-call and a result record for one call: the call counts once, also as a repeated command.
+pre = {"event_type": "tool_call", "timestamp": "2026-12-07T10:00:00+00:00", "metadata": {"output_source": "pre_call", "command_present": True, "command_sha256_prefix": "abc"}}
+post = dict(pre, timestamp="2026-12-07T10:00:01+00:00", metadata=dict(pre["metadata"], output_source="post_call"))
+pair = compute_conversion_health([pre, post, dict(pre, timestamp="2026-12-07T10:00:02+00:00")])
+assert pair["tool_call_count"] == 2 and pair["repeated_command_count"] == 2, pair
 health = compute_conversion_health([])
 assert with_malformed_evidence_signal(health, 1)["low_conversion_signals"] == ["malformed_evidence_present"]
 assert health["low_conversion_signals"] == []

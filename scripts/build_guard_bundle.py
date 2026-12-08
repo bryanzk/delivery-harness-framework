@@ -18,6 +18,7 @@ CORE = Path("dhf/core/guard_core.py")
 ADAPTERS = (
     Path("dhf/adapters/codex/hooks/harness_guard.py"),
     Path("dhf/adapters/claude_code/dhf_guard.py"),
+    Path("dhf/adapters/agy/dhf_agy_guard.py"),
 )
 # Verbatim copies of core modules that an adapter loads lazily from its own
 # directory (the governed shell rule is compiled only when it is used).
@@ -32,6 +33,7 @@ MODULE_COPIES = (
     (Path("dhf/core/state_records.py"), Path("dhf/adapters/claude_code/dhf_state_records.py")),
     (Path("dhf/core/thread_notes.py"), Path("dhf/adapters/claude_code/dhf_thread_notes.py")),
     (Path("dhf/core/command_rule.py"), Path("dhf/adapters/claude_code/dhf_command_rule.py")),
+    (Path("dhf/core/evidence_records.py"), Path("dhf/adapters/agy/dhf_evidence_records.py")),
 )
 BODY_MARKER = "# --- core body:"
 BEGIN_MARKER = "# --- BEGIN DHF GUARD CORE "

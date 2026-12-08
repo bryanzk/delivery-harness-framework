@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+The adapter for agy (Antigravity CLI), Restrict and Observe (SHI-644). The
+conformance cells of `agy-cli` do not change yet: they change after the owner
+installs the adapter on the reference machine and the host probes there have
+receipts.
+
+- `dhf/adapters/agy/`: a launcher that agy runs for every tool call, the inner
+  Guard (the core, generated), the observer, and the `dhf` hook group. agy
+  1.5.25 lets a call through when a hook fails, so the launcher applies the
+  Guard fault rule itself: when the inner Guard crashes, hangs (10 s), or
+  prints something that is not a decision, `write_file` and `edit_file` are
+  blocked with `guard_fault` and other calls go through. A launcher that
+  cannot start is a gap of this host that the owner accepted; `doctor`
+  checks for it from outside agy.
+- Protected for agy sessions: agy's configuration directory, its trusted
+  workspaces, its programs and built-in plugins, `~/.gemini/dhf/`, every
+  workspace's `.agents/hooks.json`, and everything that the Codex and Claude
+  Code Guards protect (a test keeps agy's lists a superset of theirs).
+- Evidence: a pre-call record for each allowed call, the core's block record,
+  and the observer's result record. `harness_report.py` and
+  `harness_feedback.py` count a call with both records once.
+- `scripts/install_agy_guard.py`: a global install as one transaction into
+  the shared `~/.gemini/config/hooks.json`, changing only the `dhf` key, with
+  a re-read before the rename and an uninstall that needs the installed
+  build's digest.
+- `scripts/agy_host_probes.py` and eleven `agy-cli` probe definitions in the
+  conformance table; `dhf_conformance.py`: the agy host version, the adapter
+  digest, local receipts that name the adapter build, `probe-installed --host
+  agy-cli`, and `doctor --host agy-cli`, which exits 1 when the installation
+  cannot run or fail closed.
+- `harness_recover.py --host agy-cli` reads agy's evidence directory.
+- `docs/adapters/agy.md`; both READMEs.
+
 ## v0.7.2
 
 Fresh Claude Code receipts on the adapter build of v0.7.1, and the host

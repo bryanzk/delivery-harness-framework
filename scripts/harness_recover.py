@@ -22,7 +22,7 @@ DEFAULT_VERIFICATION_AGE = 24.0
 
 def add_evidence_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--evidence-dir", type=Path, help="Directory containing evidence JSONL files")
-    parser.add_argument("--host", choices=("codex-cli", "claude-code-local"), help="Use the selected host's evidence directory")
+    parser.add_argument("--host", choices=("codex-cli", "claude-code-local", "agy-cli"), help="Use the selected host's evidence directory")
 
 
 def resolve_evidence_dir(args: argparse.Namespace) -> Path | None:
@@ -35,6 +35,8 @@ def resolve_evidence_dir(args: argparse.Namespace) -> Path | None:
         return Path(os.environ.get("CODEX_HOME") or "~/.codex").expanduser() / "harness" / "evidence"
     if args.host == "claude-code-local":
         return Path(os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude").expanduser() / "dhf" / "evidence"
+    if args.host == "agy-cli":
+        return Path("~/.gemini").expanduser() / "dhf" / "evidence"
     return None
 
 

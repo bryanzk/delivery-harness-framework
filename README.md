@@ -19,7 +19,7 @@ setup.
   (`scripts/build_release_manifest.py`). `CHANGELOG.md` lists the changes.
 - In this repository: the specification, the host conformance table, the
   host-neutral Guard core, the Codex adapter, the Claude Code adapter with its
-  installer, the packet and evidence schemas, the tools that check them, and
+  installer, the agy (Antigravity CLI) adapter with its installer, the packet and evidence schemas, the tools that check them, and
   two skills with the workspace helpers they use.
 - The `mechanism` paths in the Codex cells of the conformance table
   (`codex/hooks/...`, `codex/bin/...`, `scripts/sync_codex_home.sh`) are paths
@@ -118,17 +118,21 @@ Limits of the evidence:
 | `docs/dhf-conformance.json` | Host conformance table: cells, probes, receipts |
 | `docs/adapters/codex.md` | The Codex adapter: its files, how to install it, and what it does not cover |
 | `docs/adapters/claude-code.md` | The Claude Code adapter: what it covers and what it does not |
+| `docs/adapters/agy.md` | The agy (Antigravity CLI) adapter: what it covers, how to install it, and what it does not cover |
 | `dhf/core/` | Host-neutral Guard core, the governed shell rule, the records of the owner's declarations, the evidence record, and the session bearing |
 | `dhf/adapters/codex/` | Codex adapter: hooks, `codex-task`, runtime files, and the hook registration |
 | `dhf/adapters/claude_code/` | Claude Code adapter and its hook registration |
+| `dhf/adapters/agy/` | agy adapter: the launcher, the Guard, the observer, and the hook registration |
 | `schemas/` | JSON schemas of the DHF packet and of evidence records |
 | `skills/delivery-harness-framework/` | The lifecycle skill: stage gates, templates, and the skill map (`references/skill-map.md`) |
 | `skills/committee-review-loop/` | A skill that scores and revises an output to a calibrated target |
 | `scripts/harness_*.py` | Seven workspace helpers that the lifecycle skill uses: recovery, checkpoint, requirements, agent team, report |
 | `scripts/dhf_conformance.py` | Check and read the conformance table; record receipts |
 | `scripts/codex_host_probes.py` | Run the host probes of the Codex adapter against the installed Codex |
+| `scripts/agy_host_probes.py` | Run the host probes of the agy adapter against the installed agy |
 | `scripts/build_guard_bundle.py` | Check that each adapter carries the current core |
 | `scripts/install_claude_code_guard.py` | Install the Claude Code adapter into a repository |
+| `scripts/install_agy_guard.py` | Install the agy adapter on this machine |
 | `scripts/hook_registration.py` | Check the hook registration of a Codex `config.toml` |
 | `scripts/validate_dhf_packet.py` | Validate a DHF packet |
 | `scripts/build_release_manifest.py` | Build and verify the sha256 manifest of a release |
@@ -143,6 +147,7 @@ python3 -m unittest discover -s tests                      # all tests
 python3 scripts/dhf_conformance.py check                   # the table is consistent
 python3 scripts/build_guard_bundle.py --check              # adapters carry the current core
 python3 scripts/install_claude_code_guard.py --repo <path> # report only; --write needs --digest
+python3 scripts/install_agy_guard.py                       # report only; --write needs --digest
 python3 scripts/validate_dhf_packet.py <packet.json>       # validate a packet
 python3 scripts/build_release_manifest.py build            # sha256 of every tracked file
 ```
@@ -151,6 +156,11 @@ python3 scripts/build_release_manifest.py build            # sha256 of every tra
 repository runs the installer with `--write`. A release is one transaction, and
 `--digest` is the value that the owner approved, from the manifest of the
 release (`docs/adapters/claude-code.md`, "Install").
+
+The agy adapter is installed for every agy session of the machine, in
+`~/.gemini/`, which is a control plane: the owner of the machine runs the
+installer with `--write`, and an uninstall too (`docs/adapters/agy.md`,
+"Install").
 
 The Codex adapter has no installer. `docs/adapters/codex.md` gives the steps
 and the commands that check an installation. `~/.codex` is a control plane:

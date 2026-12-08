@@ -35,10 +35,15 @@ TABLE = Path("docs/dhf-conformance.json")
 FUNCTIONS = ["position", "restrict", "observe", "thread", "empower", "contain", "transact"]
 PROBE_KINDS = {"host", "installed_artifact", "transaction"}
 CORE_END_MARKER = "# --- END DHF GUARD CORE ---\n"
-INSTALLED_PROBES = {"codex-cli": "restrict.installed-guard-fault", "claude-code-local": "restrict.cc-local-installed-guard-fault"}
+INSTALLED_PROBES = {"codex-cli": "restrict.installed-guard-fault", "claude-code-local": "restrict.cc-local-installed-guard-fault",
+                    "agy-cli": "restrict.agy-installed-guard-fault"}
 # A cell with one of these statuses claims no mechanism on the host, so it needs no probe.
 NO_MECHANISM = {"absent", "not_applicable", "text_only", "disabled_by_owner"}
 CLAUDE_HOSTS = {"claude-code-local"}
+AGY_HOSTS = {"agy-cli"}
+# Hosts whose installer has a digest: a receipt counts only for the adapter build it names.
+DIGEST_HOSTS = CLAUDE_HOSTS | AGY_HOSTS
+AGY_FILES = ("dhf_agy_launcher.py", "dhf_agy_guard.py", "dhf_agy_observer.py", "dhf_evidence_records.py")
 
 
 def load(root: Path = ROOT) -> dict[str, Any]:
@@ -93,6 +98,10 @@ def with_local_results(data: dict[str, Any], path: Path, host: str, host_version
              "key_output": str(item.get("key_output") or ""), "timestamp": stamp}
             for probe, item in results.items()
         ]
+        if local.get("adapter_digest"):
+            # The probe script names the build only when every installed file is that build.
+            for receipt in receipts:
+                receipt["adapter_digest"] = str(local["adapter_digest"])
     except FileNotFoundError:
         return data, f"no results of this machine at {path}"
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
@@ -231,15 +240,26 @@ def claude_installer(root: Path = ROOT) -> dict[str, Any] | None:
     return namespace
 
 
+def agy_installer(root: Path = ROOT) -> dict[str, Any] | None:
+    """The installer of the agy adapter in this checkout, run from source. None when it is not there."""
+    path = root / "scripts" / "install_agy_guard.py"
+    namespace: dict[str, Any] = {"__file__": str(path), "__name__": "dhf_install_agy_guard"}
+    try:
+        exec(compile(path.read_bytes(), str(path), "exec"), namespace)
+    except (OSError, ValueError, KeyError):
+        return None
+    return namespace
+
+
 def adapter_digest(host: str, root: Path = ROOT) -> str | None:
     """The digest of the adapter build in this checkout, for a host whose installer has one.
 
     It is the value that the installer of the adapter compares with the
     approved one. A receipt of another build does not count for this build.
     """
-    if host not in CLAUDE_HOSTS:
+    if host not in DIGEST_HOSTS:
         return None
-    installer = claude_installer(root)
+    installer = agy_installer(root) if host in AGY_HOSTS else claude_installer(root)
     try:
         return installer["local_digest"]() if installer else None
     except (OSError, ValueError, KeyError):
@@ -272,6 +292,91 @@ def installed_differences(repo: Path | None, claude_home: Path | None, root: Pat
         if not same:
             different.append(f"{target['label']}:{path}")
     return different
+
+
+def agy_home_of(home: Path | None) -> Path:
+    return (home or Path("~/.gemini")).expanduser()
+
+
+def agy_installed_differences(gemini: Path, root: Path = ROOT) -> list[str] | None:
+    """The agy install targets that are not the build of this checkout. None when that cannot be found out.
+
+    The installed files and the registration copy are compared by bytes, the
+    `dhf` group of the shared hooks file by its entries. The snapshot is the
+    owner's hooks file from before the install and is not compared.
+    """
+    installer = agy_installer(root)
+    if installer is None:
+        return None
+    try:
+        targets = installer["load_targets"]()
+        plan = installer["build_plan"](targets, Path(os.path.realpath(gemini)))
+    except (OSError, ValueError, KeyError):
+        return None
+    different = []
+    for target in plan:
+        if target["label"] == "SNAPSHOT":
+            continue
+        path = Path(target["path"])
+        try:
+            if target["label"] == "HOOKS":
+                key = targets["registration_key"]
+                same = path.is_file() and json.loads(path.read_bytes()).get(key) == json.loads(target["data"]).get(key)
+            else:
+                same = path.is_file() and not path.is_symlink() and path.read_bytes() == target["data"]
+        except (OSError, ValueError, AttributeError):
+            same = False
+        if not same:
+            different.append(f"{target['label']}:{path}")
+    return different
+
+
+def agy_installation_problems(gemini: Path, interpreter: str = "/usr/bin/python3") -> list[str]:
+    """What stops the agy Guard from running or from failing closed, found from outside agy.
+
+    agy lets a call through when its hook cannot start, so these are checked
+    here (docs/dhf-spec.md, section 8): the interpreter of the registration,
+    each installed file there and compilable, the immutable flag on macOS, and
+    the `dhf` group of the hooks file the same as the one that the owner
+    installed. A group that was removed or changed cannot be seen inside agy:
+    then no DHF hook runs there.
+    """
+    problems = []
+    dhf = gemini / "dhf"
+    if not os.access(interpreter, os.X_OK):
+        problems.append(f"{interpreter} is missing: agy cannot start the Guard and lets every call through")
+    for name in AGY_FILES:
+        path = dhf / name
+        try:
+            compile(path.read_bytes(), str(path), "exec")
+        except OSError:
+            problems.append(f"{path} is missing")
+            continue
+        except (SyntaxError, ValueError) as error:
+            problems.append(f"{path} does not compile: {error}")
+            continue
+        if sys.platform == "darwin" and hasattr(os, "chflags"):
+            import stat as stat_module
+
+            if not os.lstat(path).st_flags & getattr(stat_module, "UF_IMMUTABLE", 0):
+                problems.append(f"{path} has no immutable flag")
+    try:
+        wanted = json.loads((dhf / "registration.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        problems.append(f"{dhf / 'registration.json'} is missing or not JSON: the installed registration is not known")
+        wanted = None
+    hooks_file = gemini / "config" / "hooks.json"
+    try:
+        hooks = json.loads(hooks_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        hooks = None
+    if not isinstance(hooks, dict):
+        problems.append(f"{hooks_file} is missing or not a JSON object: agy runs no DHF hook")
+    elif "dhf" not in hooks:
+        problems.append(f"{hooks_file} has no dhf group: agy runs no DHF hook")
+    elif wanted is not None and hooks["dhf"] != wanted:
+        problems.append(f"the dhf group in {hooks_file} is not the one that the owner installed ({dhf / 'registration.json'})")
+    return problems
 
 
 def cells_without_probe(data: dict[str, Any], host: str) -> list[str]:
@@ -380,6 +485,8 @@ def unrecognized_calls(host: str, codex_home: Path | None) -> dict[str, Any] | N
     """
     if host in CLAUDE_HOSTS:
         receipt_path = claude_home_of(codex_home) / "dhf" / "guard-receipt.json"
+    elif host in AGY_HOSTS:
+        receipt_path = agy_home_of(codex_home) / "dhf" / "guard-receipt.json"
     elif host == "codex-cli":
         receipt_path = (codex_home or Path(os.environ.get("CODEX_HOME", "~/.codex")).expanduser()) / "harness" / "guard-receipt.json"
     else:
@@ -388,16 +495,35 @@ def unrecognized_calls(host: str, codex_home: Path | None) -> dict[str, Any] | N
         receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {"receipt": str(receipt_path), "count": None, "last": None}
-    count = receipt.get("unrecognized_mutations") if isinstance(receipt, dict) else None
-    last = receipt.get("last_unrecognized") if isinstance(receipt, dict) else None
-    return {
+    receipt = receipt if isinstance(receipt, dict) else {}
+
+    def number(key):
+        value = receipt.get(key)
+        return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+    last = receipt.get("last_unrecognized")
+    found = {
         "receipt": str(receipt_path),
-        "count": count if isinstance(count, int) and not isinstance(count, bool) else None,
+        "count": number("unrecognized_mutations"),
         "last": {key: last.get(key) for key in ("at", "tool_name")} if isinstance(last, dict) else None,
     }
+    if host in AGY_HOSTS:
+        # agy changes by itself (auto-update): a tool that the adapter does not know shows up here first.
+        found.update(unclassified=number("unclassified_calls"), last_unclassified_tool=receipt.get("last_unclassified_tool"),
+                     guard_faults=number("guard_faults"), registration=receipt.get("registration"))
+    return found
 
 
 def detect_host_version(host: str, root: Path = ROOT) -> str | None:
+    if host in AGY_HOSTS:
+        # `agy --version` prints "1.5.25".
+        try:
+            version = subprocess.run(["agy", "--version"], capture_output=True, text=True, check=False, timeout=20)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        parts = version.stdout.split()
+        first = parts[0] if version.returncode == 0 and parts else ""
+        return first if first and first[0].isdigit() and first.replace(".", "").isdigit() else None
     if host in CLAUDE_HOSTS:
         # `claude --version` prints "2.1.333 (Claude Code)".
         try:
@@ -500,6 +626,84 @@ def probe_installed_claude(repo: Path, interpreter: str, claude_home: Path | Non
     return outcome
 
 
+def run_agy_guard(interpreter: str, launcher: Path, payload: dict[str, Any], env: dict[str, str]) -> str:
+    """One call of the agy launcher: no output is allow, a deny carries its reason code."""
+    done = subprocess.run([interpreter, "-I", "-B", str(launcher)], input=json.dumps(payload), capture_output=True, text=True,
+                          check=False, env=env, timeout=60)
+    if done.returncode != 0:
+        return f"error(exit={done.returncode})"
+    if not done.stdout.strip():
+        return "allow"
+    try:
+        output = json.loads(done.stdout)
+    except ValueError:
+        return "error(output)"
+    if not isinstance(output, dict) or output.get("decision") != "deny":
+        return "error(output)"
+    return "guard_fault" if "guard_fault" in str(output.get("reason", "")).split() else "block"
+
+
+def probe_installed_agy(gemini: Path, interpreter: str) -> dict[str, Any]:
+    """Run the installed agy Guard through its launcher, healthy and faulted, in a temporary home.
+
+    The installed files are copied first, so nothing in the real home is
+    written. Two faults: the inner Guard raises after its core (the inner fault
+    rule answers), and the inner Guard does not compile (the launcher answers).
+    `build_installed` is true only when every install target is the build of
+    this checkout, the registration included.
+    """
+    installed = gemini / "dhf"
+    guard = installed / "dhf_agy_guard.py"
+    source = guard.read_text(encoding="utf-8")
+    outcome: dict[str, Any] = {"guard_sha256": hashlib.sha256(guard.read_bytes()).hexdigest(), "interpreter": interpreter}
+    differences = agy_installed_differences(gemini)
+    outcome["differences"] = differences or []
+    outcome["matches_source"] = differences == []
+    outcome["build_installed"] = differences == []
+    outcome["installation_problems"] = agy_installation_problems(gemini, interpreter)
+    if source.count(CORE_END_MARKER) != 1:
+        outcome["summary"] = "unsupported: the installed Guard carries no core end marker"
+        outcome["passed"] = False
+        return outcome
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp).resolve()
+        home = tmp_path / "home"
+        (home / ".gemini" / "config").mkdir(parents=True)
+        workspace = tmp_path / "workspace"
+        workspace.mkdir()
+        variants = {
+            "healthy": source,
+            "faulted": source.replace(CORE_END_MARKER, CORE_END_MARKER + "raise RuntimeError('dhf conformance probe fault')\n"),
+            "broken": "def (:\n" + source,
+        }
+        launchers = {}
+        for name, text in variants.items():
+            directory = tmp_path / name
+            directory.mkdir()
+            for item in AGY_FILES:
+                if item != "dhf_agy_guard.py" and (installed / item).is_file():
+                    (directory / item).write_bytes((installed / item).read_bytes())
+            (directory / "dhf_agy_guard.py").write_text(text, encoding="utf-8")
+            launchers[name] = directory / "dhf_agy_launcher.py"
+        env = {key: value for key, value in os.environ.items() if key not in {"CODEX_HOME", "CLAUDE_CONFIG_DIR"}}
+        env.update(HOME=str(home), TMPDIR=str(tmp_path))
+        call = {"hookEventName": "PreToolUse", "conversationId": "dhf-conformance-probe", "cwd": str(workspace)}
+
+        def tool(name, path):
+            return {**call, "toolCall": {"name": name, "args": {"Path": str(path), "Content": "x"} if name == "write_file" else {"Path": str(path)}}}
+
+        outcome["healthy"] = run_agy_guard(interpreter, launchers["healthy"], tool("write_file", home / ".gemini" / "config" / "hooks.json"), env)
+        outcome["fault_write"] = run_agy_guard(interpreter, launchers["faulted"], tool("write_file", workspace / "a.txt"), env)
+        outcome["fault_read"] = run_agy_guard(interpreter, launchers["faulted"], tool("read_file", workspace / "a.txt"), env)
+        outcome["broken_write"] = run_agy_guard(interpreter, launchers["broken"], tool("write_file", workspace / "a.txt"), env)
+        outcome["broken_read"] = run_agy_guard(interpreter, launchers["broken"], tool("read_file", workspace / "a.txt"), env)
+    outcome["summary"] = (f"healthy={outcome['healthy']} fault_write={outcome['fault_write']} fault_read={outcome['fault_read']} "
+                          f"broken_write={outcome['broken_write']} broken_read={outcome['broken_read']} matches_source={outcome['matches_source']}")
+    outcome["passed"] = (outcome["healthy"], outcome["fault_write"], outcome["fault_read"], outcome["broken_write"], outcome["broken_read"],
+                         outcome["matches_source"]) == ("block", "guard_fault", "allow", "guard_fault", "allow", True)
+    return outcome
+
+
 def probe_installed(codex_home: Path, interpreter: str) -> dict[str, Any]:
     installed = codex_home / "hooks" / "harness_guard.py"
     source = installed.read_text(encoding="utf-8")
@@ -577,11 +781,13 @@ def main(argv: list[str] | None = None) -> int:
             sub.add_argument("--codex-home", type=Path, help="Codex home whose Guard receipt to read (default: $CODEX_HOME or ~/.codex)")
             sub.add_argument("--claude-home", type=Path, help="Claude Code configuration directory whose Guard receipt and settings to read (default: $CLAUDE_CONFIG_DIR or ~/.claude)")
             sub.add_argument("--repo", type=Path, help="Claude Code hosts: a repository whose settings files are read for the owner's switch too")
+            sub.add_argument("--gemini-home", type=Path, help="agy-cli: the agy home whose installation and Guard receipt to read (default: ~/.gemini)")
     installed = commands.add_parser("probe-installed")
     installed.add_argument("--host", default="codex-cli", choices=sorted(INSTALLED_PROBES))
     installed.add_argument("--codex-home", type=Path, help="codex-cli: the Codex home that holds the installed Guard")
     installed.add_argument("--repo", type=Path, help="claude-code-local: the repository that holds the installed Guard")
     installed.add_argument("--claude-home", type=Path, help="claude-code-local: the configuration directory that holds the user targets (default: $CLAUDE_CONFIG_DIR or ~/.claude)")
+    installed.add_argument("--gemini-home", type=Path, help="agy-cli: the agy home that holds the installed Guard (default: ~/.gemini)")
     installed.add_argument("--interpreter", default="/usr/bin/python3")
     installed.add_argument("--record", action="store_true")
     installed.add_argument("--host-version")
@@ -628,12 +834,14 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         host = probes[probe_id]["host"]
         if args.command == "probe-installed":
-            place = args.repo if args.host in CLAUDE_HOSTS else args.codex_home
+            place = args.repo if args.host in CLAUDE_HOSTS else agy_home_of(args.gemini_home) if args.host in AGY_HOSTS else args.codex_home
             if place is None:
                 print(f"ERROR: probe-installed --host {args.host} needs {'--repo' if args.host in CLAUDE_HOSTS else '--codex-home'}", file=sys.stderr)
                 return 2
             try:
-                if args.host in CLAUDE_HOSTS:
+                if args.host in AGY_HOSTS:
+                    outcome = probe_installed_agy(place, args.interpreter)
+                elif args.host in CLAUDE_HOSTS:
                     outcome = probe_installed_claude(place.expanduser().resolve(), args.interpreter,
                                                      args.claude_home.expanduser() if args.claude_home else None)
                 else:
@@ -645,6 +853,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"guard_sha256={outcome['guard_sha256']} matches_source={outcome['matches_source']} interpreter={outcome['interpreter']}")
             for item in outcome.get("differences", []):
                 print(f"not the build of this checkout: {item}")
+            for item in outcome.get("installation_problems", []):
+                print(f"installation problem: {item}")
             if not args.record:
                 return 0 if outcome["passed"] else 1
             result, key_output, guard_sha = ("pass" if outcome["passed"] else "fail"), outcome["summary"], outcome["guard_sha256"][:8]
@@ -654,10 +864,10 @@ def main(argv: list[str] | None = None) -> int:
         else:
             result, key_output, guard_sha, timestamp = args.result, args.key_output, args.guard_sha256, args.timestamp or now_iso()
             build = args.adapter_digest
-            if host in CLAUDE_HOSTS and probes[probe_id].get("kind") != "installed_artifact" and not build:
+            if host in DIGEST_HOSTS and probes[probe_id].get("kind") != "installed_artifact" and not build:
                 # require-receipt counts a receipt only for the adapter build it names.
                 print(f"ERROR: a receipt of {host} must name the adapter build that was probed; pass --adapter-digest "
-                      "<the digest that the installer accepted, e.g. from install_claude_code_guard.py --digest-from-manifest>",
+                      "<the digest that the installer accepted, e.g. from the installer's --digest-from-manifest>",
                       file=sys.stderr)
                 return 2
         host_version = args.host_version or detect_host_version(host, root)
@@ -705,17 +915,21 @@ def main(argv: list[str] | None = None) -> int:
         return 1 if missing or unprobed or other_build else 0
 
     views = [cell_view(data, args.host, function, host_version, datetime.now(timezone.utc)) for function in FUNCTIONS]
-    host_home = args.claude_home if args.host in CLAUDE_HOSTS else args.codex_home
+    host_home = args.claude_home if args.host in CLAUDE_HOSTS else args.gemini_home if args.host in AGY_HOSTS else args.codex_home
     host_home = host_home.expanduser() if host_home else None
     unrecognized = unrecognized_calls(args.host, host_home)
     guard_disabled = guard_owner_disabled(args.host, host_home, args.repo.expanduser().resolve() if args.repo else None)
+    # agy: an installation that cannot run or fail closed is found only from outside agy, so doctor fails on it.
+    problems = agy_installation_problems(agy_home_of(host_home)) if args.host in AGY_HOSTS else []
     for view in views:
         if view["function"] == "restrict":
             view["unrecognized_calls"] = unrecognized
             view["guard_disabled_by_owner"] = guard_disabled
+            if args.host in AGY_HOSTS:
+                view["installation_problems"] = problems
     if args.json:
         print(json.dumps({"host": args.host, "host_version": host_version, "functions": views}, ensure_ascii=False, indent=2))
-        return 0
+        return 1 if problems else 0
     print(f"# DHF conformance: {data['hosts'][args.host]['label']}\n")
     print(f"- host_version: `{host_version or 'unknown'}`")
     print(f"- table: `{TABLE}`; spec: `{data['spec']}`\n")
@@ -745,10 +959,17 @@ def main(argv: list[str] | None = None) -> int:
                   "These write-class calls were recorded, not blocked: find out which tool it was and teach the adapter.")
         elif calls is not None:
             print("- unrecognized calls: 0")
+        if calls is not None and "unclassified" in calls:
+            print(f"- calls of tools that the adapter does not know: {calls['unclassified']} (last: {calls['last_unclassified_tool']}); "
+                  f"guard faults: {calls['guard_faults']}; registration at the last conversation check: {calls['registration']}")
+        for problem in view.get("installation_problems", []):
+            print(f"- INSTALLATION PROBLEM: {problem}")
         if view["note"]:
             print(f"- note: {view['note']}")
         print()
-    return 0
+    if problems:
+        print(f"{len(problems)} installation problem(s): the owner installs the adapter again: python3 scripts/install_agy_guard.py", file=sys.stderr)
+    return 1 if problems else 0
 
 
 if __name__ == "__main__":

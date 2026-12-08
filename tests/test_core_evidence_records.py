@@ -37,7 +37,9 @@ class CoreEvidenceRecordsTest(unittest.TestCase):
         bundle = load_script("build_guard_bundle")
         source = Path("dhf/core/evidence_records.py")
         copies = [copy for origin, copy in bundle.MODULE_COPIES if origin == source]
-        require(len(copies) == 2, f"each adapter that writes evidence carries one copy of the core file: {copies}")
+        adapters = sorted(path.name for path in (ROOT / "dhf" / "adapters").iterdir() if path.is_dir())
+        owners = sorted(copy.parts[2] for copy in copies)
+        require(owners == adapters, f"each adapter that writes evidence carries one copy of the core file: {copies}")
         for copy in copies:
             self.assertEqual((ROOT / copy).read_bytes(), (ROOT / source).read_bytes(),
                              "run: python3 scripts/build_guard_bundle.py --write")
