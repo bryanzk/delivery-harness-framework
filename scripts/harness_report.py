@@ -10,7 +10,7 @@ from pathlib import Path
 from collections.abc import Sequence
 from typing import Any
 
-from harness_feedback import compute_conversion_health, with_malformed_evidence_signal
+from harness_feedback import compute_conversion_health, is_result_record, with_malformed_evidence_signal
 from harness_recover import add_evidence_arguments, resolve_evidence_dir
 
 
@@ -138,7 +138,8 @@ def summarize(events: list[dict[str, Any]], malformed: list[dict[str, Any]], ski
         "malformed_lines": malformed,
         "conversion_health": conversion_health,
         "phase_counts": dict(Counter(str(event.get("phase", "unknown")) for event in filtered)),
-        "event_type_counts": dict(Counter(str(event.get("event_type", "unknown")) for event in filtered)),
+        # A call with a pre-call and a result record counts once.
+        "event_type_counts": dict(Counter(str(event.get("event_type", "unknown")) for event in filtered if not is_result_record(event))),
         "evidence_kind_counts": dict(Counter(str(event.get("evidence_kind", "unknown")) for event in filtered)),
         "failure_class_counts": dict(
             Counter(str(event.get("failure_class", "none")) for event in filtered if event.get("failure_class") not in (None, ""))

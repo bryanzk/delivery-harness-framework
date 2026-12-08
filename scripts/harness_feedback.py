@@ -19,6 +19,15 @@ def _present(value: Any) -> bool:
     return True
 
 
+def is_result_record(event: dict[str, Any]) -> bool:
+    """True for the second record of a call that has a pre-call record (agy: the observer's line after the Guard's).
+
+    Such a call has two tool_call lines; a count of calls counts only the first.
+    """
+    metadata = event.get("metadata")
+    return _text(event.get("event_type")) == "tool_call" and isinstance(metadata, dict) and metadata.get("output_source") == "post_call"
+
+
 def _is_productive(event: dict[str, Any]) -> bool:
     event_type = _text(event.get("event_type"))
     if event_type == "verification_result":
@@ -31,7 +40,7 @@ def _is_productive(event: dict[str, Any]) -> bool:
 
 
 def _max_repeated_command_count(events: list[dict[str, Any]]) -> int:
-    sorted_events = sorted(events, key=lambda event: _text(event.get("timestamp")))
+    sorted_events = sorted((event for event in events if not is_result_record(event)), key=lambda event: _text(event.get("timestamp")))
     max_count = 0
     current_command = None
     current_count = 0
@@ -69,7 +78,7 @@ def _max_repeated_command_count(events: list[dict[str, Any]]) -> int:
 
 def compute_conversion_health(events: list[dict[str, Any]]) -> dict[str, Any]:
     window_event_count = len(events)
-    tool_call_count = sum(1 for event in events if _text(event.get("event_type")) == "tool_call")
+    tool_call_count = sum(1 for event in events if _text(event.get("event_type")) == "tool_call" and not is_result_record(event))
     productive_events = [event for event in events if _is_productive(event)]
     productive_event_count = len(productive_events)
     repeated_command_count = _max_repeated_command_count(events)

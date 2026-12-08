@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "note": "The fixed list of what the installer of this adapter writes. `mode` is a decimal number: 493 is 0755, 420 is 0644. The installer writes these targets under <gemini home>/dhf, the `dhf` group of <gemini home>/config/hooks.json, a snapshot of that file, and its record directory, and no other place. `__DHF_AGY_DIR__` in the fragment becomes the shell-quoted absolute path of the installed files.",
+  "root": "dhf",
+  "immutable": true,
+  "hooks_file": "config/hooks.json",
+  "registration_key": "dhf",
+  "fragment": "dhf/adapters/agy/hooks.fragment.json",
+  "placeholder": "__DHF_AGY_DIR__",
+  "registration_copy": "registration.json",
+  "snapshot": "install-state/hooks.json.orig",
+  "targets": [
+    {"label": "LAUNCHER", "source": "dhf/adapters/agy/dhf_agy_launcher.py", "target": "dhf_agy_launcher.py", "mode": 420},
+    {"label": "GUARD", "source": "dhf/adapters/agy/dhf_agy_guard.py", "target": "dhf_agy_guard.py", "mode": 420},
+    {"label": "OBSERVER", "source": "dhf/adapters/agy/dhf_agy_observer.py", "target": "dhf_agy_observer.py", "mode": 420},
+    {"label": "EVIDENCE_RECORDS", "source": "dhf/adapters/agy/dhf_evidence_records.py", "target": "dhf_evidence_records.py", "mode": 420}
+  ],
+  "record_dir": "dhf/install-records",
+  "digest_extra": [
+    "dhf/adapters/agy/install-targets.json",
+    "dhf/core/install_transaction.py",
+    "scripts/install_agy_guard.py"
+  ]
+}

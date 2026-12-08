@@ -9,7 +9,7 @@ English: [README.md](README.md)
 ## 现状
 
 - 当前的发布版本是 `v0.7.2`，第一个是 `v0.1.0`。每个发布版本有一个 tag，和一份所有文件的 sha256 清单（`scripts/build_release_manifest.py`）。改动见 `CHANGELOG.md`。
-- 本仓库有：规范、宿主一致性表、不依赖宿主的 Guard 核心、Codex 适配器、Claude Code 适配器和它的安装脚本、packet 与证据的 schema、检查这些内容的工具，以及两个 skill 和它们用到的工作区脚本。
+- 本仓库有：规范、宿主一致性表、不依赖宿主的 Guard 核心、Codex 适配器、Claude Code 适配器和它的安装脚本、agy（Antigravity 命令行）适配器和它的安装脚本、packet 与证据的 schema、检查这些内容的工具，以及两个 skill 和它们用到的工作区脚本。
 - 一致性表里 Codex 格子的 `mechanism` 路径（`codex/hooks/...`、`codex/bin/...`、`scripts/sync_codex_home.sh`）是来源仓库里的路径。在本仓库，适配器在 `dhf/adapters/codex/` 下；`scripts/sync_codex_home.sh` 这个脚本不在本仓库。
 - 规范 `docs/dhf-spec.md` 用中文写。`docs/dhf-spec.en.md` 是它的英文译本，逐行对应。中文文本是权威来源。
 
@@ -54,17 +54,21 @@ python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-versio
 | `docs/dhf-conformance.json` | 宿主一致性表：格子、探针、回执 |
 | `docs/adapters/codex.md` | Codex 适配器：有哪些文件，怎么安装，不覆盖什么（英文） |
 | `docs/adapters/claude-code.md` | Claude Code 适配器：覆盖什么，不覆盖什么（英文） |
+| `docs/adapters/agy.md` | agy（Antigravity 命令行）适配器：覆盖什么，怎么安装，不覆盖什么（英文） |
 | `dhf/core/` | 不依赖宿主的 Guard 核心、governed 档的 shell 规则、owner 声明的记录、取证记录，和会话续接 |
 | `dhf/adapters/codex/` | Codex 适配器：hook、`codex-task`、运行时文件和 hook 登记 |
 | `dhf/adapters/claude_code/` | Claude Code 适配器和它的 hook 登记 |
+| `dhf/adapters/agy/` | agy 适配器：外层启动器、Guard、观察器和 hook 登记 |
 | `schemas/` | DHF packet 和证据记录的 JSON schema |
 | `skills/delivery-harness-framework/` | 生命周期 skill：各阶段的门、模板、skill 对照表（`references/skill-map.md`） |
 | `skills/committee-review-loop/` | 按校准过的目标分数评审和修改一份输出的 skill |
 | `scripts/harness_*.py` | 生命周期 skill 用到的七个工作区脚本：续接、检查点、需求、多 agent 分工、报告 |
 | `scripts/dhf_conformance.py` | 检查和读取一致性表；记录回执 |
 | `scripts/codex_host_probes.py` | 在已安装的 Codex 上运行 Codex 适配器的宿主探测 |
+| `scripts/agy_host_probes.py` | 在已安装的 agy 上运行 agy 适配器的宿主探测 |
 | `scripts/build_guard_bundle.py` | 检查每个适配器带的是不是当前的核心 |
 | `scripts/install_claude_code_guard.py` | 把 Claude Code 适配器装进一个仓库 |
+| `scripts/install_agy_guard.py` | 把 agy 适配器装到这台机器上 |
 | `scripts/hook_registration.py` | 检查 Codex 的 `config.toml` 里的 hook 登记 |
 | `scripts/validate_dhf_packet.py` | 校验 DHF packet |
 | `scripts/build_release_manifest.py` | 生成和核对发布版本的 sha256 清单 |
@@ -79,11 +83,14 @@ python3 -m unittest discover -s tests                      # 全部测试
 python3 scripts/dhf_conformance.py check                   # 一致性表自洽
 python3 scripts/build_guard_bundle.py --check              # 适配器带的是当前核心
 python3 scripts/install_claude_code_guard.py --repo <path> # 只报告；--write 要带 --digest
+python3 scripts/install_agy_guard.py                       # 只报告；--write 要带 --digest
 python3 scripts/validate_dhf_packet.py <packet.json>       # 校验一个 packet
 python3 scripts/build_release_manifest.py build            # 每个受 Git 跟踪的文件的 sha256
 ```
 
 仓库的 `.claude/settings.json` 是控制文件。只有那个仓库的 owner 授权后，才能带 `--write` 运行安装脚本。
+
+agy 适配器装在 `~/.gemini/` 里，对这台机器上每个 agy 会话生效。`~/.gemini/` 是控制面：只有这台机器的 owner 带 `--write` 运行安装脚本，卸载也是（`docs/adapters/agy.md` 的 "Install" 一节）。
 
 Codex 适配器没有安装脚本。`docs/adapters/codex.md` 写了安装步骤和检查安装结果的命令。`~/.codex` 是控制面：只有这台机器的 owner 往里安装。
 
