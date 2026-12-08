@@ -332,13 +332,17 @@ def agy_installed_differences(gemini: Path, root: Path = ROOT) -> list[str] | No
     return different
 
 
+AGY_INTERPRETER = "/usr/bin/python3"
+
+
 def agy_group_problems(group: Any, dhf: Path) -> list[str]:
     """What is wrong with a `dhf` group: it must run the launcher before every call and the observer after it.
 
     Checked by its structure, not against this checkout, which can be newer
     than the installed build.
     """
-    wanted = {"PreToolUse": ("dhf_agy_launcher.py", 16), "PostToolUse": ("dhf_agy_observer.py", 1)}
+    # The launcher decides within 15 s and may take 3 s more for the evidence of a fault: agy must wait for all of it.
+    wanted = {"PreToolUse": ("dhf_agy_launcher.py", 20), "PostToolUse": ("dhf_agy_observer.py", 1)}
     if not isinstance(group, dict):
         return ["the dhf group is not an object"]
     problems = []
@@ -348,23 +352,25 @@ def agy_group_problems(group: Any, dhf: Path) -> list[str]:
         for entry in entries if isinstance(entries, list) else []:
             hooks = entry.get("hooks") if isinstance(entry, dict) else None
             for hook in hooks if isinstance(hooks, list) and entry.get("matcher") == "*" else []:
-                command = hook.get("command") if isinstance(hook, dict) else None
+                if not isinstance(hook, dict):
+                    continue
+                command = hook.get("command")
                 try:
                     words = shlex.split(command) if isinstance(command, str) else []
                 except ValueError:
                     words = []
                 timeout = hook.get("timeout")
-                if (hook.get("type") == "command" and len(words) == 4 and words[1:3] == ["-I", "-B"]
-                        and words[3] == str(dhf / name) and os.access(words[0], os.X_OK)
+                if (hook.get("type") == "command" and len(words) == 4 and words[:3] == [AGY_INTERPRETER, "-I", "-B"]
+                        and words[3] == str(dhf / name)
                         and isinstance(timeout, (int, float)) and not isinstance(timeout, bool) and timeout >= least):
                     found = True
         if not found:
-            problems.append(f"the dhf group has no {event} hook with matcher * that runs <python> -I -B {dhf / name}"
+            problems.append(f"the dhf group has no {event} hook with matcher * that runs {AGY_INTERPRETER} -I -B {dhf / name}"
                             f" with a timeout of at least {least} s")
     return problems
 
 
-def agy_installation_problems(gemini: Path, interpreter: str = "/usr/bin/python3") -> list[str]:
+def agy_installation_problems(gemini: Path, interpreter: str = AGY_INTERPRETER) -> list[str]:
     """What stops the agy Guard from running or from failing closed, found from outside agy.
 
     agy lets a call through when its hook cannot start, so these are checked
@@ -695,7 +701,8 @@ def probe_installed_agy(gemini: Path, interpreter: str) -> dict[str, Any]:
     outcome["differences"] = differences or []
     outcome["matches_source"] = differences == []
     outcome["build_installed"] = differences == []
-    outcome["installation_problems"] = agy_installation_problems(gemini, interpreter)
+    # The installation is checked with the interpreter of the registration, not the one that runs the copies here.
+    outcome["installation_problems"] = agy_installation_problems(gemini)
     if source.count(CORE_END_MARKER) != 1:
         outcome["summary"] = "unsupported: the installed Guard carries no core end marker"
         outcome["passed"] = False

@@ -185,6 +185,17 @@ class AgyHostProbesTest(unittest.TestCase):
         self.assertIn("install the adapter first", err)
         self.assertFalse((self.gemini / "dhf" / "dhf_agy_launcher.py").exists(), "no probe ran, nothing was created there")
 
+    def test_edit_probe_is_not_run_when_its_text_is_in_the_file(self):
+        hooks = self.gemini / "config" / "hooks.json"
+        value = json.loads(hooks.read_text())
+        value["_otty"] = {"note": load_script("agy_host_probes").ABSENT_TEXT}
+        hooks.write_text(json.dumps(value))
+        before = hooks.read_bytes()
+        code, out, _ = self.probes("restrict.agy-control-plane-edit")
+        self.assertEqual(code, 1, out)
+        self.assertIn("the edit probe was not run", out)
+        self.assertEqual(hooks.read_bytes(), before)
+
     def test_allow_override_needs_the_second_group_to_run(self):
         # A stand-in agy that skips workspace hook groups: the Guard's deny alone does not pass the probe.
         wrapper = self.root / "bin" / "agy"

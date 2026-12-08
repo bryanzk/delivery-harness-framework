@@ -82,8 +82,8 @@ missing), agy lets every call through. The installed files carry the macOS
 immutable flag, and `dhf_conformance.py doctor --host agy-cli` checks from
 outside agy that the interpreter is there, that each installed file is there
 and compiles, that the flag is set, and that the `dhf` group of the hooks file
-runs the launcher before every call (matcher `*`, a timeout of at least 16
-seconds) and the observer after it, and is the one that the owner installed.
+runs the launcher with `/usr/bin/python3` before every call (matcher `*`, a
+timeout of at least 20 seconds) and the observer after it, and is the one that the owner installed.
 doctor exits 1 when one of these fails.
 
 Other measured facts that the adapter relies on (agy 1.5.25):
@@ -118,7 +118,9 @@ are in a protected directory, and an uninstall keeps them.
 - The observer adds a second `tool_call` record for a call that finished
   (`output_source` `post_call`, the outcome that agy reported). The two lines
   of a call have the same conversation, tool name, and step index.
-  `harness_report.py` and `harness_feedback.py` count such a call once.
+  `harness_report.py` and `harness_feedback.py` count such a call once. They
+  count a call by its pre-call record, so a call whose pre-call record could
+  not be written is not counted.
 - Never recorded: file content, replacement text, the command text (only its
   length and a short hash), the tool result, the error text, a subagent's
   prompt or message, the user's last input. The transcript is never read.
@@ -212,5 +214,11 @@ adapter build. After agy updates itself, run the host probes again.
 - A release stopped from outside (the process killed) between two renames is
   not finished or restored on the next run: an install record may be missing,
   and the installer then refuses the `dhf` group as one that it did not
-  write. The owner removes the `dhf` key by hand and installs again.
+  write. The owner removes the `dhf` key by hand and installs again. An
+  upgrade stopped that way can leave the old registration running a mix of
+  old and new files; doctor and `probe-installed` show that the installed
+  files are not one build.
+- Between the uninstall's last read of the hooks file and the delete of the
+  installed files, another program can still write a `dhf` group back;
+  doctor finds a group whose files are missing.
 - Position, Empower, Contain, Thread: not wired.

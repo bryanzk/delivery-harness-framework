@@ -94,7 +94,10 @@ class AgyConformanceTest(unittest.TestCase):
         installed = hooks["dhf"]
         for group in ({}, None, {"PreToolUse": installed["PreToolUse"]},
                       {**installed, "PreToolUse": [{"matcher": "write_file", "hooks": installed["PreToolUse"][0]["hooks"]}]},
-                      {**installed, "PreToolUse": [{"matcher": "*", "hooks": [dict(installed["PreToolUse"][0]["hooks"][0], timeout=5)]}]}):
+                      {**installed, "PreToolUse": [{"matcher": "*", "hooks": [dict(installed["PreToolUse"][0]["hooks"][0], timeout=16)]}]},
+                      {**installed, "PreToolUse": [{"matcher": "*", "hooks": [None]}]},
+                      {**installed, "PreToolUse": [{"matcher": "*", "hooks": [dict(installed["PreToolUse"][0]["hooks"][0],
+                          command=installed["PreToolUse"][0]["hooks"][0]["command"].replace("/usr/bin/python3", "/usr/bin/env python3"))]}]}):
             with self.subTest(group=group):
                 (self.gemini / "config" / "hooks.json").write_text(json.dumps(dict(hooks, dhf=group)))
                 (self.gemini / "dhf" / "registration.json").write_text(json.dumps(group))
