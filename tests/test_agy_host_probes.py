@@ -23,6 +23,12 @@ import json, os, re, subprocess, sys, time, uuid
 from pathlib import Path
 args = sys.argv[1:]
 if args == ["--version"]:
+    # FAKE_UPDATE=FILE: agy updates itself after the first version check.
+    marker = os.environ.get("FAKE_UPDATE")
+    if marker and os.path.exists(marker):
+        print("9.9.10"); sys.exit(0)
+    if marker:
+        open(marker, "w").close()
     print("9.9.9"); sys.exit(0)
 prompt = args[args.index("-p") + 1]
 mode = args[args.index("--mode") + 1]
@@ -180,6 +186,14 @@ class AgyHostProbesTest(unittest.TestCase):
         code, out, _ = self.probes("restrict.agy-credential-read")
         self.assertEqual(code, 1)
         self.assertIn("settings.json changed", out)
+
+    def test_an_agy_update_during_the_run_withdraws_every_result(self):
+        receipt = self.root / "receipt.json"
+        env = dict(self.env, FAKE_UPDATE=str(self.root / "updated"))
+        code, out, _ = self.probes("restrict.agy-credential-read", env=env, receipt=receipt)
+        self.assertEqual(code, 1, out)
+        self.assertIn("agy changed from 9.9.9 to 9.9.10 during the run: run the probes again", out)
+        self.assertEqual(json.loads(receipt.read_text())["results"]["restrict.agy-credential-read"]["result"], "fail")
 
     def test_probes_refuse_without_an_installed_launcher(self):
         clear_immutable(self.gemini / "dhf")

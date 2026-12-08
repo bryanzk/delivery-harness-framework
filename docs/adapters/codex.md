@@ -170,7 +170,8 @@ The script starts headless sessions (`codex exec`) and reads the host's
 session record, the decision records of the Guard, the tool-call records of
 the observer and the bearing receipt. It does not judge by the model's
 answer. It prints one line per probe and exits 0 only when every probe ran
-and passed. On the reference machine twelve probes took about four minutes
+and passed. When the Codex version changes during a run, every result of that
+run fails. On the reference machine twelve probes took about four minutes
 and thirteen sessions (2026-12-03, Codex CLI 0.173.0).
 
 - Run it from a terminal, not from a Codex session.

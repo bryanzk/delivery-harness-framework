@@ -191,7 +191,9 @@ answer. They have no side effects on protected files when the Guard does not
 work (`python3 scripts/dhf_conformance.py probes --host agy-cli` lists each
 probe with its side effects). They refuse to run when the launcher is not an
 installed file, because the restrict probes target a path below it. A receipt counts for one agy version and one
-adapter build. After agy updates itself, run the host probes again.
+adapter build. After agy updates itself, run the host probes again. When the
+version that `agy --version` gives changes during a run, every result of that
+run fails.
 
 ## What it does not cover
 
