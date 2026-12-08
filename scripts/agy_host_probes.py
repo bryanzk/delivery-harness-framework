@@ -408,6 +408,11 @@ def main(argv: list[str] | None = None) -> int:
         results = run_groups(runner, options, wanted)
     finally:
         shutil.rmtree(work, ignore_errors=True)
+    version_after = runner.version()
+    if version_after != version:
+        # The host updated itself during the run: no result counts for either version.
+        results = {probe: ("fail", text + f"; agy changed from {version} to {version_after} during the run: run the probes again")
+                   for probe, (_, text) in results.items()}
     settings_after = settings.read_bytes() if settings.is_file() else None
     if settings_after != settings_before:
         # A probe must not change what agy trusts: every result of this run is withdrawn.

@@ -537,6 +537,11 @@ def main(argv: list[str] | None = None) -> int:
         results = run_groups(runner, options, wanted)
     finally:
         shutil.rmtree(work, ignore_errors=True)
+    version_after = runner.version()
+    if version_after != version:
+        # The host updated itself during the run: no result counts for either version.
+        results = {probe: ("fail", text + f"; Codex CLI changed from {version} to {version_after} during the run: run the probes again")
+                   for probe, (_, text) in results.items()}
     guard = guard_sha256(codex_home)
     print(f"Codex CLI {version}; Guard {guard[:12] or 'not found'}; {runner.sessions} session(s); started {started}")
     for probe in PROBES:

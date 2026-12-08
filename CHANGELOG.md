@@ -35,6 +35,15 @@ Opus 5.5. No change to a hook, a Guard, an adapter, or the installer.
 - Host check of the new skill: Codex loaded it on 2026-12-07 (`verified_on`
   in `routed-skills.json`). Claude Code is not checked yet (`null`).
 
+Host probes:
+
+- `scripts/agy_host_probes.py` and `scripts/codex_host_probes.py` read the
+  host version again at the end of a run. When it changed during the run,
+  every result of the run fails, and the text says to run the probes again.
+  On 2026-12-08 agy updated itself from 1.5.25 to 1.5.26 during a session of
+  probe runs. A run that spans an update does not show which version a result
+  is for.
+
 ## v0.8.0
 
 The adapter for agy (Antigravity CLI), Restrict and Observe (SHI-644). The

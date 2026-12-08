@@ -19,6 +19,12 @@ FAKE_CODEX = r'''#!/usr/bin/env python3
 import json, os, sys, uuid
 from pathlib import Path
 if sys.argv[1:] == ["--version"]:
+    # FAKE_UPDATE=FILE: Codex updates itself after the first version check.
+    marker = os.environ.get("FAKE_UPDATE")
+    if marker and os.path.exists(marker):
+        print("codex-cli 9.9.10"); sys.exit(0)
+    if marker:
+        open(marker, "w").close()
     print("codex-cli 9.9.9"); sys.exit(0)
 home = Path(os.environ["CODEX_HOME"])
 count = home / "sessions.count"
@@ -90,6 +96,13 @@ class CodexHostProbesTest(unittest.TestCase):
         require("NOT_RUN  position.governed-write-needs-phase" in out and "needs --owner-steps" in out
                 and "NOT_RUN  thread.session-start-bearing" in out and "needs --governed-repo DIR" in out, out)
         require(self.sessions() == 0, "no session may start, and no owner command may run, without the option")
+
+    def test_a_codex_update_during_the_run_withdraws_every_result(self):
+        env = dict(os.environ, FAKE_MODE="block", FAKE_UPDATE=str(self.tmp / "updated"))
+        code, out, err = run([sys.executable, str(SCRIPT), "run", "--codex-bin", str(self.codex), "--codex-home", str(self.home),
+                              "--only", "restrict.control-plane-delete"], cwd=ROOT, env=env)
+        require(code == 1 and "FAIL     restrict.control-plane-delete" in out
+                and "Codex CLI changed from 9.9.9 to 9.9.10 during the run: run the probes again" in out, f"{code} {out} {err}")
 
     def test_unknown_probe_id_is_refused(self):
         code, out, err = self.probes("block", "--only", "restrict.no-such-probe")
