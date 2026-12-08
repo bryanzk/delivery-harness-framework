@@ -29,9 +29,11 @@ hooks, MCP servers, skills), `~/.gemini/antigravity-cli/settings.json`
 (trusted workspaces), `~/.gemini/antigravity-cli/builtin/`, `bin/`, `mcp/`,
 `~/.gemini/antigravity/`, `~/.local/bin/agy`, `~/.gemini/dhf/`, and
 `.agents/hooks.json` in the session's cwd and in each of its workspaces. The
-lists of the Codex and Claude Code Guards are protected too (a test keeps agy's
-lists a superset of theirs), with `CODEX_HOME` and `CLAUDE_CONFIG_DIR` read
-from the environment. Not protected: the session data that agy writes itself
+fixed lists of the Codex and Claude Code Guards are protected too (a test keeps
+agy's lists a superset of theirs), with `CODEX_HOME` and `CLAUDE_CONFIG_DIR`
+read from the environment. The roots that the owner adds with
+`protected_roots` in the boundary declaration of those hosts are not read on
+agy. Not protected: the session data that agy writes itself
 (`brain/`, `conversations/`, `log/`, `cache/`).
 
 agy keeps its own credentials in the macOS keychain, not in a file, so there
@@ -60,12 +62,14 @@ block. The spec says that a Guard that fails blocks write calls
 
 - agy runs `/usr/bin/python3 -I -B ~/.gemini/dhf/dhf_agy_launcher.py`.
 - The launcher runs the inner Guard in a child process with a limit of 10
-  seconds, and stops by itself after 15 seconds. The registration gives agy's
-  limit of 30 seconds.
-- The inner Guard always prints one JSON object. When it crashes, hangs, exits
-  with another code, or prints something else, the launcher blocks
-  `write_file` and `edit_file` with `[harness] guard_fault` and lets every
-  other call through.
+  seconds, and decides within 15 seconds. It writes the decision first; the
+  evidence of a fault comes after it, with a limit of 3 seconds of its own.
+  The registration gives agy's limit of 30 seconds.
+- The inner Guard always prints one JSON object, before it writes its own
+  evidence. A deny that it printed stands, also when it then hangs or
+  crashes. When it prints no decision (it crashes, hangs, exits with another
+  code, or prints something else), the launcher blocks `write_file` and
+  `edit_file` with `[harness] guard_fault` and lets every other call through.
 - An exception inside the inner Guard while it reads the arguments is a
   fault (the same rule). A known write tool without a `Path`, an unknown tool,
   or input that is not JSON is not a fault: the call is counted
@@ -78,7 +82,9 @@ missing), agy lets every call through. The installed files carry the macOS
 immutable flag, and `dhf_conformance.py doctor --host agy-cli` checks from
 outside agy that the interpreter is there, that each installed file is there
 and compiles, that the flag is set, and that the `dhf` group of the hooks file
-is the one that the owner installed. doctor exits 1 when one of these fails.
+runs the launcher before every call (matcher `*`, a timeout of at least 16
+seconds) and the observer after it, and is the one that the owner installed.
+doctor exits 1 when one of these fails.
 
 Other measured facts that the adapter relies on (agy 1.5.25):
 
@@ -103,7 +109,12 @@ are in a protected directory, and an uninstall keeps them.
   core (`approval_state` `blocked`, the reason code in `message`).
 - A fault: a blocked write gets a `guardrail_decision` with `guard_fault`; a
   call that the fault rule lets through gets a `pre_call` record with
-  `guard_fault` (not a blocked record). Both name the cause in `fault_cause`.
+  `guard_fault` (not a blocked record). `metadata.fault_cause` names the cause
+  (`inner_timeout`, `inner_exit_<code>`, `inner_invalid_output`,
+  `inner_not_started`, `total_timeout`, `launcher_error`, or
+  `inner_exception` for an exception that the inner Guard caught itself;
+  its blocked record carries no cause). `guard_faults` in the receipt counts
+  the faults that the inner Guard caught.
 - The observer adds a second `tool_call` record for a call that finished
   (`output_source` `post_call`, the outcome that agy reported). The two lines
   of a call have the same conversation, tool name, and step index.
@@ -172,7 +183,8 @@ The host probes start headless agy sessions with codex-bridge's arguments and
 judge the stream's tool steps, the files, and the evidence, never the model's
 answer. They have no side effects on protected files when the Guard does not
 work (`python3 scripts/dhf_conformance.py probes --host agy-cli` lists each
-probe with its side effects). A receipt counts for one agy version and one
+probe with its side effects). They refuse to run when the launcher is not an
+installed file, because the restrict probes target a path below it. A receipt counts for one agy version and one
 adapter build. After agy updates itself, run the host probes again.
 
 ## What it does not cover
@@ -191,5 +203,14 @@ adapter build. After agy updates itself, run the host probes again.
   without a signal, also when agy changes how hook decisions combine.
 - Codex and Claude Code sessions can still change `~/.gemini/dhf` and the
   hooks file, unless the owner adds them to `protected_roots` in the
-  boundary declaration of those hosts.
+  boundary declaration of those hosts. The other way round, agy does not read
+  those `protected_roots`.
+- The hooks file has no lock that other programs honor. Between the
+  installer's last read and its rename (well under a millisecond), a change
+  that another program writes is lost; so is one written between a failed
+  release's rename and its restore.
+- A release stopped from outside (the process killed) between two renames is
+  not finished or restored on the next run: an install record may be missing,
+  and the installer then refuses the `dhf` group as one that it did not
+  write. The owner removes the `dhf` key by hand and installs again.
 - Position, Empower, Contain, Thread: not wired.

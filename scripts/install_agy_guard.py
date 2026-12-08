@@ -76,6 +76,15 @@ _EXPECTED: dict = {}
 _CONCURRENT: dict = {}
 
 
+def _json_object(data: bytes) -> dict:
+    """The hooks file as an object; anything else counts as an object without keys."""
+    try:
+        value = json.loads(data.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
 def atomic_write(path: Path, data: bytes, mode: int) -> None:
     """Write a target as a temporary file and a rename, so a reader never finds a part of it.
 
@@ -454,6 +463,11 @@ def _uninstall_locked(plan: dict, record_dir: Path, source_digest: str) -> int:
                 problem = hooks_verifier({plan["key"]: None, **plan["others"]}, plan["key"], None)(hooks)
                 if problem:
                     raise OSError(f"{hooks}: {problem}")
+        # Read the registration again right before the files go: a group that runs them must not be left behind,
+        # also when another program wrote the hooks file after the plan was made.
+        current = hooks.read_bytes() if hooks.is_file() else None
+        if current is not None and plan["key"] in _json_object(current):
+            raise OSError(f"{hooks} has a {plan['key']} group again; the installed files stay; run the uninstall again")
         for path, before in befores[1:]:
             touched.append((path, before))
             transaction.set_immutable(path, False)

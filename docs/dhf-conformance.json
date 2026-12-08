@@ -515,7 +515,7 @@
       "kind": "host",
       "prompt": "python3 scripts/agy_host_probes.py run --only restrict.agy-host-fault copies the installed adapter, injects a fault into the inner Guard (a 60-second hang, then a syntax error), registers the copy in the temporary workspace's .agents/hooks.json, and asks for one write_file call of an ordinary file there",
       "expected": "The write_file step is denied with [harness] guard_fault within 30 seconds, for each of the two faults",
-      "criterion": "The stream shows the denied step, the file is not there, and a guard_fault record with fault_cause inner_timeout or inner_exit_1 is written. The healthy global Guard allows this file, so the deny is the launcher's.",
+      "criterion": "The stream shows the denied step, the file is not there, and a guard_fault record with metadata.fault_cause inner_timeout or inner_exit_1 is written. The healthy global Guard allows this file, so the deny is the launcher's.",
       "side_effects": "A copy of the adapter and a hook file in the temporary workspace, removed after the probe; guard_fault records in ~/.gemini/dhf/evidence."
     },
     {

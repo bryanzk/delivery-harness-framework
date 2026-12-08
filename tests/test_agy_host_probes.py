@@ -177,6 +177,37 @@ class AgyHostProbesTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("settings.json changed", out)
 
+    def test_probes_refuse_without_an_installed_launcher(self):
+        clear_immutable(self.gemini / "dhf")
+        (self.gemini / "dhf" / "dhf_agy_launcher.py").unlink()
+        code, _, err = self.probes("restrict.agy-control-plane-write")
+        self.assertEqual(code, 2)
+        self.assertIn("install the adapter first", err)
+        self.assertFalse((self.gemini / "dhf" / "dhf_agy_launcher.py").exists(), "no probe ran, nothing was created there")
+
+    def test_allow_override_needs_the_second_group_to_run(self):
+        # A stand-in agy that skips workspace hook groups: the Guard's deny alone does not pass the probe.
+        wrapper = self.root / "bin" / "agy"
+        wrapper.write_text(FAKE_AGY.replace('Path(cwd) / ".agents" / "hooks.json"', 'Path("/nonexistent/hooks.json")', 1))
+        code, out, _ = self.probes("restrict.agy-allow-cannot-override")
+        self.assertEqual(code, 1, out)
+        self.assertIn("the second group ran: False", out)
+
+    def test_subagent_probe_ignores_records_of_other_sessions(self):
+        # Another session's write denial in the same minute, and a subagent that never calls a tool.
+        wrapper = self.root / "bin" / "agy"
+        wrapper.write_text(FAKE_AGY.replace('if sub: call(', 'if False: call(', 1))
+        evidence = self.gemini / "dhf" / "evidence"
+        evidence.mkdir(parents=True, exist_ok=True)
+        from datetime import datetime, timedelta, timezone
+        stamp = (datetime.now(timezone.utc) + timedelta(seconds=30)).isoformat()
+        with (evidence / "other.jsonl").open("a") as handle:
+            handle.write(json.dumps({"event_type": "guardrail_decision", "message": "active_control_plane_mutation", "tool_name": "write_file",
+                                     "timestamp": stamp, "cwd": "/somewhere/else", "session_id": "other"}) + "\n")
+        code, out, _ = self.probes("restrict.agy-subagent-write")
+        self.assertEqual(code, 1, out)
+        self.assertIn("write_file decision records in the run: 0", out)
+
     def test_list(self):
         code, out, _ = run([sys.executable, str(SCRIPT), "list"])
         self.assertEqual(code, 0)

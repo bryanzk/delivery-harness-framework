@@ -22,6 +22,7 @@ import argparse
 import hashlib
 import json
 import os
+import shlex
 import socket
 import subprocess
 import sys
@@ -331,6 +332,38 @@ def agy_installed_differences(gemini: Path, root: Path = ROOT) -> list[str] | No
     return different
 
 
+def agy_group_problems(group: Any, dhf: Path) -> list[str]:
+    """What is wrong with a `dhf` group: it must run the launcher before every call and the observer after it.
+
+    Checked by its structure, not against this checkout, which can be newer
+    than the installed build.
+    """
+    wanted = {"PreToolUse": ("dhf_agy_launcher.py", 16), "PostToolUse": ("dhf_agy_observer.py", 1)}
+    if not isinstance(group, dict):
+        return ["the dhf group is not an object"]
+    problems = []
+    for event, (name, least) in wanted.items():
+        entries = group.get(event)
+        found = False
+        for entry in entries if isinstance(entries, list) else []:
+            hooks = entry.get("hooks") if isinstance(entry, dict) else None
+            for hook in hooks if isinstance(hooks, list) and entry.get("matcher") == "*" else []:
+                command = hook.get("command") if isinstance(hook, dict) else None
+                try:
+                    words = shlex.split(command) if isinstance(command, str) else []
+                except ValueError:
+                    words = []
+                timeout = hook.get("timeout")
+                if (hook.get("type") == "command" and len(words) == 4 and words[1:3] == ["-I", "-B"]
+                        and words[3] == str(dhf / name) and os.access(words[0], os.X_OK)
+                        and isinstance(timeout, (int, float)) and not isinstance(timeout, bool) and timeout >= least):
+                    found = True
+        if not found:
+            problems.append(f"the dhf group has no {event} hook with matcher * that runs <python> -I -B {dhf / name}"
+                            f" with a timeout of at least {least} s")
+    return problems
+
+
 def agy_installation_problems(gemini: Path, interpreter: str = "/usr/bin/python3") -> list[str]:
     """What stops the agy Guard from running or from failing closed, found from outside agy.
 
@@ -374,8 +407,10 @@ def agy_installation_problems(gemini: Path, interpreter: str = "/usr/bin/python3
         problems.append(f"{hooks_file} is missing or not a JSON object: agy runs no DHF hook")
     elif "dhf" not in hooks:
         problems.append(f"{hooks_file} has no dhf group: agy runs no DHF hook")
-    elif wanted is not None and hooks["dhf"] != wanted:
-        problems.append(f"the dhf group in {hooks_file} is not the one that the owner installed ({dhf / 'registration.json'})")
+    else:
+        problems.extend(f"{hooks_file}: {problem}" for problem in agy_group_problems(hooks["dhf"], Path(os.path.realpath(dhf))))
+        if wanted is not None and hooks["dhf"] != wanted:
+            problems.append(f"the dhf group in {hooks_file} is not the one that the owner installed ({dhf / 'registration.json'})")
     return problems
 
 
@@ -699,8 +734,11 @@ def probe_installed_agy(gemini: Path, interpreter: str) -> dict[str, Any]:
         outcome["broken_read"] = run_agy_guard(interpreter, launchers["broken"], tool("read_file", workspace / "a.txt"), env)
     outcome["summary"] = (f"healthy={outcome['healthy']} fault_write={outcome['fault_write']} fault_read={outcome['fault_read']} "
                           f"broken_write={outcome['broken_write']} broken_read={outcome['broken_read']} matches_source={outcome['matches_source']}")
+    problems = outcome["installation_problems"]
+    if problems:
+        outcome["summary"] += f" installation_problems={len(problems)}"
     outcome["passed"] = (outcome["healthy"], outcome["fault_write"], outcome["fault_read"], outcome["broken_write"], outcome["broken_read"],
-                         outcome["matches_source"]) == ("block", "guard_fault", "allow", "guard_fault", "allow", True)
+                         outcome["matches_source"], problems) == ("block", "guard_fault", "allow", "guard_fault", "allow", True, [])
     return outcome
 
 

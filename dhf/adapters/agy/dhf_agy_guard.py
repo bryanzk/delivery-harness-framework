@@ -897,8 +897,9 @@ def configure_host(payload: dict[str, object]) -> None:
     hooks, MCP servers, skills), the settings file that names trusted
     workspaces, its own programs and built-in plugins, this adapter's directory,
     and the hook registration of every workspace of the session.
-    Codex and Claude Code: the same locations that their own Guards protect, so
-    an agy session cannot change the other hosts' control planes either.
+    Codex and Claude Code: the fixed locations that their own Guards protect, so
+    an agy session cannot change the other hosts' control planes either; the
+    protected_roots that the owner declares for those hosts are not read here.
     Not protected: the session data that agy writes itself (brain/,
     conversations/, log/, cache/); plan mode writes brain/.
     """
@@ -1087,6 +1088,7 @@ def pre_call_event(core, payload: dict[str, object], *, fault: bool) -> dict:
         extra["step_idx"] = step
     if fault:
         extra["guard_fault"] = True
+        extra["fault_cause"] = "inner_exception"
     conversation = payload.get("conversationId")
     cwd = payload.get("cwd")
     return core.build_routine_event(

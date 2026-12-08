@@ -203,6 +203,9 @@ class AgyGuardTest(AgyCase):
                 self.assertNotIn(f'"{name}"', adapter_part, f"{path.name} reads {name}")
 
 
+DOC = '    """Leave the evidence of a fault. Never raises: evidence must not change the decision."""\n    try:\n'
+
+
 class AgyFaultTest(AgyCase):
     """The Guard fault rule (docs/dhf-spec.md, section 8): a Guard that fails blocks writes and lets the rest through."""
 
@@ -234,9 +237,12 @@ class AgyFaultTest(AgyCase):
         self.assertEqual(len(blocks), 2, faults)
         self.assertEqual(len(allows), allowed_faults, faults)
         self.assertTrue(all(event["approval_state"] == "unknown" for event in allows), "a call that the fault rule lets through is not recorded as blocked")
+        schema = set(json.loads((ROOT / "schemas" / "evidence.schema.json").read_text())["properties"])
+        for event in faults:
+            self.assertLessEqual(set(event), schema, "the evidence schema allows no other top-level field; the cause goes in metadata")
         if cause:
-            self.assertTrue(all(event.get("fault_cause", event.get("metadata", {}).get("fault_cause")) == cause for event in faults
-                                if "fault_cause" in event or "fault_cause" in event.get("metadata", {})), faults)
+            self.assertTrue(all(event["metadata"].get("fault_cause") == cause for event in faults if "fault_cause" in event.get("metadata", {})), faults)
+            self.assertTrue(any("fault_cause" in event.get("metadata", {}) for event in faults), faults)
 
     def test_exception_while_reading_arguments_is_a_fault(self):
         """An adapter bug is a fault (block writes); a missing argument is not (test_input_that_cannot_be_read...)."""
@@ -268,6 +274,22 @@ class AgyFaultTest(AgyCase):
     def test_inner_guard_that_exits_non_zero(self):
         launcher = self.copy_with({GUARD.name: {"    payload = load_payload()\n    _FAULT": "    os._exit(2)\n    payload = load_payload()\n    _FAULT"}})
         self.assert_fault_rule(launcher, "inner_exit_2")
+
+    def test_a_printed_deny_stands_when_the_guard_then_hangs_or_crashes(self):
+        # The inner Guard prints its decision before it writes evidence: a credential read that it denied stays denied.
+        read = self.payload("read_file", {"Path": str(self.home / ".ssh" / "id_rsa")})
+        emitted = "    _emit(result)\n    try:\n        record_invocation(payload, result)"
+        for after in ("    time.sleep(30)\n", "    os._exit(3)\n"):
+            with self.subTest(after=after.strip()):
+                launcher = self.copy_with({GUARD.name: {emitted: emitted.replace("    try:\n", after + "    try:\n", 1)}}, timeout=1)
+                self.assertEqual(self.verdict(read, launcher), "credential_target_access")
+
+    def test_fault_evidence_cannot_delay_the_decision(self):
+        launcher = self.copy_with({LAUNCHER.name: {DOC: DOC + "        time.sleep(60)\n"}})
+        (launcher.parent / GUARD.name).unlink()
+        started = time.monotonic()
+        self.assertEqual(self.verdict(self.payload("write_file", {"Path": str(self.ws / "a.txt"), "Content": "x"}), launcher), "guard_fault")
+        self.assertLess(time.monotonic() - started, 10, "the evidence of a fault has its own limit of a few seconds")
 
     def test_inner_guard_missing(self):
         launcher = self.copy_with({})

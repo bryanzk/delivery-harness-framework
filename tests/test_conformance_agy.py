@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import stat
 import sys
 import tempfile
 import unittest
@@ -83,6 +84,31 @@ class AgyConformanceTest(unittest.TestCase):
         self.assertIn("dhf_agy_launcher.py does not compile", out)
         if sys.platform == "darwin":
             self.assertIn("has no immutable flag", out)
+
+    def test_doctor_checks_the_group_itself_not_only_its_copy(self):
+        """A copy and a group that agree but run no Guard: both empty, or a group without the launcher."""
+        self.install()
+        clear_immutable(self.gemini / "dhf")
+        (self.gemini / "dhf" / "registration.json").write_text("{}")
+        hooks = json.loads((self.gemini / "config" / "hooks.json").read_text())
+        installed = hooks["dhf"]
+        for group in ({}, None, {"PreToolUse": installed["PreToolUse"]},
+                      {**installed, "PreToolUse": [{"matcher": "write_file", "hooks": installed["PreToolUse"][0]["hooks"]}]},
+                      {**installed, "PreToolUse": [{"matcher": "*", "hooks": [dict(installed["PreToolUse"][0]["hooks"][0], timeout=5)]}]}):
+            with self.subTest(group=group):
+                (self.gemini / "config" / "hooks.json").write_text(json.dumps(dict(hooks, dhf=group)))
+                (self.gemini / "dhf" / "registration.json").write_text(json.dumps(group))
+                problems = conformance.agy_installation_problems(self.gemini)
+                self.assertTrue(any("the dhf group" in problem for problem in problems), problems)
+
+    @unittest.skipUnless(sys.platform == "darwin", "the user immutable flag is a macOS flag")
+    def test_probe_installed_fails_on_an_installation_problem(self):
+        self.install()
+        launcher = self.gemini / "dhf" / "dhf_agy_launcher.py"
+        os.chflags(launcher, os.lstat(launcher).st_flags & ~stat.UF_IMMUTABLE)
+        code, out, _ = self.conformance("probe-installed", "--host", "agy-cli", "--gemini-home", str(self.gemini), "--interpreter", sys.executable)
+        self.assertEqual(code, 1, out)
+        self.assertIn("installation_problems=1", out)
 
     def test_doctor_names_a_missing_interpreter(self):
         self.install()

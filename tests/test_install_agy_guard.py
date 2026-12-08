@@ -266,6 +266,29 @@ class AgyInstallTest(unittest.TestCase):
         if transaction.immutable_supported():
             self.assertTrue(transaction.is_immutable(self.dhf / "dhf_agy_launcher.py"))
 
+    def test_uninstall_keeps_the_files_when_a_group_came_back(self):
+        """The group was already gone when the plan was made, then another program wrote a cached file with it: no group may run missing files."""
+        write(self.hooks, OTTY.decode())
+        self.install()
+        cached = self.hooks.read_bytes()
+        without = json.loads(cached)
+        del without["dhf"]
+        self.hooks.write_text(json.dumps(without))
+        real = transaction.snapshot
+
+        def cache_written_during(path, *args, **kwargs):
+            if Path(path).name == "dhf_agy_launcher.py":
+                self.hooks.write_bytes(cached)
+            return real(path, *args, **kwargs)
+
+        transaction.snapshot = cache_written_during
+        self.addCleanup(setattr, transaction, "snapshot", real)
+        code, _, err = self.uninstall()
+        self.assertEqual(code, 4, err)
+        self.assertIn("has a dhf group again", err)
+        for name in ("dhf_agy_launcher.py", "dhf_agy_guard.py"):
+            self.assertTrue((self.dhf / name).is_file(), name)
+
     @unittest.skipUnless(sys.platform == "darwin", "the user immutable flag is a macOS flag")
     def test_uninstall_removes_files_with_the_immutable_flag(self):
         self.install()
