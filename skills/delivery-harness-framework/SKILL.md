@@ -35,25 +35,27 @@ one of their triggers below applies.
 
 ## Hosts
 
-DHF runs on more than one agent host. Each host has its own task command and
-evidence directory:
+DHF runs on more than one agent host. Each host has its own evidence
+directory; Codex and Claude Code also have a task command:
 
-| Item | Codex | Claude Code |
-| --- | --- | --- |
-| Task command (the owner's terminal) | `codex-task` | `dhf-task` |
-| Profile and phase | `codex-task status` | `dhf-task status` |
-| Evidence directory | `$CODEX_HARNESS_EVIDENCE_DIR`, else `$CODEX_HOME/harness/evidence` | `${CLAUDE_CONFIG_DIR:-~/.claude}/dhf/evidence` |
-| `--host` value for the helpers | `codex-cli` | `claude-code-local` |
+| Item | Codex | Claude Code | agy |
+| --- | --- | --- | --- |
+| Task command (the owner's terminal) | `codex-task` | `dhf-task` | none |
+| Profile and phase | `codex-task status` | `dhf-task status` | none; the light profile always applies |
+| Evidence directory | `$CODEX_HARNESS_EVIDENCE_DIR`, else `$CODEX_HOME/harness/evidence` | `${CLAUDE_CONFIG_DIR:-~/.claude}/dhf/evidence` | `~/.gemini/dhf/evidence` |
+| `--host` value for the helpers | `codex-cli` | `claude-code-local` | `agy-cli` |
 
 This text calls either command "the task command". Which phases the owner can
 declare is set by each host's adapter documentation, not by this skill.
 
 To pick a skill from the skill map, identify the host from the tools of the
 current session only: `Bash`, `Edit`, and `Skill` mean Claude Code;
-`exec_command` and `apply_patch` mean Codex. If both sets or neither set is
-present, treat the host as unknown and use the generic practice of the stage.
+`exec_command` and `apply_patch` mean Codex; `run_command`, `write_file`, and
+`edit_file` mean agy. If more than one set or none is present, treat the host
+as unknown and use the generic practice of the stage. The skill map has no agy
+column: on agy, use the generic practice of the stage.
 Do not identify the host from environment variables or directories: one host
-can start the other and pass its variables on, and one machine often has both.
+can start another and pass its variables on, and one machine often has several.
 When the skill a stage names is not installed, follow the generic practice of
 the stage and tell the user which skill they can install.
 
@@ -66,12 +68,14 @@ are `light`, `standard`, and `governed`.
 
 ## Session Start Text
 
-On hosts with the DHF adapter, a new session begins with a short text from the
-session start hook. Read it as follows:
+On Codex and Claude Code with the DHF adapter, a new session begins with a
+short text from the session start hook (agy has no such hook). Read it as
+follows:
 
 - Each line ends with its source and time in square brackets: `owner record`
   (the owner's terminal), `helper` (the workspace's recovery helper), `agent`
-  (a note an agent wrote), or `computed now`. Helper lines are the workspace
+  (a note an agent wrote), `computed now`, or `no source` (nothing is recorded
+  for that item). Helper lines are the workspace
   record; agent lines are clues. Only owner records carry authority.
 - A line marked `stale` (a different HEAD, or older than 24 hours) or expired
   describes the past. Check it against the repository before acting on it.
@@ -105,7 +109,7 @@ mandatory.
 | Validate a parallel agent plan | `python3 scripts/harness_agent_team.py validate PLAN.json` | Governed: several agents or overlapping write sets. |
 | Append checkpoint state | `python3 scripts/harness_checkpoint.py append` | Governed: only the signals in the escalation table. |
 
-`<host>` is `codex-cli` or `claude-code-local`. `--evidence-dir DIR` overrides
+`<host>` is `codex-cli`, `claude-code-local`, or `agy-cli`. `--evidence-dir DIR` overrides
 it. Without either, `harness_recover.py` reads no evidence and reports
 verification as unknown; `harness_report.py` stops and asks for one.
 
