@@ -14,6 +14,11 @@ Opus 5.5. No change to a hook, a Guard, an adapter, or the installer.
   start hook. The helpers accepted `--host agy-cli` since v0.8.0.
 - The same file: the session start text also marks a line `no source` when
   nothing is recorded for an item, as `dhf/core/bearing.py` writes it.
+- The same file, owner decision 2026-12-08: in `development`, remote changes
+  (push, publish, deploy, writes to external systems) still need approval;
+  read-only network requests such as fetching documentation no longer do. No
+  code read `allow_network`, so the old line was a gate in prose only. The
+  Codex `tool-policy.json` is unchanged.
 
 ## v0.8.0
 

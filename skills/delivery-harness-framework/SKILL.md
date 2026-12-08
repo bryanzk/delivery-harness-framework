@@ -186,7 +186,7 @@ workspace's `docs/harness-state.md` to start one.
 | `research` | Find and verify source context. | Read-only; network only if allowed. | Sources read and cited. |
 | `requirements` | Lock goal, audience, success criteria, scope, constraints, vocabulary. | Read-only. | Success criteria captured; observable and traceable to a test or check. |
 | `planning` | Decide architecture, interfaces, data flow, risks, slices, tests. | Read-only by default. | Decision-complete plan with slice contracts. |
-| `development` | Make scoped repository changes. | Scoped writes; remote and network need approval. | Focused tests for the touched behavior. |
+| `development` | Make scoped repository changes. | Scoped writes. Remote changes (push, publish, deploy, writes to external systems) need approval; read-only network requests such as fetching documentation do not. | Focused tests for the touched behavior. |
 | `validation` | Run tests, smoke checks, evidence capture. | No edits by default. | Fresh evidence: command, exit code, key output, timestamp. |
 | `review` | Inspect diff, risks, behavior, test gaps. | Read-only by default. | Findings, or an explicit no-issue statement. |
 | `ship` | Commit, push, PR, release, deploy, production checks. | Requested release actions only. | Release gates and a rollback note. |
