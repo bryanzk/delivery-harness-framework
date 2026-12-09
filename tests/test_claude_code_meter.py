@@ -53,7 +53,9 @@ class ClaudeCodeMeterTest(unittest.TestCase):
         return run_at_terminal([sys.executable, str(DHF_TASK), *args], self.repo, self.env)
 
     def files(self):
-        return sorted(str(path.relative_to(self.home)) for path in self.home.rglob("*") if path.is_file())
+        """Files under the Claude configuration directory. macOS system Python caches its own bytecode under
+        ~/Library/Caches/com.apple.python, which is the interpreter's, not the hook's."""
+        return sorted(str(path.relative_to(self.home)) for path in self.claude_home.rglob("*") if path.is_file())
 
     # --- registration and source rules ---
 
