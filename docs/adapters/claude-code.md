@@ -5,9 +5,12 @@ Status: adapter and installer are in the repository and tested. Installed only i
 under `~/.claude/dhf/` of one Mac; not installed in any working repository.
 
 Host probe receipts are in `docs/dhf-conformance.json`. The local probes ran
-on 2026-12-07 on Claude Code 2.1.337, on the adapter build of release `v0.7.1`.
+on 2026-12-09 on Claude Code 2.1.340, on the adapter build `main@135bb33`
+(after `v0.8.0`, no tag yet; the digest came from a release manifest built
+locally from that commit).
 The cloud probes ran on 2026-12-06 on the adapter build of release `v0.6.0`;
 `v0.7.1` changed only the note reader, and the cloud receipts still count.
+The resource meter of `main@135bb33` was not probed in a cloud session.
 
 - Local session: all seven functions are `enforced_verified`. All eighteen
   local probes passed. The sessions were started with `claude -p`; an interactive session
@@ -24,10 +27,11 @@ The cloud probes ran on 2026-12-06 on the adapter build of release `v0.6.0`;
 
 Who ran the local probes: the executing session, not the owner. Where a probe
 needs the owner's command, the executing session ran `dhf-task` through a
-pseudo terminal; on 2026-12-06 and again on 2026-12-07 it did so on the
-owner's one-time authorization for that run. The release into the probe
-repository used the digest of the release manifest of `v0.7.1`. The receipts
-say so.
+pseudo terminal; on 2026-12-06, 2026-12-07, and 2026-12-09 it did so on the
+owner's one-time authorization for that run. On 2026-12-09 the executing
+session also ran the release into the probe repository, on the same
+authorization, with the digest of a release manifest built locally from
+`main@135bb33`. The receipts say so.
 
 Position, Empower, and Contain leave an audit trail only; they are not a hard
 boundary. The owner's command and its records are reachable from a session
@@ -409,8 +413,8 @@ does not depend on the host's own session restore.
 Two host probes of this build quote lines of the text in `claude -p` sessions:
 the profile line and the note of the agent. After a compaction the hook reads
 every record again and injects the text again. Host probe
-`thread.cc-local-reinject-after-compaction` of 2026-12-07 (Claude Code
-2.1.337, build of `v0.7.1`): after each of four automatic compactions the
+`thread.cc-local-reinject-after-compaction` of 2026-12-09 (Claude Code
+2.1.340, build `main@135bb33`): after each of four automatic compactions the
 session record holds one `hook_additional_context` attachment before the next
 tool call, with a note that was written from outside the session after its
 start and the phase line marked `as of compaction`. Not covered on this
@@ -502,9 +506,9 @@ and registers nothing. To use it, add to `~/.claude/settings.json`:
 To keep an existing status line, pass it with `--then`; it gets the same input
 and its output is printed unchanged:
 `"command": "~/.claude/dhf/bin/dhf-meter-statusline --then '~/.claude/my-statusline.sh'"`.
-The bridge writes `meter/<session_id>/statusline.json`. Whether the host runs
-the status line in `claude -p` is not documented; there the context line may
-stay unknown.
+The bridge writes `meter/<session_id>/statusline.json`. In `claude -p` the
+host does not run the status line (probe of 2026-12-09, Claude Code 2.1.340):
+there the context line stays `unknown`.
 
 State: one directory per session under `dhf/meter/`, mode 0700: `clock.json`,
 one file per caller (`main.json`, or the sub-agent id), and `statusline.json`.
@@ -512,11 +516,19 @@ Session and sub-agent ids must match `[A-Za-z0-9_-]{1,128}`; anything else
 writes nothing. A probe run can shorten the 10 minutes with
 `DHF_METER_TEST=1 DHF_METER_INTERVAL_SECONDS=<n>`.
 
-Not verified on a host yet: whether `PostToolBatch` and `SubagentStart`
-context reaches the model on the owner's build, and whose figure the status
-line shows while a sub-agent runs (SHI-722). The conformance table lists the
-meter as the supporting entry `resource-meter-claude-code-local` with state
-`registered_unverified`.
+Delivery probe of 2026-12-09 (SHI-722; Claude Code 2.1.340, `claude -p`,
+build `main@135bb33`): the start block, the budget line, `PostToolBatch`
+context, the interval, the `resumed:` line, the reset at `/compact`, and
+`SubagentStart` context in the sub-agent's own session record were observed.
+A sub-agent that a killed session left open is closed at the resume, and the
+context line comes back. Not observed: any statusline input of this host, so
+whose figure the status line shows while a sub-agent runs. That needs an
+interactive session with the bridge, which first shows the folder trust
+dialog to the owner. The snapshots in the probe came from the installed bridge
+fed a hand-made input. `/compact` also fires one `SubagentStop` with an empty
+`agent_type` and no `SubagentStart`; the meter writes nothing for it. The
+conformance table lists the meter as the supporting entry
+`resource-meter-claude-code-local` with state `observed`.
 
 ## Position
 
@@ -743,7 +755,7 @@ What follows for the adapter:
 
 ## Not done
 
-- No host probe of this build on a host version other than 2.1.337, and none
+- No host probe of this build on a host version other than 2.1.340, and none
   in an interactive session. Probes are defined in `docs/dhf-conformance.json`.
 - No probe in a cloud session that the owner opens by hand. The five cloud
   probes ran in a cloud scheduled-task run.

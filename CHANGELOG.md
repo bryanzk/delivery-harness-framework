@@ -21,12 +21,20 @@ Claude Fable 5.2 and reviewed in five committee rounds; see SHI-718.
   never registered (the `statusLine` slot is the owner's); `--then` keeps the
   owner's existing status line.
 - Installer: `.claude/hooks/dhf_meter.py` is a managed mark; three new install
-  targets. The adapter digest changes, so `dhf_conformance.py require-receipt
-  --host claude-code-local` reports receipts of another build until the owner
-  reinstalls and runs the cc-local probes again (SHI-722, before the next
-  release).
+  targets. The adapter digest changes; the cc-local probes ran again on this
+  build (below).
 - Conformance table: supporting entry `resource-meter-claude-code-local`,
-  `registered_unverified`. The seven cells and the spec are unchanged.
+  `observed` (below). The seven cells and the spec are unchanged.
+- Host probes of 2026-12-09 (SHI-722), Claude Code 2.1.340, build
+  `main@135bb33` released into the probe repository with the digest of a
+  locally built manifest: all 18 cc-local probes passed and
+  `require-receipt --host claude-code-local` passes. The delivery probe of the
+  meter observed the start block, the budget line, `PostToolBatch` context and
+  its interval, the `resumed:` line, the reset at `/compact`, and
+  `SubagentStart` context in the sub-agent. In `claude -p` the host does not
+  run the status line, so whose figure it shows while a sub-agent runs is not
+  observed. The executing session ran the release, the probes, and
+  `dhf-task` through a pseudo terminal on the owner's one-time authorization.
 - Tests: `tests/test_core_resource_meter.py`, `tests/test_claude_code_meter.py`;
   the registration counts in `test_claude_code_task.py` and
   `test_claude_code_bearing.py` follow the new entries.
