@@ -33,7 +33,9 @@ Opus 5.5. No change to a hook, a Guard, an adapter, or the installer.
   (`routing-positive-unknowns-triage`). Both READMEs list the new skill in the
   table and in the install step, and count three skills.
 - Host check of the new skill: Codex loaded it on 2026-12-07 (`verified_on`
-  in `routed-skills.json`). Claude Code is not checked yet (`null`).
+  in `routed-skills.json`). Claude Code 2.1.340 loaded it on 2026-12-08: the
+  copy in `~/.claude/skills/` has the sha256 of each file of the source
+  commit, and `/project-unknowns-triage` in a new session loaded that copy.
 
 Host probes:
 
