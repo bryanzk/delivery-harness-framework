@@ -392,7 +392,11 @@ def _close_open_subagents(session_dir: Path, now: datetime) -> None:
 
 
 def _budget_state(budget: dict | None) -> str:
-    return "none" if budget is None else budget["state"]
+    """What the model was last told about the budget: none, or which record and whether it ran or ended.
+
+    The record's creation time is part of it, so a budget the owner replaces counts as a change.
+    """
+    return "none" if budget is None else f"{budget['state']}:{budget['created_at'].isoformat()}"
 
 
 def run(event: str, *, meter_root: Path, session_id: Any, agent_id: Any = None, reason: Any = None,

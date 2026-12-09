@@ -125,6 +125,13 @@ class CoreResourceMeterTest(unittest.TestCase):
         gone = self.run_event("batch", 32, budget=None)
         self.assertIn("- time_budget=none set [no source]", gone, "the model learns that the budget is gone")
 
+    def test_replaced_budget_injects_before_interval(self):
+        self.run_event("start", 0, reason="startup", budget=self.budget(90, 0, 0))
+        text = self.run_event("batch", 1, budget=self.budget(5, 0, 1))
+        self.assertIsNotNone(text, "a replaced budget is a change")
+        self.assertIn("time_budget=5m from ", text)
+        self.assertIsNone(self.run_event("batch", 2, budget=self.budget(5, 1, 2)))
+
     def test_subagent(self):
         self.run_event("start", 0, reason="startup")
         self.snapshot(0.5)
