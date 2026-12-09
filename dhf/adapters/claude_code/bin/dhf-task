@@ -7,9 +7,11 @@
     dhf-task grant <group> --reason <code> [--ttl 8h] [--once] [--target <target>] [--session-id <id>]
     dhf-task revoke-grant <group|all> --reason <code>
     dhf-task grant-check <action> [--target <target>] [--session-id <id>]
+    dhf-task budget <duration|clear> --reason <code>
+    dhf-task meter <on|off> --reason <code>
     dhf-task status [--json]
 
-`profile`, `declare`, `revoke`, `grant`, `revoke-grant`, and `fact` change a record of the owner. They run only
+`profile`, `declare`, `revoke`, `grant`, `revoke-grant`, `fact`, `budget`, and `meter` change a record of the owner. They run only
 at a terminal, and each run leaves an audit record, also a refused one. This is
 an audit trail and a speed bump, not a hard boundary: a process that makes a
 pseudo terminal, or that writes the record files itself, gets past it.
@@ -34,7 +36,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(os.path.abspath(__file__)).parent
-WRITE_COMMANDS = ("profile", "declare", "revoke", "grant", "revoke-grant", "fact")
+WRITE_COMMANDS = ("profile", "declare", "revoke", "grant", "revoke-grant", "fact", "budget", "meter")
 EXIT_INVALID = 2
 EXIT_NO_TERMINAL = 3
 EXIT_NOT_GRANTED = 3
@@ -166,6 +168,40 @@ def revoke_grant(args: argparse.Namespace) -> int:
     return 0
 
 
+def resource_meter():
+    return _load_source("dhf_resource_meter.py", state_records=core)
+
+
+def budget(args: argparse.Namespace) -> int:
+    """The owner's time budget for this workspace: shown to the model by the resource meter, enforced by nothing."""
+    meter = resource_meter()
+    if args.duration == "clear":
+        record, reason = meter.clear_budget(state_dir(), os.getcwd(), args.reason)
+    else:
+        record, reason = meter.write_budget(state_dir(), os.getcwd(), args.duration, args.reason)
+    if record is None:
+        if reason == "NO_WORKSPACE":
+            return fail("cannot resolve the workspace of this directory")
+        return fail("invalid duration or reason code. Duration: a number and m or h, from 5m to 24h, or clear. "
+                    "Reason code: 1 to 64 of A-Z a-z 0-9 . _ : -")
+    if reason == "BUDGET_CLEARED":
+        print(f"budget cleared workspace={record['workspace']} existed={str(record['budget_existed']).lower()}")
+    else:
+        print(f"budget={args.duration} workspace={record['workspace']} ends_at={record['ends_at']}")
+    return 0
+
+
+def meter_switch(args: argparse.Namespace) -> int:
+    """Turn the resource meter on or off for this workspace. Off stays off until it is turned on."""
+    record, reason = resource_meter().write_switch(state_dir(), os.getcwd(), args.state == "on", args.reason)
+    if record is None:
+        if reason == "NO_WORKSPACE":
+            return fail("cannot resolve the workspace of this directory")
+        return fail("invalid reason code: 1 to 64 of A-Z a-z 0-9 . _ : -")
+    print(f"meter={record['meter']} workspace={record['workspace']}")
+    return 0
+
+
 def load_action_registry() -> dict:
     """The action register: next to bin/, under runtime/. The same place when installed and in the source tree."""
     value = json.loads((HERE.parent / "runtime" / "action-registry.json").read_text(encoding="utf-8"))
@@ -240,6 +276,15 @@ def report(cwd: str):
     )
     missing = [str(hooks_dir / name) for name in registration.REPOSITORY_FILES if not (hooks_dir / name).is_file()]
     missing += [str(home / "dhf" / name) for name in registration.USER_FILES if not (home / "dhf" / name).is_file()]
+    try:
+        meter = resource_meter()
+        meter_state = "on" if meter.meter_enabled(state_dir(), cwd) else "off"
+        found = meter.budget_status(state_dir(), cwd)
+        budget_state = None if found is None else {
+            "budget_seconds": found["budget_seconds"], "state": found["state"],
+            "created_at": found["created_at"].isoformat(), "ends_at": found["ends_at"].isoformat()}
+    except (OSError, SyntaxError, SystemExit):
+        meter_state, budget_state = "unknown", None
     receipt = _read_json(home / "dhf" / "guard-receipt.json")
     count = receipt.get("unrecognized_mutations") if isinstance(receipt, dict) else None
     return {
@@ -255,6 +300,8 @@ def report(cwd: str):
         "settings_unreadable": unreadable,
         "missing_install_targets": missing,
         "unrecognized_calls": count if isinstance(count, int) and not isinstance(count, bool) else None,
+        "meter": meter_state,
+        "budget": budget_state,
     }
 
 
@@ -282,6 +329,10 @@ def status(args: argparse.Namespace) -> int:
         print(f"settings_unreadable={path}")
     for path in data["missing_install_targets"]:
         print(f"missing_install_target={path}")
+    print(f"meter={data['meter']}")
+    found = data["budget"]
+    print("budget=none" if found is None else
+          f"budget={found['budget_seconds'] // 60}m state={found['state']} ends_at={found['ends_at']}")
     count = data["unrecognized_calls"]
     print(f"unrecognized_calls={count if count is not None else 'unknown (no Guard receipt)'}")
     return 0
@@ -378,12 +429,19 @@ def main(argv: list) -> int:
     )
     facts.add_parser("add").add_argument("value")
     facts.add_parser("drop").add_argument("value", type=int)
+    budget_parser = commands.add_parser("budget", help="set or clear the time budget the resource meter shows (terminal only)")
+    budget_parser.add_argument("duration", help="for example 90m or 2h (5m to 24h), or clear")
+    budget_parser.add_argument("--reason", required=True)
+    meter_parser = commands.add_parser("meter", help="turn the resource meter on or off for this workspace (terminal only)")
+    meter_parser.add_argument("state", choices=("on", "off"))
+    meter_parser.add_argument("--reason", required=True)
     args = parser.parse_args(argv)
 
     if args.command in WRITE_COMMANDS and not at_terminal():
         return refuse_without_terminal(args.command)
     handlers = {"declare": declare, "revoke": revoke, "profile": profile, "status": status,
-                "grant": grant, "revoke-grant": revoke_grant, "grant-check": grant_check}
+                "grant": grant, "revoke-grant": revoke_grant, "grant-check": grant_check,
+                "budget": budget, "meter": meter_switch}
     if args.command in ("note", "fact"):
         return thread_record(args)
     return handlers[args.command](args)

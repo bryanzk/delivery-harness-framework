@@ -281,7 +281,7 @@ class ClaudeCodeBearingTest(unittest.TestCase):
         write(settings_path, "{ not json")
         self.assertEqual(self.context(self.start(script=installed)).splitlines()[1:], ["- registration=unreadable (.claude/settings.json) [computed now]"])
         settings_path.unlink()
-        self.assertEqual(len(self.context(self.start(script=installed)).splitlines()), 1 + 7, "no settings file: every registration is missing")
+        self.assertEqual(len(self.context(self.start(script=installed)).splitlines()), 1 + 12, "no settings file: every registration is missing")
 
         # A hook of another tool in the same group does not hide or cause a report.
         settings = json.loads(complete)

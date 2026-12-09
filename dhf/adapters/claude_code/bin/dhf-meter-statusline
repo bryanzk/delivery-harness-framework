@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""dhf-meter-statusline: an opt-in statusLine command that hands context usage to the DHF resource meter.
+
+Claude Code has one statusLine command and it is the owner's, so the installer
+does not register this file. The owner adds it in settings.json:
+
+    "statusLine": {"type": "command", "command": "~/.claude/dhf/bin/dhf-meter-statusline"}
+
+or, to keep an existing status line, passes that command with --then; it gets
+the same input and its output is printed unchanged:
+
+    "command": "~/.claude/dhf/bin/dhf-meter-statusline --then '~/.claude/my-statusline.sh'"
+
+It records the host's figures for the session under
+${CLAUDE_CONFIG_DIR:-~/.claude}/dhf/meter/<session_id>/statusline.json, where
+the meter hook reads them. A figure with no API response behind it (zero tokens,
+or no current_usage, as after /compact) is recorded as a reset, never kept.
+used_percentage is passed on only where it means "of the auto-compact window":
+Claude Code 2.1.336 or later, in a local session. It always exits 0.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(os.path.abspath(__file__)).parent
+AUTOCOMPACT_SINCE = (2, 1, 336)
+SOURCE = "host statusline"
+
+
+def _load_source(name: str, **bindings):
+    """Run a file of this adapter from its source. Installed: next to this file. In the source tree: one level up."""
+    import types
+
+    for directory in (HERE, HERE.parent):
+        path = directory / name
+        if path.is_file():
+            module = types.ModuleType(name[:-3])
+            module.__file__ = str(path)
+            module.__dict__.update(bindings)
+            exec(compile(path.read_bytes(), str(path), "exec"), module.__dict__)
+            return module
+    raise FileNotFoundError(name)
+
+
+def version_tuple(value) -> tuple | None:
+    match = re.match(r"^(\d+)\.(\d+)\.(\d+)", value) if isinstance(value, str) else None
+    return tuple(int(part) for part in match.groups()) if match else None
+
+
+def figures(payload: dict) -> dict:
+    window = payload.get("context_window") if isinstance(payload.get("context_window"), dict) else {}
+    usage = window.get("current_usage")
+    has_usage = isinstance(usage, dict) and any(
+        isinstance(value, int) and not isinstance(value, bool) and value > 0 for value in usage.values())
+    tokens, size = window.get("total_input_tokens"), window.get("context_window_size")
+    percent = window.get("used_percentage")
+    version = version_tuple(payload.get("version"))
+    local = os.environ.get("CLAUDE_CODE_REMOTE") != "true"
+    if not (version is not None and version >= AUTOCOMPACT_SINCE and local and isinstance(percent, (int, float))
+            and not isinstance(percent, bool)):
+        percent = None
+    return {"input_tokens": tokens, "window_tokens": size, "autocompact_percent": percent,
+            "valid": bool(has_usage and isinstance(tokens, int) and tokens > 0)}
+
+
+def own_line(payload: dict, found: dict) -> str:
+    parts = []
+    if found["valid"] and isinstance(found["window_tokens"], int) and found["window_tokens"] > 0:
+        parts.append(f"ctx {found['input_tokens'] // 1000}k/{found['window_tokens'] // 1000}k")
+    cost = payload.get("cost") if isinstance(payload.get("cost"), dict) else {}
+    duration = cost.get("total_duration_ms")
+    if isinstance(duration, (int, float)) and not isinstance(duration, bool):
+        parts.append(f"{int(duration // 60000)}m")
+    return " · ".join(parts) or "dhf meter"
+
+
+def main(argv: list) -> int:
+    then = None
+    if len(argv) == 2 and argv[0] == "--then":
+        then = argv[1]
+    raw = sys.stdin.read()
+    try:
+        payload = json.loads(raw)
+    except ValueError:
+        payload = None
+    found = None
+    if isinstance(payload, dict):
+        try:
+            found = figures(payload)
+            home = Path(os.path.expanduser(os.environ.get("CLAUDE_CONFIG_DIR", os.path.join(os.path.expanduser("~"), ".claude"))))
+            records = _load_source("dhf_state_records.py")
+            meter = _load_source("dhf_resource_meter.py", state_records=records)
+            meter.write_snapshot(home / "dhf" / "meter", payload.get("session_id"), source=SOURCE, **found)
+        except Exception:
+            pass
+    if then:
+        try:
+            result = subprocess.run(then, shell=True, input=raw, capture_output=True, text=True, timeout=10)
+            sys.stdout.write(result.stdout)
+        except Exception:
+            pass
+        return 0
+    print(own_line(payload, found) if isinstance(payload, dict) and found else "dhf meter")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main(sys.argv[1:]))
+    except SystemExit:
+        raise
+    except Exception:
+        raise SystemExit(0)

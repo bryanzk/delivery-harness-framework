@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+Resource meter for Claude Code (SHI-718): the model sees the real elapsed
+time, the owner's time budget, and context usage, as the Anthropic article
+"Unhobbling agent harnesses" (2026-12-08) recommends. The plan was drafted by
+Claude Fable 5.2 and reviewed in five committee rounds; see SHI-718.
+
+- New core `dhf/core/resource_meter.py` (host-neutral) and its verbatim copy
+  `dhf/adapters/claude_code/dhf_resource_meter.py` (a bundle target).
+- New hook `dhf/adapters/claude_code/dhf_meter.py`, registered for
+  `SessionStart` (after the bearing hook, in the same group), `SubagentStart`,
+  `SubagentStop`, `UserPromptSubmit`, and `PostToolBatch`. Facts with source
+  marks only; no advice; it always exits 0 and writes only under
+  `dhf/meter/`. A block at every start, then at most one every 10 minutes per
+  session or sub-agent, plus one when the budget changes.
+- `dhf-task budget <duration|clear>` and `dhf-task meter <on|off>`: new owner
+  commands, terminal only and audited. `dhf-task status` shows both.
+- New opt-in `bin/dhf-meter-statusline`: installed into `~/.claude/dhf/bin/`,
+  never registered (the `statusLine` slot is the owner's); `--then` keeps the
+  owner's existing status line.
+- Installer: `.claude/hooks/dhf_meter.py` is a managed mark; three new install
+  targets. The adapter digest changes, so `dhf_conformance.py require-receipt
+  --host claude-code-local` reports receipts of another build until the owner
+  reinstalls and runs the cc-local probes again (SHI-722, before the next
+  release).
+- Conformance table: supporting entry `resource-meter-claude-code-local`,
+  `registered_unverified`. The seven cells and the spec are unchanged.
+- Tests: `tests/test_core_resource_meter.py`, `tests/test_claude_code_meter.py`;
+  the registration counts in `test_claude_code_task.py` and
+  `test_claude_code_bearing.py` follow the new entries.
+
 The lifecycle skill catches up with v0.8.0 and with the session start text.
 Found by the `prompt-audit` of the `claude-api` skill, run against Claude
 Opus 5.5. No change to a hook, a Guard, an adapter, or the installer.

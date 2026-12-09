@@ -21,12 +21,15 @@ REPOSITORY_FILES = (
     "dhf_state_records.py",
     "dhf_thread_notes.py",
     "dhf_command_rule.py",
+    "dhf_meter.py",
+    "dhf_resource_meter.py",
     FRAGMENT_NAME,
 )
 # Files of this adapter under dhf/ of the user's configuration directory.
 USER_FILES = (
     "bin/dhf-task", "bin/dhf_state_records.py", "bin/dhf_thread_notes.py",
-    "bin/dhf_evidence_records.py", "bin/dhf_registration.py", "runtime/action-registry.json",
+    "bin/dhf_evidence_records.py", "bin/dhf_registration.py", "bin/dhf_resource_meter.py",
+    "bin/dhf-meter-statusline", "runtime/action-registry.json",
 )
 
 
