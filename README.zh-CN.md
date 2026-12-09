@@ -29,13 +29,13 @@ English: [README.md](README.md)
 `docs/dhf-conformance.json` 记录每个功能在每个宿主上的格子、探针和回执。用下面的命令读：
 
 ```
-python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-version 2.1.337
+python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-version 2.1.340
 ```
 
 证据的边界：
 
 - Codex CLI 的回执来自来源仓库的参考环境：一台 Mac，Codex CLI 0.172.0。其中多数写的是守卫较早的版本。2026-12-02 的两条回执取自 `v0.3.0` 的构建（经来源仓库安装到那台机器）：owner 命令规则，和会话开始时的档位一行。见 `docs/adapters/codex.md`。
-- Claude Code 本地的回执是 2026-12-07 在用本仓库做的安装上取的：Claude Code 2.1.337，一台 Mac，私有的探测仓库 `bryanzk/dhf-host-probe`，装的是 `v0.7.1` 的适配器，会话用 `claude -p` 启动。七个功能在那里都有回执，18 条本地探测全部通过。探测由执行任务的 agent 会话运行，不是 owner 运行；需要 owner 命令的步骤由 Claude 按 owner 当次授权代跑，不是 owner 本人在终端运行。见 `docs/adapters/claude-code.md`。
+- Claude Code 本地的回执是 2026-12-09 在用本仓库做的安装上取的：Claude Code 2.1.340，一台 Mac，私有的探测仓库 `bryanzk/dhf-host-probe`，装的是 `main@135bb33` 的适配器（还没有打标签），会话用 `claude -p` 启动。七个功能在那里都有回执，18 条本地探测全部通过。探测由执行任务的 agent 会话运行，不是 owner 运行；需要 owner 命令的步骤由 Claude 按 owner 当次授权代跑，不是 owner 本人在终端运行。见 `docs/adapters/claude-code.md`。
 - agy 的回执是 2026-12-08 在 owner 的 Mac 上取的：全局安装本仓库 `v0.8.0` 的适配器，agy 1.5.26，用 codex-bridge 的参数启动无界面会话。Restrict、Observe、Transact 有回执，另外四个功能在 agy 上没有接入。启动器本身起不来时，agy 放行所有调用，`doctor --host agy-cli` 检查这一点。见 `docs/adapters/agy.md`。
 - 发布版本 `v0.4.0` 改了两个适配器（worktree 的续接笔记、owner 事实、会话开始时每一行的来源和时间）。Claude Code 本地的 15 条探测于 2026-12-03 在 `v0.4.4` 的构建上跑过。Codex 上，`v0.4.0` 以来的构建跑过两条：会话开始时的档位一行（`v0.4.1`），和笔记从一个会话到下一个会话（`v0.4.4`）。
 - Codex 上，用 `workspace-write` 沙箱启动的会话里，agent 要写笔记，owner 必须先把笔记目录设为沙箱的可写目录。从 `v0.4.4` 起，写一条笔记只动这一个目录。见 `docs/adapters/codex.md`。2026-12-03 有一条宿主探测在参考机器上覆盖了它，那台机器的 owner 做了这项设置。
