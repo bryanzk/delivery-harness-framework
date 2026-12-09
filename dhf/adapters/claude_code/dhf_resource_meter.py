@@ -291,6 +291,11 @@ def _running_intervals(session_dir: Path) -> list:
             started = parse_time(value.get("started_at"))
             if started is not None:
                 intervals.append((started, parse_time(value.get("stopped_at"))))
+            for run in value.get("past_runs") or []:
+                if isinstance(run, list) and len(run) == 2:
+                    began, ended = parse_time(run[0]), parse_time(run[1])
+                    if began is not None and ended is not None:
+                        intervals.append((began, ended))
     return intervals
 
 
@@ -441,7 +446,13 @@ def run(event: str, *, meter_root: Path, session_id: Any, agent_id: Any = None, 
             _atomic_json(key_path, {**state, "stopped_at": now.isoformat()})
         return None
     if event == "subagent_start":
-        state = {**state, "started_at": now.isoformat(), "stopped_at": None}
+        # Keep the earlier runs of this sub-agent: a snapshot taken during one stays excluded after a resume.
+        past = [run for run in state.get("past_runs") or [] if isinstance(run, list) and len(run) == 2]
+        if state.get("started_at") and state.get("stopped_at"):
+            past.append([state["started_at"], state["stopped_at"]])
+        cutoff = now - timedelta(seconds=SNAPSHOT_MAX_AGE_SECONDS)
+        past = [run for run in past if (parse_time(run[1]) or now) >= cutoff]
+        state = {**state, "started_at": now.isoformat(), "stopped_at": None, "past_runs": past}
 
     last = parse_time(state.get("last_injected_at"))
     current = _budget_state(budget)

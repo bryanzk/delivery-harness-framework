@@ -202,6 +202,15 @@ class CoreResourceMeterTest(unittest.TestCase):
         self.snapshot(24)
         self.assertNotIn("82,300", self.run_event("prompt", 33))
 
+    def test_resume_keeps_earlier_run_excluded(self):
+        self.run_event("start", 0, reason="startup")
+        self.run_event("subagent_start", 1, agent_id="agent-a")
+        self.snapshot(2)
+        self.run_event("subagent_stop", 3, agent_id="agent-a")
+        self.run_event("subagent_start", 5, agent_id="agent-a")
+        self.run_event("subagent_stop", 6, agent_id="agent-a")
+        self.assertNotIn("82,300", self.run_event("batch", 10), "the snapshot of the first run stays excluded")
+
     def test_open_subagent_from_earlier_process_is_closed_at_resume_not_compact(self):
         self.run_event("start", 0, reason="startup")
         self.run_event("subagent_start", 1, agent_id="agent-a")
