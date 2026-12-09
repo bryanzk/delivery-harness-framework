@@ -340,7 +340,7 @@ def context_line(snapshot: dict | None, now: datetime) -> str:
     if snapshot is None:
         return "- context_input=unknown [no source]"
     percent = snapshot.get("autocompact_percent")
-    clause = (f"{int(round(percent))}% of the host auto-compact window" if isinstance(percent, (int, float))
+    clause = (f"host reports {int(round(percent))}% used of its auto-compact window (of the model window when auto-compaction is off)" if isinstance(percent, (int, float))
               else "auto-compact threshold not shown by this meter")
     observed = _local(snapshot["observed_at"]).strftime("%H:%M:%S")
     source = snapshot.get("source") if isinstance(snapshot.get("source"), str) and snapshot["source"].strip() else "host"

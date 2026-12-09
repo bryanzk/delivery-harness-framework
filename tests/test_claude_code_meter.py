@@ -211,7 +211,7 @@ class ClaudeCodeMeterTest(unittest.TestCase):
         env = dict(self.env, DHF_METER_TEST="1", DHF_METER_INTERVAL_SECONDS="1")
         time.sleep(1.1)
         out = self.hook({"hook_event_name": "UserPromptSubmit", "session_id": "s-1", "prompt": "x"}, env=env)[1]
-        self.assertIn("context_input=82,300 of 200,000 tokens in the model window; 47% of the host auto-compact window "
+        self.assertIn("context_input=82,300 of 200,000 tokens in the model window; host reports 47% used of its auto-compact window (of the model window when auto-compaction is off) "
                       "[host statusline, observed ", self.context(out)[1])
 
     def test_percentage_only_where_it_means_autocompact(self):

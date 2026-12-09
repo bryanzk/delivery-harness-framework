@@ -438,7 +438,7 @@ number is invented. Example:
 DHF resource meter (as of 2026-12-09T14:02:11-05:00):
 - elapsed=47m wall time since 13:15, when DHF first saw this session; idle time included [computed now]
 - time_budget=90m from 13:10, 38m left, ends 14:40; nothing enforces it; applies to this workspace [owner record, 2026-12-09T13:10:00-05:00]
-- context_input=82,300 of 200,000 tokens in the model window; 47% of the host auto-compact window [host statusline, observed 14:01:40]
+- context_input=82,300 of 200,000 tokens in the model window; host reports 47% used of its auto-compact window (of the model window when auto-compaction is off) [host statusline, observed 14:01:40]
 ```
 
 - Elapsed: wall time, idle time included, from the first event DHF saw for the
@@ -453,9 +453,11 @@ DHF resource meter (as of 2026-12-09T14:02:11-05:00):
   expires. A budget applies to every session of the workspace.
 - Context: only with the statusline bridge (below). Without it the line is
   `context_input=unknown [no source]` at a start and left out later. Tokens
-  are `total_input_tokens` of `context_window_size`. The percentage of the
-  auto-compact window is shown only when the host is 2.1.336 or later, the
-  session is local, and the host gives one; otherwise the line says
+  are `total_input_tokens` of `context_window_size`. The host's percentage is
+  shown only when the host is 2.1.336 or later, the session is local, and the
+  host gives one. Its denominator is the auto-compact window, or the model
+  window when auto-compaction is off; the statusline input does not say which
+  applies, so the line names both. Otherwise the line says
   `auto-compact threshold not shown by this meter`. A figure is shown only
   when it is at most 10 minutes old, newer than the last compaction or
   `/clear`, has an API response behind it, and was not taken while a

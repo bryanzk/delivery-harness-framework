@@ -15,8 +15,9 @@ It records the host's figures for the session under
 ${CLAUDE_CONFIG_DIR:-~/.claude}/dhf/meter/<session_id>/statusline.json, where
 the meter hook reads them. A figure with no API response behind it (zero tokens,
 or no current_usage, as after /compact) is recorded as a reset, never kept.
-used_percentage is passed on only where it means "of the auto-compact window":
-Claude Code 2.1.336 or later, in a local session. It always exits 0.
+used_percentage is passed on only for Claude Code 2.1.336 or later in a local
+session, where it is of the auto-compact window, or of the model window when
+auto-compaction is off (the input does not say which; the meter text names both). It always exits 0.
 """
 from __future__ import annotations
 

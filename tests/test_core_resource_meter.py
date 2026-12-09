@@ -160,7 +160,7 @@ class CoreResourceMeterTest(unittest.TestCase):
         self.run_event("start", 0, reason="startup")
         self.snapshot(9.5, percent=47.2)
         text = self.run_event("prompt", 10)
-        self.assertIn("context_input=82,300 of 200,000 tokens in the model window; 47% of the host auto-compact window "
+        self.assertIn("context_input=82,300 of 200,000 tokens in the model window; host reports 47% used of its auto-compact window (of the model window when auto-compaction is off) "
                       "[host statusline, observed ", text)
         self.snapshot(20.5)
         text = self.run_event("prompt", 21)
