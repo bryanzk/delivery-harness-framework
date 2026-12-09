@@ -60,6 +60,10 @@ is in the note of each cell.
 | `dhf/adapters/claude_code/dhf_bearing.py` | Thread: gives a starting session the state of the workspace, and checks the registrations |
 | `dhf/core/bearing.py` | Host-neutral rules of the session bearing |
 | `dhf/adapters/claude_code/dhf_bearing_core.py` | A verbatim copy of that core file. The bearing hook runs it from source |
+| `dhf/adapters/claude_code/dhf_meter.py` | Resource meter: tells the model the elapsed time, the owner's time budget, and context usage. See [Resource meter](#resource-meter) |
+| `dhf/core/resource_meter.py` | Host-neutral rules of the resource meter |
+| `dhf/adapters/claude_code/dhf_resource_meter.py` | A verbatim copy of that core file. The meter hook, `dhf-task`, and the statusline bridge run it from source |
+| `dhf/adapters/claude_code/bin/dhf-meter-statusline` | Opt-in statusLine command that hands context usage to the meter. Installed, never registered |
 | `dhf/adapters/claude_code/dhf_registration.py` | The list of this adapter's files, and the comparison of a repository's settings with the registrations. Used by the bearing hook and by `dhf-task status` |
 | `dhf/adapters/claude_code/bin/dhf-task` | Position and Empower: the owner's command for the profile, the phase, and the grants of a workspace |
 | `dhf/adapters/claude_code/runtime/action-registry.json` | Empower: an example of the action register, in the format of the Codex adapter |
@@ -67,18 +71,19 @@ is in the note of each cell.
 | `dhf/adapters/claude_code/dhf_state_records.py` | A verbatim copy of that core file. `dhf-task` and the Guard run it from source |
 | `dhf/core/command_rule.py` | Host-neutral check of the text of a shell command for protected paths |
 | `dhf/adapters/claude_code/dhf_command_rule.py` | A verbatim copy of that core file. The Guard runs it from source: for a shell call in the governed profile, and for a file write while any profile record exists |
-| `dhf/adapters/claude_code/settings.fragment.json` | The registrations: four for `PreToolUse`, one each for `PostToolUse`, `PostToolUseFailure`, and `SessionStart` |
+| `dhf/adapters/claude_code/settings.fragment.json` | The registrations: four for `PreToolUse`, one each for `PostToolUse` and `PostToolUseFailure`, two for `SessionStart` (bearing, then meter), and one each for `SubagentStart`, `SubagentStop`, `UserPromptSubmit`, and `PostToolBatch` (meter) |
 | `scripts/install_claude_code_guard.py` | Transact: installs the adapter as one transaction, into a repository (`--repo`) and into the Claude Code configuration directory (`--user`) |
 | `dhf/adapters/claude_code/install-targets.json` | The fixed list of what the installer writes |
 | `dhf/core/install_transaction.py` | Host-neutral transaction: digest check, lock, backup, restore in the reverse order, read-back, release record |
 
 ## Where the Guard runs
 
-The hooks travel with the repository: nine files in `.claude/hooks/`
+The hooks travel with the repository: twelve files in `.claude/hooks/`
 (`dhf_guard.py`, `dhf_observer.py`, `dhf_evidence_records.py`, `dhf_bearing.py`,
 `dhf_bearing_core.py`, `dhf_registration.py`, `dhf_state_records.py`,
-`dhf_command_rule.py`, and `dhf_settings.fragment.json`), plus seven entries in
-`.claude/settings.json`.
+`dhf_thread_notes.py`, `dhf_command_rule.py`, `dhf_meter.py`,
+`dhf_resource_meter.py`, and `dhf_settings.fragment.json`), plus twelve entries
+in `.claude/settings.json`.
 
 | Kind of session | Repository hooks | Source |
 | --- | --- | --- |
@@ -414,6 +419,105 @@ when its own registration is missing or when the host has turned every hook
 off; then no hook runs and nothing is reported. A setting from
 `--settings` or from another settings file is not read.
 
+## Resource meter
+
+`dhf_meter.py` gives the model the real numbers it can plan around, as the
+Anthropic article "Unhobbling agent harnesses" (2026-12-08) recommends: the
+elapsed time, the owner's time budget when one is set, and context usage when
+the host reports it. It is not one of the seven functions of the spec and
+enforces nothing: it always exits 0, never blocks, and writes only under
+`${CLAUDE_CONFIG_DIR:-~/.claude}/dhf/meter/`. The rules are in
+`dhf/core/resource_meter.py`, which knows no host names; this hook maps the
+host's events onto it.
+
+Every line ends with its source in square brackets, as in the session start
+text. A value the meter cannot read is `unknown [no source]` or left out; no
+number is invented. Example:
+
+```text
+DHF resource meter (as of 2026-12-09T14:02:11-05:00):
+- elapsed=47m wall time since 13:15, when DHF first saw this session; idle time included [computed now]
+- time_budget=90m from 13:10, 38m left, ends 14:40; nothing enforces it; applies to this workspace [owner record, 2026-12-09T13:10:00-05:00]
+- context_input=82,300 of 200,000 tokens in the model window; host reports 47% used of its auto-compact window (of the model window when auto-compaction is off) [host statusline, observed 14:01:40]
+```
+
+- Elapsed: wall time, idle time included, from the first event DHF saw for the
+  session id. The origin is printed (with its date when it is not today), so a
+  restarted clock is visible: a fork or `/clear` that gives a new session id, a
+  meter turned on mid-session, a session directory pruned after 7 days idle.
+- At a resume or fork the start block adds the host's own figures once:
+  `resumed: last response was 3h 10m ago; tokens re-sent at resume=61,200 [host, at resume]`.
+- Time budget: only from the owner, at a terminal, for the workspace:
+  `dhf-task budget 90m --reason <code>` (5m to 24h), `dhf-task budget clear --reason <code>`.
+  After the end the line says `ended N ago` for 60 minutes, then the record
+  expires. A budget applies to every session of the workspace.
+- Context: only with the statusline bridge (below). Without it the line is
+  `context_input=unknown [no source]` at a start and left out later. Tokens
+  are `total_input_tokens` of `context_window_size`. The host's percentage is
+  shown only when the host is 2.1.336 or later, the session is local, and the
+  host gives one. Its denominator is the auto-compact window, or the model
+  window when auto-compaction is off; the statusline input does not say which
+  applies, so the line names both. Otherwise the line says
+  `auto-compact threshold not shown by this meter`. A figure is shown only
+  when it is at most 10 minutes old, newer than the last compaction or
+  `/clear`, has an API response behind it, and was not taken while a
+  sub-agent ran (the docs do not say whose figure the statusline shows then).
+  A sub-agent never sees the context line: it has its own context window.
+
+When it speaks:
+
+| Event | Text |
+| --- | --- |
+| `SessionStart` (every source) | always: elapsed, budget (or `none set`), context (or `unknown`) |
+| `SubagentStart` | the first time for that sub-agent: elapsed and budget. A resumed sub-agent or a teammate message follows the interval rule |
+| `UserPromptSubmit`, `PostToolBatch` | 10 minutes after the last block of the same session or sub-agent, or when the budget started, ended, or was cleared: elapsed, the budget if any, the context if fresh |
+| `SubagentStop` | never; records that the sub-agent stopped |
+
+So the first prompt after a start adds nothing, and a long autonomous turn
+gets at most one short block every 10 minutes. `Stop` is not used: context
+from a `Stop` hook makes the session continue.
+
+Switch: Claude Code cannot turn off one hook (`disableAllHooks` turns off all
+of them, the Guard included), and the installer adds a removed entry back. So
+the owner turns the meter off for a workspace at a terminal:
+`dhf-task meter off --reason <code>`; it stays off until
+`dhf-task meter on --reason <code>`. An unreadable switch record keeps the
+meter silent. `dhf-task status` shows `meter=` and `budget=`.
+
+Cloud sessions (`CLAUDE_CODE_REMOTE=true`): as in the bearing hook, the owner
+records of `~/.claude` are not read, so the budget is `none set` and the switch
+does not apply. There the owner removes the meter's entries from
+`.claude/settings.json` (the bearing hook then reports them as
+`registration_missing`) or sets `disableAllHooks`. Cloud behaviour has unit
+tests only.
+
+Statusline bridge, opt-in: Claude Code has one `statusLine` command and it is
+the owner's, so the installer copies `~/.claude/dhf/bin/dhf-meter-statusline`
+and registers nothing. To use it, add to `~/.claude/settings.json`:
+
+```json
+"statusLine": {"type": "command", "command": "~/.claude/dhf/bin/dhf-meter-statusline"}
+```
+
+To keep an existing status line, pass it with `--then`; it gets the same input
+and its output is printed unchanged:
+`"command": "~/.claude/dhf/bin/dhf-meter-statusline --then '~/.claude/my-statusline.sh'"`.
+The bridge writes `meter/<session_id>/statusline.json`. Whether the host runs
+the status line in `claude -p` is not documented; there the context line may
+stay unknown.
+
+State: one directory per session under `dhf/meter/`, mode 0700: `clock.json`,
+one file per caller (`main.json`, or the sub-agent id), and `statusline.json`.
+Session and sub-agent ids must match `[A-Za-z0-9_-]{1,128}`; anything else
+writes nothing. A probe run can shorten the 10 minutes with
+`DHF_METER_TEST=1 DHF_METER_INTERVAL_SECONDS=<n>`.
+
+Not verified on a host yet: whether `PostToolBatch` and `SubagentStart`
+context reaches the model on the owner's build, and whose figure the status
+line shows while a sub-agent runs (SHI-722). The conformance table lists the
+meter as the supporting entry `resource-meter-claude-code-local` with state
+`registered_unverified`.
+
 ## Position
 
 The owner states the profile and the phase of a workspace with `dhf-task`, in a
@@ -531,11 +635,12 @@ python3 scripts/install_claude_code_guard.py --repo <path> --user --write --dige
 Two groups of targets, from the fixed list
 `dhf/adapters/claude_code/install-targets.json`:
 
-- `--repo <path>`: nine files in `.claude/hooks/` of the repository, and the
-  registrations in its `.claude/settings.json`. Commit the ten files so cloud
-  sessions get them.
-- `--user`: `dhf-task`, `dhf_state_records.py`, and `dhf_registration.py` in
-  `~/.claude/dhf/bin/`, and an example of the action register in
+- `--repo <path>`: twelve files in `.claude/hooks/` of the repository, and the
+  registrations in its `.claude/settings.json`. Commit the thirteen files so
+  cloud sessions get them.
+- `--user`: `dhf-task`, `dhf-meter-statusline`, `dhf_state_records.py`,
+  `dhf_thread_notes.py`, `dhf_evidence_records.py`, `dhf_registration.py`, and
+  `dhf_resource_meter.py` in `~/.claude/dhf/bin/`, and an example of the action register in
   `~/.claude/dhf/runtime/`. No settings file of the user is changed.
 
 The installer writes these targets and its record directory
@@ -558,7 +663,8 @@ The installer writes these targets and its record directory
   compares its entries: each registration of this adapter equals the fragment,
   and each entry and key of another tool is as before the release. `--write`
   replaces only the entries that run `.claude/hooks/dhf_guard.py`,
-  `.claude/hooks/dhf_observer.py`, or `.claude/hooks/dhf_bearing.py`.
+  `.claude/hooks/dhf_observer.py`, `.claude/hooks/dhf_bearing.py`, or
+  `.claude/hooks/dhf_meter.py`.
 - Release record: one file for each release that changed or tried to change a
   target. It holds the transaction id, the digest, the outcome, and the hash of
   each target before and after. A release that changes nothing writes no record.

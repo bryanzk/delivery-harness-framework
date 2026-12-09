@@ -248,9 +248,11 @@ class ClaudeCodeTaskTest(unittest.TestCase):
         self.assertEqual(data["missing_install_targets"], [])
         self.assertEqual({entry["state"] for entry in data["hooks"]}, {"on"})
         self.assertEqual(sorted((entry["event"], entry["hook"]) for entry in data["hooks"]), [
+            ("PostToolBatch", "dhf_meter.py"),
             ("PostToolUse", "dhf_observer.py"), ("PostToolUseFailure", "dhf_observer.py"),
             ("PreToolUse", "dhf_guard.py"), ("PreToolUse", "dhf_guard.py"), ("PreToolUse", "dhf_guard.py"),
-            ("PreToolUse", "dhf_guard.py"), ("SessionStart", "dhf_bearing.py"),
+            ("PreToolUse", "dhf_guard.py"), ("SessionStart", "dhf_bearing.py"), ("SessionStart", "dhf_meter.py"),
+            ("SubagentStart", "dhf_meter.py"), ("SubagentStop", "dhf_meter.py"), ("UserPromptSubmit", "dhf_meter.py"),
         ])
         # The installed command works as the owner's command.
         self.assertEqual(self.owner("declare", "validation", "--reason", "T5-TEST", script=installed)[0], 0)
@@ -269,7 +271,8 @@ class ClaudeCodeTaskTest(unittest.TestCase):
         write(settings_path, json.dumps(settings))
         (self.repo / ".claude" / "hooks" / "dhf_observer.py").unlink()
         data = self.status(script=installed)
-        self.assertEqual([(entry["event"], entry["state"]) for entry in data["hooks"] if entry["state"] != "on"], [("SessionStart", "missing")])
+        self.assertEqual([(entry["event"], entry["state"]) for entry in data["hooks"] if entry["state"] != "on"],
+                         [("SessionStart", "missing"), ("SessionStart", "missing")])
         self.assertEqual(data["missing_install_targets"], [str(self.repo / ".claude" / "hooks" / "dhf_observer.py")])
         code, out, err = self.agent("status", script=installed)
         self.assertIn("hook SessionStart matcher=(none) dhf_bearing.py: missing", out)

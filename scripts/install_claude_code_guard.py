@@ -53,7 +53,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ADAPTER_DIR = ROOT / "dhf" / "adapters" / "claude_code"
 TARGETS_FILE = ADAPTER_DIR / "install-targets.json"
 # A hook is this adapter's when its command runs one of these files.
-MANAGED_MARKS = (".claude/hooks/dhf_guard.py", ".claude/hooks/dhf_observer.py", ".claude/hooks/dhf_bearing.py")
+MANAGED_MARKS = (".claude/hooks/dhf_guard.py", ".claude/hooks/dhf_observer.py", ".claude/hooks/dhf_bearing.py",
+                 ".claude/hooks/dhf_meter.py")
 
 
 def _load_core():

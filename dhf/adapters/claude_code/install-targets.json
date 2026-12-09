@@ -61,6 +61,18 @@
         "mode": 493
       },
       {
+        "label": "METER",
+        "source": "dhf/adapters/claude_code/dhf_meter.py",
+        "target": "dhf_meter.py",
+        "mode": 493
+      },
+      {
+        "label": "RESOURCE_METER",
+        "source": "dhf/adapters/claude_code/dhf_resource_meter.py",
+        "target": "dhf_resource_meter.py",
+        "mode": 493
+      },
+      {
         "label": "FRAGMENT",
         "source": "dhf/adapters/claude_code/settings.fragment.json",
         "target": "dhf_settings.fragment.json",
@@ -101,6 +113,18 @@
         "source": "dhf/adapters/claude_code/dhf_registration.py",
         "target": "bin/dhf_registration.py",
         "mode": 420
+      },
+      {
+        "label": "RESOURCE_METER",
+        "source": "dhf/adapters/claude_code/dhf_resource_meter.py",
+        "target": "bin/dhf_resource_meter.py",
+        "mode": 420
+      },
+      {
+        "label": "METER_STATUSLINE",
+        "source": "dhf/adapters/claude_code/bin/dhf-meter-statusline",
+        "target": "bin/dhf-meter-statusline",
+        "mode": 493
       },
       {
         "label": "ACTION_REGISTRY",
