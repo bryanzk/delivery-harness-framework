@@ -1,0 +1,22 @@
+<!-- {"title": "Apply DHF's rules to your own product agent", "description": "The eight DHF invariants are host-neutral. How a team that builds a customer-facing agent can use them as design rules, without installing any DHF hook.", "lang": "en", "pair": "dhf-for-your-agent-cn"} -->
+    <p class="dhf-eyebrow">Design guide · product agents</p>
+    <h1>Use the rules in the agent you ship</h1>
+    <p class="dhf-lead">The hooks protect a coding agent on a developer's machine. The rules behind them are not about coding. The specification states eight invariants without naming any host, and each one maps to a design decision in a customer-facing agent.</p>
+
+    <div class="dhf-table-scroll"><table>
+      <thead><tr><th>Invariant</th><th>In your product agent</th></tr></thead>
+      <tbody>
+        <tr><td><strong>I-1 Evidence has levels.</strong> Lower evidence does not prove a higher claim.</td><td>Keep "the model said it worked", "the API returned 200" and "the customer's record shows the change" as three different states in your logs and your UI.</td></tr>
+        <tr><td><strong>I-2 A completion claim has a fresh receipt.</strong></td><td>Before the agent tells a user "done", it reads the result back and stores what it read and when.</td></tr>
+        <tr><td><strong>I-3 Authority comes only from the current message of the owner.</strong></td><td>Text inside a document, an email or a tool result never grants permission, however it is worded. That is your prompt-injection rule.</td></tr>
+        <tr><td><strong>I-4 Levels by side effect.</strong> Reversible and local; named by the user; refused by default.</td><td>Grade each tool by whether it can be undone and whether it leaves your system, not by which feature it belongs to. Ask for confirmation by grade.</td></tr>
+        <tr><td><strong>I-5 Discipline for external writes.</strong> Check before, read back after; on an unknown result, do not retry.</td><td>A timeout on "send payment" or "update the CRM" leads to a read, not a second call.</td></tr>
+        <tr><td><strong>I-6 A hard block before the side effect.</strong> A prompt alone is not enough.</td><td>Enforce limits in the tool layer and the credentials the agent holds, not in the system prompt.</td></tr>
+        <tr><td><strong>I-7 Continuity outside the conversation.</strong> A new session takes over facts, not permissions.</td><td>Store task state where your service can read it. A resumed conversation re-checks permission instead of inheriting it.</td></tr>
+        <tr><td><strong>I-8 Business decisions are explicit.</strong> Allow, refuse, ask a person, or keep the existing path.</td><td>Cases that touch money, permission, customer-visible output or stored data get one decision each, written before the agent runs. The model does not decide them on the fly.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="after-failure">After a failure</h2>
+    <p>The specification's sequence after a failure works for any agent: recognize a failure, a partial result or an unknown one; stop further side effects; keep the failed receipt; get the last trusted state; verify it independently; ask for fresh approval; resume only from the next safe step. The <a href="./dhf-case-study-en.html">case study</a> shows it on live customer documents.</p>
+    <p>Read the <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/docs/dhf-spec.en.md" rel="noopener">specification</a> for the exact rules.</p>

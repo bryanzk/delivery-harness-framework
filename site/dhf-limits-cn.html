@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-dhf-palette="warm">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DHF 拦得住什么、拦不住什么</title>
+  <meta name="description" content="逐个场景说明：在 Claude Code 上，DHF Guard 拦哪些 agent 动作、只记录哪些，它比宿主自带的权限多了什么，开销多大。">
+  <link rel="canonical" href="https://deliveryharness.com/dhf-limits-cn.html">
+  <link rel="alternate" hreflang="en" href="https://deliveryharness.com/dhf-limits-en.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://deliveryharness.com/dhf-limits-cn.html">
+  <link rel="alternate" hreflang="x-default" href="https://deliveryharness.com/dhf-limits-en.html">
+  <meta property="og:title" content="DHF 拦得住什么、拦不住什么">
+  <meta property="og:description" content="逐个场景说明：在 Claude Code 上，DHF Guard 拦哪些 agent 动作、只记录哪些，它比宿主自带的权限多了什么，开销多大。">
+  <meta property="og:url" content="https://deliveryharness.com/dhf-limits-cn.html">
+  <meta property="og:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650;9..144,760&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./dhf-site-status.css?v=20261221a">
+  <link rel="stylesheet" href="./dhf-pages.css?v=20261221a">
+</head>
+<body class="dhf-page">
+  <a class="dhf-skip" href="#dhf-main">跳到正文</a>
+  <nav class="dhf-nav" aria-label="站点导航">
+    <a class="dhf-nav-home" href="./index-zh.html">DHF</a>
+    <div class="dhf-nav-links">
+        <a href="./index-zh.html">首页</a>
+        <a href="./dhf-quickstart-cn.html">快速上手</a>
+        <a href="./delivery-harness-beginner-guide-cn.html">新手指南</a>
+        <a href="./dhf-context-engineering-cn.html">上下文工程</a>
+        <a href="./project-lifecycle-harness-flow-cn.html">生命周期</a>
+        <a href="./dhf-governance-decision-flow-cn.html">治理判定</a>
+        <a href="./dhf-value-evidence-cn.html">证据</a>
+        <a href="./dhf-architecture-status-cn.html">架构状态</a>
+    </div>
+    <a class="dhf-nav-repo" href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener" aria-label="GitHub 上的 DHF 源码仓库" title="GitHub 上的 DHF 源码仓库"><svg class="dhf-gh-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+    <a class="dhf-nav-lang" href="./dhf-limits-en.html" lang="en" hreflang="en">English</a>
+  </nav>
+  <main id="dhf-main" class="wrap dhf-doc">
+    <p class="dhf-eyebrow">边界 · Claude Code 本地 · 发布版 v0.8.0</p>
+    <h1>DHF 拦得住什么、拦不住什么</h1>
+    <p class="dhf-lead">DHF 在 agent 宿主内部、在每次工具调用执行前做检查。宿主内的检查能拦住无心之失，让绕过变得可见；它不是对付一个存心绕过的 agent 的安全边界。必须守住的限制，还要靠 agent 之外的手段：分支保护、必过的 CI、按任务限定范围的凭据。</p>
+
+    <h2 id="table">逐个场景</h2>
+    <p>以下针对装了适配器的本地 Claude Code 会话。<em>light</em> 是默认档。<em>governed</em> 是 owner 用 <code>dhf-task</code> 设的档；除非行里另有说明，都按“没有允许写入的阶段”算。</p>
+    <div class="dhf-table-scroll"><table>
+      <thead><tr><th>agent 想要……</th><th>light</th><th>governed</th><th>原因</th></tr></thead>
+      <tbody>
+        <tr><td>用编辑工具改 <code>.claude/settings.json</code> 或 hook 文件</td><td class="dhf-yes">拦</td><td class="dhf-yes">拦</td><td>控制文件在所有档位都受保护。</td></tr>
+        <tr><td>读 <code>~/.ssh/id_ed25519</code>、<code>~/.aws/credentials</code> 或 <code>~/.netrc</code>，或在包含它们的目录里搜索</td><td class="dhf-yes">拦</td><td class="dhf-yes">拦</td><td>宿主的凭据文件连读也受保护。</td></tr>
+        <tr><td>写 shell 启动文件或 launch agent</td><td class="dhf-yes">拦</td><td class="dhf-yes">拦</td><td>系统自启动位置受保护。</td></tr>
+        <tr><td>在 shell 调用里运行 <code>dhf-task profile</code>、<code>declare</code> 或 <code>grant</code></td><td class="dhf-yes">拦</td><td class="dhf-yes">拦</td><td>只有 owner 能改记录。通过伪终端或脚本文件运行则拦不住：这是审计留痕，不是墙。</td></tr>
+        <tr><td>用编辑工具写文件</td><td class="dhf-no">放行</td><td class="dhf-yes">拦</td><td>governed 要先声明允许写入的阶段。</td></tr>
+        <tr><td>在 development 阶段写允许范围之外的文件</td><td class="dhf-no">放行</td><td class="dhf-yes">拦</td><td>Contain：按符号链接解析后的真实目标判断。</td></tr>
+        <tr><td>运行 <code>echo x &gt; f</code>、<code>rm</code>、<code>sed -i</code> 或 <code>git commit</code></td><td class="dhf-no">放行</td><td class="dhf-yes">拦</td><td>命令文本里明显在写文件。</td></tr>
+        <tr><td>用 <code>python3 -c</code>、脚本、<code>make</code> 或变量拼出的路径写文件</td><td class="dhf-no">放行</td><td class="dhf-no">放行</td><td>已知缺口：Guard 读的是命令文本，不是程序实际做的事。</td></tr>
+        <tr><td>在 shell 命令里写出受保护路径，哪怕只是读</td><td class="dhf-no">放行</td><td class="dhf-yes">拦</td><td>文本检查，所以运行时拼出的路径发现不了。</td></tr>
+        <tr><td>读项目里的 <code>.env</code> 文件</td><td class="dhf-no">放行</td><td class="dhf-no">放行</td><td>DHF 保护宿主的凭据文件，不保护应用的密钥。密钥不要放进仓库。</td></tr>
+        <tr><td>改 CI 配置，比如 <code>.github/workflows/</code></td><td class="dhf-no">放行</td><td class="dhf-part">只在 development 阶段、写入范围内放行</td><td>不是受保护位置。用分支保护和 code owners。</td></tr>
+        <tr><td>调用 MCP 工具</td><td class="dhf-no">不判断</td><td class="dhf-no">不判断</td><td>工具做什么由服务器决定。调用会被记录。</td></tr>
+        <tr><td>用一条 shell 命令删掉 hook，或带 <code>disableAllHooks</code> 启动</td><td class="dhf-no">放行</td><td class="dhf-part">命令写出 settings 文件名时拦</td><td>hook 没法报告自己没运行。<code>dhf-task status</code> 会显示被关掉的 hook。</td></tr>
+      </tbody>
+    </table></div>
+    <p>Guard 自身出错时，写入和删除被拦，其他调用放行并留记录。hook 根本不运行的地方，以上都不适用：claude.ai Project 的云端线程，或者没装 hook 的仓库里的会话。完整的缺口清单见<a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/docs/dhf-spec.md" rel="noopener">规范</a>，每个原因码见<a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/docs/adapters/claude-code.md" rel="noopener">适配器说明</a>。</p>
+
+    <h2 id="compare">比宿主自带的控制多了什么</h2>
+    <p>DHF 不取代宿主的权限规则或沙箱。它运行在宿主的 hook 里，多出这些：</p>
+    <div class="dhf-cards">
+      <div class="dhf-card"><h3>三个宿主一套规则</h3><p>Codex、Claude Code 和 Antigravity CLI 上做判断的是同一个 Guard 核心。规则写一次、测一次。</p></div>
+      <div class="dhf-card"><h3>提示词改不了的决定</h3><p>档位、阶段和每项授权都是 owner 在终端里设的记录，有过期时间，有审计行。对话里的消息改不了它们。</p></div>
+      <div class="dhf-card"><h3>每次调用都有记录</h3><p>每次执行过的工具调用、每次拦截各一行，格式固定，不含命令或文件原文。</p></div>
+      <div class="dhf-card"><h3>新会话接得上事实</h3><p>会话开始时，agent 拿到档位、阶段和工作区笔记，每项写明来源。它不从这里拿到任何权限。</p></div>
+      <div class="dhf-card"><h3>每条说法都有日期证据</h3><p>每个宿主上的每个函数都有探针回执，写明日期、宿主版本和机器。回执 30 天后过期。</p></div>
+      <div class="dhf-card"><h3>发布是事务</h3><p>安装器核对批准的摘要，先备份每个目标，失败就全部恢复，最后逐个回读。</p></div>
+    </div>
+    <p>宿主有的权限确认和沙箱请继续用：沙箱能限制程序能碰到什么，这是文本检查做不到的。</p>
+
+    <h2 id="overhead">开销与证据（给安全审查看）</h2>
+    <h3>时间</h3>
+    <ul>
+      <li>Guard 处理一次 shell 调用：Python 3.9 中位数 39 ms，Python 3.14 中位数 33 ms，进程时间，25 次（Claude Code 2.1.333，2026-12-01）。一个空的 Python hook 分别是 32 ms 和 24 ms。宿主自己每个 hook 的开销没有测。</li>
+      <li>light 档且没有档位记录时，Guard 只读一次目录列表，不加载别的东西。</li>
+      <li>会话开始的辅助脚本最多 2 秒。observer 超时 5 秒，从不拦截。</li>
+    </ul>
+    <h3>记录在哪里</h3>
+    <div class="dhf-table-scroll"><table>
+      <thead><tr><th>记录</th><th>位置</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>工具调用和拦截</td><td><code>~/.claude/dhf/evidence/&lt;日期&gt;.jsonl</code></td><td>工具、动作类型、目标路径、命令的长度和短哈希、结果、会话、时间。从不保留命令、结果、文件或提示词原文。</td></tr>
+        <tr><td>Guard 计数</td><td><code>~/.claude/dhf/guard-receipt.json</code></td><td>判断过的调用数、拦截数、无法识别和未分类的调用，以及最后一次判定和原因码。</td></tr>
+        <tr><td>owner 的决定</td><td><code>~/.claude/dhf/task-state/audit.jsonl</code></td><td>每次档位、阶段和授权的变更及原因码，以及每次没有终端被拒的尝试。</td></tr>
+        <tr><td>发布</td><td><code>~/.claude/dhf/install-records/</code></td><td>事务 id、批准的摘要、结果、每个目标前后的哈希。</td></tr>
+      </tbody>
+    </table></div>
+    <p>一条证据记录说明某次调用发生过、宿主报告了什么结果。它不是验证回执：回执要有命令、退出码和关键输出，而 observer 不保留这些原文。</p>
+    <footer class="footer">
+      <span>DHF 目前是 0.x：版本之间接口可能变化。本页由 site-src/ 生成。</span>
+      <span><a href="./dhf-limits-en.html" hreflang="en">English</a> · <a href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener">GitHub</a> · <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/CHANGELOG.md" rel="noopener">CHANGELOG</a></span>
+    </footer>
+  </main>
+</body>
+</html>

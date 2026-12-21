@@ -1,0 +1,30 @@
+<!-- {"title": "DHF formal models (TLA+)", "description": "Five TLA+ models of DHF's state machines: what each checks, which limits the model checker found, and how to run them yourself.", "lang": "en", "pair": "dhf-formal-models-cn"} -->
+    <p class="dhf-eyebrow">Evidence · formal models</p>
+    <h1>Five state machines, checked with TLA+</h1>
+    <p class="dhf-lead">Some DHF rules depend on the order of events: a record on disk, a clock, and a hook that reads both. Tests cover the orders someone thought of. The TLA+ model checker, TLC, tries every order in a small world and reports the shortest sequence that breaks a property.</p>
+
+    <h2 id="models">The models</h2>
+    <div class="dhf-table-scroll"><table>
+      <thead><tr><th>Model</th><th>State machine</th><th>What it checks</th></tr></thead>
+      <tbody>
+        <tr><td><code>DhfGovernance</code></td><td>Profile, phase declaration, Guard decision</td><td>A file of a governed workspace is written only in a phase that permits writes there, including from another workspace and through shell text that shows the write.</td></tr>
+        <tr><td><code>DhfGrant</code></td><td>Grant record: none, in effect, expired, damaged, spent</td><td>Every grant in effect and every grant spent has its audit line.</td></tr>
+        <tr><td><code>DhfNotes</code></td><td>Workspace notes, at most 8 items</td><td><code>drop &lt;number&gt;</code> removes the item the actor saw under that number.</td></tr>
+        <tr><td><code>DhfCompaction</code></td><td>Compaction counter of a Codex session</td><td>A complete record holds the number of compactions.</td></tr>
+        <tr><td><code>DhfInstall</code></td><td>Release transaction: check, lock, backup, write, read back, record</td><td>After a release stops, no target is half a file, and all targets are old or all are new.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="found">What the checker found</h2>
+    <p>Each <em>Base</em> configuration holds the properties the design must keep. TLC finds no violation in any of them. Each <em>Q</em> configuration asks a question, and a broken answer is a documented limit, not a failed test.</p>
+    <ul>
+      <li><strong>Fixed after the model found it:</strong> before v0.6.0 a session could start with a phase line in its first message and write, even after the owner revoked in a terminal. The Guard now reads the phase only from the owner's record. Before v0.5.0 a light session of another workspace could write a governed workspace's file, and <code>echo x &gt; f</code> could write with no phase. Both are now blocked.</li>
+      <li><strong>Known gaps, kept:</strong> a write hidden in <code>python3 -c</code> or a script; a shell write from a light session into a governed workspace; a governed record that expires during a session is noticed only at the next session or compaction.</li>
+      <li><strong>Limits of the design:</strong> a process killed during a release can leave one target new and the next old, with the backup on disk; a grant can be spent without its audit line if the process stops between the two writes; two actors can race on a full notes list.</li>
+    </ul>
+
+    <h2 id="run">Run them</h2>
+<pre><code>TLA2TOOLS=/path/to/tla2tools.jar docs/formal/run.sh
+python3 docs/formal/reproduce.py</code></pre>
+    <p><code>run.sh</code> needs Java and <code>tla2tools.jar</code>. It checks every configuration and compares the result with <code>expected.txt</code>. <code>reproduce.py</code> runs the counterexamples against the real code in a temporary home directory.</p>
+    <p class="dhf-note">A model is a small world: one or two workspaces, two sessions, a clock of a few steps. It holds the rules as written, not the code itself. Paths, symbolic links and the shell text rules are covered by tests, not by the models. Details are in <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/docs/formal/README.md" rel="noopener">docs/formal/README.md</a>.</p>

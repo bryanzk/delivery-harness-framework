@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-dhf-palette="warm">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DHF 快速上手：在一个 Claude Code 仓库里装上 Guard</title>
+  <meta name="description" content="在一个仓库里装上 DHF 的 Claude Code 适配器，看一次 governed 写入被拦，读拦截记录，看新会话拿到什么。">
+  <link rel="canonical" href="https://deliveryharness.com/dhf-quickstart-cn.html">
+  <link rel="alternate" hreflang="en" href="https://deliveryharness.com/dhf-quickstart-en.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://deliveryharness.com/dhf-quickstart-cn.html">
+  <link rel="alternate" hreflang="x-default" href="https://deliveryharness.com/dhf-quickstart-en.html">
+  <meta property="og:title" content="DHF 快速上手：在一个 Claude Code 仓库里装上 Guard">
+  <meta property="og:description" content="在一个仓库里装上 DHF 的 Claude Code 适配器，看一次 governed 写入被拦，读拦截记录，看新会话拿到什么。">
+  <meta property="og:url" content="https://deliveryharness.com/dhf-quickstart-cn.html">
+  <meta property="og:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650;9..144,760&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./dhf-site-status.css?v=20261221a">
+  <link rel="stylesheet" href="./dhf-pages.css?v=20261221a">
+</head>
+<body class="dhf-page">
+  <a class="dhf-skip" href="#dhf-main">跳到正文</a>
+  <nav class="dhf-nav" aria-label="站点导航">
+    <a class="dhf-nav-home" href="./index-zh.html">DHF</a>
+    <div class="dhf-nav-links">
+        <a href="./index-zh.html">首页</a>
+        <a href="./dhf-quickstart-cn.html" aria-current="page">快速上手</a>
+        <a href="./delivery-harness-beginner-guide-cn.html">新手指南</a>
+        <a href="./dhf-context-engineering-cn.html">上下文工程</a>
+        <a href="./project-lifecycle-harness-flow-cn.html">生命周期</a>
+        <a href="./dhf-governance-decision-flow-cn.html">治理判定</a>
+        <a href="./dhf-value-evidence-cn.html">证据</a>
+        <a href="./dhf-architecture-status-cn.html">架构状态</a>
+    </div>
+    <a class="dhf-nav-repo" href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener" aria-label="GitHub 上的 DHF 源码仓库" title="GitHub 上的 DHF 源码仓库"><svg class="dhf-gh-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+    <a class="dhf-nav-lang" href="./dhf-quickstart-en.html" lang="en" hreflang="en">English</a>
+  </nav>
+  <main id="dhf-main" class="wrap dhf-doc">
+    <p class="dhf-eyebrow">快速上手 · Claude Code · 发布版 v0.8.0</p>
+    <h1>在一个仓库里装上 DHF</h1>
+    <p class="dhf-lead">大约十分钟。你会把 Claude Code 适配器装进一个仓库，打开 governed 档，看一次写入被拦，读这次拦截的记录，再看下一个会话被告知了什么。需要 git、Python 3.9 或更高版本、一台 Mac 或 Linux 机器。不需要任何网络服务。</p>
+
+    <p class="dhf-note">安装和 owner 命令请你自己在终端里运行。agent 会话不运行发布：owner 命令在输入不是终端时拒绝修改记录。</p>
+
+    <h2 id="install">安装</h2>
+    <ol class="dhf-steps">
+      <li><strong>取发布版。</strong>克隆带标签的发布版，并从<a href="https://github.com/bryanzk/delivery-harness-framework/releases/tag/v0.8.0" rel="noopener">发布页</a>下载它的文件哈希清单。
+<pre><code>git clone --branch v0.8.0 https://github.com/bryanzk/delivery-harness-framework
+curl -LO https://github.com/bryanzk/delivery-harness-framework/releases/download/v0.8.0/dhf-v0.8.0.sha256
+cd delivery-harness-framework
+python3 scripts/dhf_conformance.py check</code></pre>
+        最后一条命令输出 <code>conformance table consistent</code>。它只读已记录的证据，不安装任何东西。</li>
+      <li><strong>从清单取批准的摘要。</strong>只有要安装的文件与发布版批准的摘要一致，安装器才会写入。
+<pre><code>python3 scripts/install_claude_code_guard.py --digest-from-manifest ../dhf-v0.8.0.sha256</code></pre>
+        它输出一个 64 位的值，第 4 步要用。</li>
+      <li><strong>先看会改什么。</strong>不加 <code>--write</code> 时安装器只报告。把 <code>/path/to/repo</code> 换成你的仓库。
+<pre><code>python3 scripts/install_claude_code_guard.py --repo /path/to/repo --user</code></pre>
+        <code>--repo</code> 管 <code>.claude/hooks/</code> 里的 12 个 hook 文件和 <code>.claude/settings.json</code> 里的登记。<code>--user</code> 管 <code>~/.claude/dhf/</code> 下的 owner 命令 <code>dhf-task</code>。其他工具写进 <code>settings.json</code> 的条目会保留。</li>
+      <li><strong>安装。</strong>
+<pre><code>python3 scripts/install_claude_code_guard.py --repo /path/to/repo --user --write --digest &lt;第 2 步的值&gt;</code></pre>
+        它输出 <code>claude code guard installed and current</code>。一次发布是一个事务：先备份所有目标，失败就全部恢复。把 <code>.claude/</code> 下的文件提交到仓库，这样仓库的云端会话也加载同样的 hook。</li>
+      <li><strong>检查登记。</strong>在仓库里运行：
+<pre><code>cd /path/to/repo
+~/.claude/dhf/bin/dhf-task status</code></pre>
+        你会看到 <code>profile=light (NO_PROFILE)</code>、<code>phase=unknown</code>，以及每个 hook 一行、以 <code>: on</code> 结尾。</li>
+    </ol>
+
+    <h2 id="block">看一次写入被拦</h2>
+    <ol class="dhf-steps">
+      <li><strong>打开 governed 档，有效一小时。</strong>只有 owner 能设档位，提示词改不了它。
+<pre><code>~/.claude/dhf/bin/dhf-task profile governed --reason TRY_DHF --ttl 1h</code></pre></li>
+      <li><strong>让 Claude Code 写一个文件。</strong>在仓库里启动 <code>claude</code>，让它创建 <code>hello.txt</code>。Guard 在调用执行前拒绝：
+<pre><code>[harness] governed_write_without_phase (the governed profile needs a declared phase before a write; the owner runs in a terminal: ~/.claude/dhf/bin/dhf-task declare development --reason &lt;CODE&gt;)</code></pre>
+        命令文本里明显写文件的 shell 命令，比如 <code>echo hi &gt; hello.txt</code>，也一样被拦。</li>
+      <li><strong>读这次拦截的记录。</strong>每次判定、每次执行过的工具调用，都在 <code>~/.claude/dhf/evidence/&lt;日期&gt;.jsonl</code> 里留一行：
+<pre><code>{"approval_state": "blocked", "event_type": "guardrail_decision", "evidence_kind": "decision",
+ "failure_class": "boundary_breach", "message": "governed_write_without_phase",
+ "phase": "unknown", "session_id": "…", "timestamp": "…", "tool_name": "Write"}</code></pre>
+        记录保留工具、目标、结果和时间，从不保留命令、文件或提示词的原文。</li>
+      <li><strong>允许写入。</strong>声明 development 阶段，再让它写一次，就能通过。
+<pre><code>~/.claude/dhf/bin/dhf-task declare development --reason TRY_DHF --ttl 1h</code></pre></li>
+      <li><strong>开一个新会话。</strong>会话开始时，bearing hook 把工作区状态告诉 agent，每一行写明来源。它只带事实，从不带权限：
+<pre><code>Harness session bearing (recovered repo state):
+- note=facts only, not authorization; the Guard re-reads the phase on every tool call; …
+- profile=governed [owner record, …, less than 1 hour left]
+- phase="development" [owner record, …, as of session start]
+- next_safe_task=unknown [no source]</code></pre></li>
+      <li><strong>回到 light 档。</strong>
+<pre><code>~/.claude/dhf/bin/dhf-task profile light --reason TRY_DHF_DONE</code></pre>
+        在 light 档里，Guard 仍然保护凭据、控制文件和系统启动文件，也仍然拒绝从会话里运行的 owner 命令。</li>
+    </ol>
+
+    <h2 id="other-hosts">Codex 和 Antigravity CLI</h2>
+    <div class="dhf-cards">
+      <div class="dhf-card"><h3>Codex CLI</h3><p>机器的 owner 在 <code>~/.codex</code> 下手动安装适配器，并检查 hook 登记。owner 命令是 <code>codex-task</code>，同样有 <code>profile</code>、<code>declare</code> 和 <code>status</code>。<a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/docs/adapters/codex.md" rel="noopener">Codex 适配器说明</a></p></div>
+      <div class="dhf-card"><h3>Antigravity CLI（agy）</h3><p>一个安装器 <code>scripts/install_agy_guard.py</code>，对这台机器上所有 agy 会话生效。只有 light 档：Restrict、Observe 和 Transact。没有 owner 命令，也没有 governed 档。<a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/docs/adapters/agy.md" rel="noopener">agy 适配器说明</a></p></div>
+    </div>
+
+    <h2 id="next">接下来</h2>
+    <ul>
+      <li>依赖它之前，先看<a href="./dhf-limits-cn.html">拦得住什么、拦不住什么</a>。</li>
+      <li><a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/docs/adapters/claude-code.md" rel="noopener">Claude Code 适配器说明</a>：授权、受保护位置、每个原因码。</li>
+      <li><a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/README.zh-CN.md" rel="noopener">README</a>：生命周期 skill 和工作区脚本，安装器不装这两样。</li>
+    </ul>
+    <p>以上输出于 2026-12-21 用发布版 v0.8.0 在一个临时仓库里逐步核对过；hook 是直接调用的，不是从 Claude Code 会话里触发的。</p>
+    <footer class="footer">
+      <span>DHF 目前是 0.x：版本之间接口可能变化。本页由 site-src/ 生成。</span>
+      <span><a href="./dhf-quickstart-en.html" hreflang="en">English</a> · <a href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener">GitHub</a> · <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/CHANGELOG.md" rel="noopener">CHANGELOG</a></span>
+    </footer>
+  </main>
+</body>
+</html>

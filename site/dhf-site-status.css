@@ -540,3 +540,12 @@ html[data-capture] .reveal.will-reveal { opacity: 1 !important; transform: none 
   .dhf-status-bar span,
   .dhf-status-bar a { color: #111; }
 }
+
+/* The generated table of functions by host (scripts/site_status.py). */
+.dhf-table-scroll { overflow-x: auto; margin: 14px 0; }
+.dhf-host-table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.dhf-host-table caption { caption-side: top; text-align: left; color: var(--text-dim); font-size: 13px; padding-bottom: 8px; }
+.dhf-host-table th, .dhf-host-table td { border-bottom: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+.dhf-host-table td small { display: block; color: var(--text-dim); font-family: var(--font-mono, monospace); font-size: 11px; font-weight: 400; }
+.dhf-host-table td[data-dhf-cell="enforced_verified"] { color: var(--green); font-weight: 700; }
+.dhf-host-table td[data-dhf-cell="absent"], .dhf-host-table td[data-dhf-cell="text_only"], .dhf-host-table td[data-dhf-cell="not_applicable"] { color: var(--text-dim); }

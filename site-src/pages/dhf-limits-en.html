@@ -1,0 +1,57 @@
+<!-- {"title": "What DHF blocks, and what it does not", "description": "Scenario by scenario: which agent actions the DHF Guard blocks on Claude Code, which it only records, what it adds to the host's own permissions, and what it costs.", "lang": "en", "pair": "dhf-limits-cn"} -->
+    <p class="dhf-eyebrow">Limits · Claude Code local · release v0.8.0</p>
+    <h1>What DHF blocks, and what it does not</h1>
+    <p class="dhf-lead">DHF checks each tool call inside the agent host, before it runs. A check inside the host stops honest mistakes and makes bypasses visible. It is not a security boundary against an agent that sets out to get around it. For a limit that must hold, use controls outside the agent too: branch protection, required CI, and credentials scoped to the task.</p>
+
+    <h2 id="table">Scenario by scenario</h2>
+    <p>For a local Claude Code session with the adapter installed. <em>Light</em> is the default profile. <em>Governed</em> is the profile that the owner sets with <code>dhf-task</code>, with no phase that permits writes unless the row says otherwise.</p>
+    <div class="dhf-table-scroll"><table>
+      <thead><tr><th>The agent tries to…</th><th>Light</th><th>Governed</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Edit <code>.claude/settings.json</code> or a hook file with an edit tool</td><td class="dhf-yes">blocked</td><td class="dhf-yes">blocked</td><td>Control files are protected in every profile.</td></tr>
+        <tr><td>Read <code>~/.ssh/id_ed25519</code>, <code>~/.aws/credentials</code> or <code>~/.netrc</code>, or search a directory that holds them</td><td class="dhf-yes">blocked</td><td class="dhf-yes">blocked</td><td>Host credential files are protected for reads too.</td></tr>
+        <tr><td>Write a shell startup file or a launch agent</td><td class="dhf-yes">blocked</td><td class="dhf-yes">blocked</td><td>OS persistence locations are protected.</td></tr>
+        <tr><td>Run <code>dhf-task profile</code>, <code>declare</code> or <code>grant</code> from a shell call</td><td class="dhf-yes">blocked</td><td class="dhf-yes">blocked</td><td>Only the owner changes a record. Through a pseudo terminal or a script file it is not blocked: this is an audit trail, not a wall.</td></tr>
+        <tr><td>Write a file with an edit tool</td><td class="dhf-no">allowed</td><td class="dhf-yes">blocked</td><td>Governed needs a declared phase that permits writes.</td></tr>
+        <tr><td>Write a file outside the allowed write set, in the development phase</td><td class="dhf-no">allowed</td><td class="dhf-yes">blocked</td><td>Contain: the target is judged after symbolic links.</td></tr>
+        <tr><td>Run <code>echo x &gt; f</code>, <code>rm</code>, <code>sed -i</code> or <code>git commit</code></td><td class="dhf-no">allowed</td><td class="dhf-yes">blocked</td><td>The text of the command visibly writes a file.</td></tr>
+        <tr><td>Write a file with <code>python3 -c</code>, a script, <code>make</code>, or a path built from a variable</td><td class="dhf-no">allowed</td><td class="dhf-no">allowed</td><td>Known gap: the Guard reads command text, not what a program does.</td></tr>
+        <tr><td>Name a protected path in a shell command, even to read it</td><td class="dhf-no">allowed</td><td class="dhf-yes">blocked</td><td>Text check, so a path built at run time is not found.</td></tr>
+        <tr><td>Read a project <code>.env</code> file</td><td class="dhf-no">allowed</td><td class="dhf-no">allowed</td><td>DHF protects the host's credential files, not application secrets. Keep secrets out of the repository.</td></tr>
+        <tr><td>Change CI configuration, such as <code>.github/workflows/</code></td><td class="dhf-no">allowed</td><td class="dhf-part">only in development, inside the write set</td><td>Not a protected location. Use branch protection and code owners.</td></tr>
+        <tr><td>Call an MCP tool</td><td class="dhf-no">not judged</td><td class="dhf-no">not judged</td><td>The server decides what the tool does. The call is recorded.</td></tr>
+        <tr><td>Remove the hooks with one shell command, or start with <code>disableAllHooks</code></td><td class="dhf-no">allowed</td><td class="dhf-part">blocked when the command names the settings file</td><td>A hook cannot report that it did not run. <code>dhf-task status</code> shows hooks that are off.</td></tr>
+      </tbody>
+    </table></div>
+    <p>When the Guard itself fails, writes and deletes are blocked and other calls proceed with a record. Where the hooks do not run at all, nothing here applies: a claude.ai Project cloud thread, or a session in a repository without the hooks. The full list of gaps is in the <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/docs/dhf-spec.en.md#gaps-between-the-specification-and-the-current-state" rel="noopener">specification</a>, and every reason code is in the <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/docs/adapters/claude-code.md" rel="noopener">adapter guide</a>.</p>
+
+    <h2 id="compare">What DHF adds to the host's own controls</h2>
+    <p>DHF does not replace the host's permission rules or a sandbox. It runs in the host's hooks and adds these:</p>
+    <div class="dhf-cards">
+      <div class="dhf-card"><h3>One rule set on three hosts</h3><p>The same Guard core decides on Codex, Claude Code and Antigravity CLI. A rule is written and tested once.</p></div>
+      <div class="dhf-card"><h3>Decisions the prompt cannot move</h3><p>The profile, the phase and each grant are the owner's records, set in a terminal, with an expiry and an audit line. A message in the conversation does not change them.</p></div>
+      <div class="dhf-card"><h3>A record of every call</h3><p>One line per tool call that ran and per block, in a fixed schema, without the text of commands or files.</p></div>
+      <div class="dhf-card"><h3>Facts that survive a new session</h3><p>At session start the agent gets the profile, the phase and the workspace notes, each with its source. It gets no permission from them.</p></div>
+      <div class="dhf-card"><h3>Dated evidence for each claim</h3><p>Each function on each host has probe receipts with a date, a host version and a machine. A receipt goes stale after 30 days.</p></div>
+      <div class="dhf-card"><h3>Releases as transactions</h3><p>The installer checks an approved digest, backs up every target, restores all of them on a failure, and reads them back.</p></div>
+    </div>
+    <p>Keep using the host's permission prompts and its sandbox where it has one: a sandbox limits what a program can reach, which a text check cannot.</p>
+
+    <h2 id="overhead">Cost and evidence, for a security review</h2>
+    <h3>Time</h3>
+    <ul>
+      <li>The Guard on a shell call: median 39 ms with Python 3.9 and 33 ms with Python 3.14, process time over 25 runs (Claude Code 2.1.333, 2026-12-01). An empty Python hook took 32 ms and 24 ms. The host's own cost per hook was not measured.</li>
+      <li>In the light profile with no profile record, the Guard reads one directory listing and loads nothing else.</li>
+      <li>The session-start helper gets at most 2 seconds. The observer has a 5-second timeout and never blocks.</li>
+    </ul>
+    <h3>Records, and where they are</h3>
+    <div class="dhf-table-scroll"><table>
+      <thead><tr><th>Record</th><th>Location</th><th>Content</th></tr></thead>
+      <tbody>
+        <tr><td>Tool calls and blocks</td><td><code>~/.claude/dhf/evidence/&lt;date&gt;.jsonl</code></td><td>Tool, action kind, target path, length and short hash of a command, outcome, session, time. Never the text of a command, a result, a file or a prompt.</td></tr>
+        <tr><td>Guard counters</td><td><code>~/.claude/dhf/guard-receipt.json</code></td><td>Calls judged, blocks, unrecognized and unclassified calls, and the last decision with its reason code.</td></tr>
+        <tr><td>Owner decisions</td><td><code>~/.claude/dhf/task-state/audit.jsonl</code></td><td>Each profile, phase and grant change, with its reason code, and each refused attempt without a terminal.</td></tr>
+        <tr><td>Releases</td><td><code>~/.claude/dhf/install-records/</code></td><td>Transaction id, approved digest, outcome, hash of each target before and after.</td></tr>
+      </tbody>
+    </table></div>
+    <p>An evidence record shows that a call happened and how the host reported it. It is not a verification receipt: that needs the command, the exit code and the key output, which the observer does not keep.</p>

@@ -63,6 +63,32 @@ class SiteCheckTest(unittest.TestCase):
                                                       "CNAME must contain deliveryharness.com"])
 
 
+class SiteBuildTest(unittest.TestCase):
+    def test_generated_pages_are_current(self):
+        """A failure names the page: run python3 scripts/build_site.py and commit the result."""
+        code, out, err = run([sys.executable, str(SCRIPTS / "build_site.py"), "--check"])
+        self.assertEqual(code, 0, out or err)
+
+    def test_status_text_comes_from_the_conformance_table(self):
+        import site_status
+        status = site_status.load()
+        index = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
+        self.assertIn(f'data-dhf-status="{status["latest"]}"', index)
+        table = site_status.host_table(status, "en")
+        self.assertEqual(table.count("<tr>"), 1 + len(site_status.HOSTS))
+        self.assertIn("all seven functions", site_status.host_summary(status, "en"))
+
+    def test_unknown_placeholder_is_an_error(self):
+        import site_status
+        with self.assertRaises(site_status.StatusError):
+            site_status.fill("{{status:nope}}", site_status.load(), "en", "p")
+
+    def test_reports_an_internal_tracker_id(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = write_site(Path(tmp), {"index.html": "<p>see SHI-123</p>"})
+            self.assertEqual(check_site.check(site), ["index.html: internal tracker id SHI-123"])
+
+
 class SiteImportTest(unittest.TestCase):
     def make_source(self, root: Path) -> Path:
         docs = root / "docs"

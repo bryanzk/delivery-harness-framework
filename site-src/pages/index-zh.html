@@ -1,0 +1,59 @@
+<!-- {"title": "Delivery Harness Framework（DHF）：给 AI 编码 agent 的边界、记录和交接", "description": "DHF 限定 AI 编码 agent 能做什么，记录它做了什么，并把事实（不是权限）交给下一个会话。支持 Claude Code、Codex 和 Antigravity CLI。开源，Apache-2.0。", "lang": "zh-CN", "pair": "index", "nav": "home"} -->
+    <aside class="dhf-status-bar" data-dhf-status="{{status:latest}}" aria-label="DHF 当前状态">
+      <strong>最新探针回执 · {{status:latest}}</strong>
+      <span>本站每一条能力说法都写明在哪个宿主、哪个版本、哪一天验证过。</span>
+      <a href="./dhf-architecture-status-cn.html">查看当前状态</a>
+    </aside>
+
+    <section class="dhf-hero">
+      <p class="dhf-eyebrow">Delivery Harness Framework · 开源 · Apache-2.0 · 0.x</p>
+      <h1>给 AI 编码 agent 的边界、记录和交接。</h1>
+      <p class="dhf-lead">agent 在 Claude Code、Codex 或 Antigravity CLI 里每次调用工具，DHF 都先检查再放行；它记录 agent 做了什么；新会话能接上一个会话的事实，但接不到它的权限。一套规则核心，每个宿主一个适配器，每条说法都有带日期的证据。</p>
+      <div class="dhf-actions">
+        <a class="dhf-primary" data-dhf-primary-cta href="./dhf-quickstart-cn.html">10 分钟上手</a>
+        <a data-dhf-primary-cta href="./dhf-limits-cn.html">拦得住什么、拦不住什么</a>
+        <a data-dhf-primary-cta href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener">看源码</a>
+        <a data-dhf-primary-cta href="./dhf-architecture-status-cn.html">看验证状态</a>
+      </div>
+    </section>
+
+    <h2 id="boundaries">三个边界</h2>
+    <p>替别人交付工作的 agent 要守住三个边界。DHF 把每个边界写成规则，并在宿主允许的地方执行这些规则。</p>
+    <div class="dhf-cards" data-dhf-boundaries>
+      <div class="dhf-card"><span class="dhf-eyebrow">知识</span><h3>它知道什么</h3><p>业务判断在动手前定好并写下来，agent 不猜。状态放在对话之外，所以新会话接得上事实，但接不到权限。</p><p><small>Position · Thread</small></p></div>
+      <div class="dhf-card"><span class="dhf-eyebrow">证据</span><h3>它声称什么</h3><p>说“做完了”要有新鲜回执：命令、退出码、关键输出、时间。低一级的证据不能证明高一级的结论。</p><p><small>Observe · Transact</small></p></div>
+      <div class="dhf-card"><span class="dhf-eyebrow">动作</span><h3>它做什么</h3><p>动作按副作用分级。授权只来自 owner 当前的决定，不来自文件或工具输出。结果不明时先回读，不重试。</p><p><small>Restrict · Empower · Contain</small></p></div>
+    </div>
+
+    <h2 id="functions">由七个函数执行</h2>
+    <div class="dhf-table-scroll"><table>
+      <thead><tr><th>函数</th><th>回答的问题</th></tr></thead>
+      <tbody>
+        <tr><td>Position</td><td>owner 的记录允许哪个阶段？</td></tr>
+        <tr><td>Restrict</td><td>这次调用能不能放行？不能的话，原因是什么？</td></tr>
+        <tr><td>Observe</td><td>agent 尝试了什么，结果如何？</td></tr>
+        <tr><td>Thread</td><td>哪些事实、阻塞和下一步能留到新会话？</td></tr>
+        <tr><td>Empower</td><td>owner 授权了哪个动作、哪个目标、到什么时候？</td></tr>
+        <tr><td>Contain</td><td>目标在允许的写入范围内，还是受保护？</td></tr>
+        <tr><td>Transact</td><td>一次发布能不能把所有批准的目标一起更新，或者一起恢复？</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="hosts">支持哪些宿主，验证到哪一步</h2>
+    {{status:host-summary}}
+    <p>Codex 的回执大多是在比当前更早的 Guard 构建上、用 Codex CLI 0.172.0 和 0.173.0 取得的。数据来自<a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/docs/dhf-conformance.json" rel="noopener">一致性表</a>：共 {{status:receipts}} 条探针回执，最新一条是 {{status:latest}}。一条回执只对它写明的宿主版本和机器有效，30 天后过期。每一格的日期见<a href="./dhf-architecture-status-cn.html">状态页</a>。</p>
+
+    <h2 id="paths">接下来看什么</h2>
+    <div class="dhf-cards">
+      <div class="dhf-card"><h3>试用</h3><p><a href="./dhf-quickstart-cn.html">快速上手</a> · <a href="./dhf-limits-cn.html">拦得住什么</a> · <a href="./dhf-case-study-cn.html">案例</a></p></div>
+      <div class="dhf-card"><h3>做自己的 agent</h3><p><a href="./dhf-for-your-agent-cn.html">把规则用到产品 agent</a> · <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/docs/dhf-spec.md" rel="noopener">规范</a></p></div>
+      <div class="dhf-card"><h3>核对证据</h3><p><a href="./dhf-architecture-status-cn.html">架构状态</a> · <a href="./dhf-formal-models-cn.html">形式化模型</a> · <a href="./dhf-engineering-notes-cn.html">工程笔记</a> · <a href="./dhf-value-evidence-cn.html">价值与证据</a></p></div>
+      <div class="dhf-card"><h3>理解概念</h3><p><a href="./delivery-harness-beginner-guide-cn.html">新手指南</a> · <a href="./dhf-context-engineering-cn.html">上下文工程</a> · <a href="./project-lifecycle-harness-flow-cn.html">生命周期</a> · <a href="./dhf-governance-decision-flow-cn.html">治理判定</a> · <a href="./dhf-glossary-cn.html">术语表</a></p></div>
+    </div>
+
+    <h2 id="project">项目状态</h2>
+    <ul>
+      <li><strong>版本 0.x。</strong>接口、记录格式和原因码在版本之间可能变化。升级前先看 <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/CHANGELOG.md" rel="noopener">CHANGELOG</a>。最新发布是 <a href="https://github.com/bryanzk/delivery-harness-framework/releases/tag/v0.8.0" rel="noopener">v0.8.0</a>。</li>
+      <li><strong>一位维护者。</strong>问题和疑问请提到 <a href="https://github.com/bryanzk/delivery-harness-framework/issues" rel="noopener">GitHub issues</a>。</li>
+      <li><strong>Apache-2.0。</strong>规范、Guard 核心、适配器、测试和这个网站都在<a href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener">同一个仓库</a>里。</li>
+    </ul>

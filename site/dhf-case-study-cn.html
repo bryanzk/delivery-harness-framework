@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-dhf-palette="warm">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>案例：一次写坏线上文档的部分写入，如何止损和恢复</title>
+  <meta name="description" content="一个货代报价项目里，agent 把内容同步到线上 Google Docs。一次金丝雀写入改了文档又没通过检查。工作怎么停下、怎么恢复、怎么完成。">
+  <link rel="canonical" href="https://deliveryharness.com/dhf-case-study-cn.html">
+  <link rel="alternate" hreflang="en" href="https://deliveryharness.com/dhf-case-study-en.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://deliveryharness.com/dhf-case-study-cn.html">
+  <link rel="alternate" hreflang="x-default" href="https://deliveryharness.com/dhf-case-study-en.html">
+  <meta property="og:title" content="案例：一次写坏线上文档的部分写入，如何止损和恢复">
+  <meta property="og:description" content="一个货代报价项目里，agent 把内容同步到线上 Google Docs。一次金丝雀写入改了文档又没通过检查。工作怎么停下、怎么恢复、怎么完成。">
+  <meta property="og:url" content="https://deliveryharness.com/dhf-case-study-cn.html">
+  <meta property="og:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650;9..144,760&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./dhf-site-status.css?v=20261221a">
+  <link rel="stylesheet" href="./dhf-pages.css?v=20261221a">
+</head>
+<body class="dhf-page">
+  <a class="dhf-skip" href="#dhf-main">跳到正文</a>
+  <nav class="dhf-nav" aria-label="站点导航">
+    <a class="dhf-nav-home" href="./index-zh.html">DHF</a>
+    <div class="dhf-nav-links">
+        <a href="./index-zh.html">首页</a>
+        <a href="./dhf-quickstart-cn.html">快速上手</a>
+        <a href="./delivery-harness-beginner-guide-cn.html">新手指南</a>
+        <a href="./dhf-context-engineering-cn.html">上下文工程</a>
+        <a href="./project-lifecycle-harness-flow-cn.html">生命周期</a>
+        <a href="./dhf-governance-decision-flow-cn.html">治理判定</a>
+        <a href="./dhf-value-evidence-cn.html">证据</a>
+        <a href="./dhf-architecture-status-cn.html">架构状态</a>
+    </div>
+    <a class="dhf-nav-repo" href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener" aria-label="GitHub 上的 DHF 源码仓库" title="GitHub 上的 DHF 源码仓库"><svg class="dhf-gh-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+    <a class="dhf-nav-lang" href="./dhf-case-study-en.html" lang="en" hreflang="en">English</a>
+  </nav>
+  <main id="dhf-main" class="wrap dhf-doc">
+    <p class="dhf-eyebrow">案例 · 货代报价项目 · 2026</p>
+    <h1>一次写坏线上文档的部分写入：止损与恢复</h1>
+    <p class="dhf-lead">一个 agent 负责让一组给客户看的 Google Docs 与 Git 里的内容保持一致。有一次写入改了线上文档，随后没通过它自己的检查。下面讲什么挡住了损失，文档怎么恢复，以及完成前又补了哪些步骤。</p>
+
+    <div class="dhf-cards">
+      <div class="dhf-card"><span class="dhf-eyebrow">问题</span><p>Git 里的内容要同步到 5 份已有的 Google Docs。文档 ID、标签页、没映射的章节和共享设置都不能变。写错了客户会直接看到。</p></div>
+      <div class="dhf-card"><span class="dhf-eyebrow">经过</span><p>第一次写入只写一份文档，作为金丝雀。文字写进去了，但标题样式不对。写入程序回读文档，发现结构不符，返回 <code>readback_structure_mismatch</code>。</p></div>
+      <div class="dhf-card"><span class="dhf-eyebrow">结果</span><p>没有再写其他文档。金丝雀被恢复，并经过独立核对。修复之后，有了新清单和 owner 的新授权，同步才完成：写了 3 份，2 份不用改，没有一处写入留着没恢复。</p></div>
+    </div>
+
+    <h2 id="what">DHF 做了什么</h2>
+    <ol class="dhf-steps">
+      <li><strong>写之前先定范围。</strong>计划写明 5 份文档、1 个标签页，只写改过的章节。不新建、不复制、不删除、不改共享、不改结构。</li>
+      <li><strong>授权绑定到具体改动。</strong>owner 的批准写明了清单摘要和文档版本。清单或版本一变，就要重新批准。</li>
+      <li><strong>先写金丝雀。</strong>先写一份文档，写完回读，再决定其余的。</li>
+      <li><strong>不符就停。</strong>出错是停下的理由，不是重试的理由。失败回执留在记录里。</li>
+      <li><strong>先恢复，再证明。</strong>在 Google Docs 里原生恢复文档，再用一次独立读取核对内容和样式。</li>
+      <li><strong>新事实要新授权。</strong>恢复只结束这次事故，不等于允许再写。修复、新清单和新的批准都到位后，才写下一次金丝雀。</li>
+    </ol>
+    <p class="dhf-note">限制住损失的是分步计划、每次运行前 owner 的批准，以及写入程序自己的回读。没有任何 hook 拦截：Guard 判断的是本地文件和命令，不判断对远端服务的写入。</p>
+
+    <h2 id="maps">对应 DHF 的哪部分</h2>
+    <ul>
+      <li><strong>它知道什么：</strong>范围和业务规则在写之前定好，不是边写边猜。</li>
+      <li><strong>它声称什么：</strong>“已写入”要等新鲜回读之后才算，接口返回成功不够。</li>
+      <li><strong>它做什么：</strong>对外写入要 owner 当前的批准；结果不明就停，不重试。</li>
+    </ul>
+
+    <h2 id="more">完整案例</h2>
+    <p>完整记录和每个恢复阶段，放在项目的其他案例页里：<a href="https://bryanzk.github.io/MyCodexEnv/case-controlled-recovery.html">受控恢复</a> · <a href="https://bryanzk.github.io/MyCodexEnv/case-incident-memory-map.html">事故恢复记忆图</a> · <a href="https://bryanzk.github.io/MyCodexEnv/case-evolution.html">这个项目如何塑造了 DHF</a>。</p>
+    <p>证据边界：这是历史案例。它不能证明某个连接器今天仍有授权，也不授权新的远端写入。</p>
+    <footer class="footer">
+      <span>DHF 目前是 0.x：版本之间接口可能变化。本页由 site-src/ 生成。</span>
+      <span><a href="./dhf-case-study-en.html" hreflang="en">English</a> · <a href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener">GitHub</a> · <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/CHANGELOG.md" rel="noopener">CHANGELOG</a></span>
+    </footer>
+  </main>
+</body>
+</html>

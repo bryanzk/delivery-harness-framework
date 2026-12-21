@@ -3,580 +3,75 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lifecycle and Skill Routing · Written Specification</title>
-  <meta name="description" content="The complete stage map for moving from recovered facts to bounded work, fresh verification, and a recoverable handoff.">
+  <title>DHF skill routing: optional skills for each delivery stage</title>
+  <meta name="description" content="Which skill to use for each stage of the DHF lifecycle on Codex and Claude Code, rendered from the skill map of the public repository.">
   <link rel="canonical" href="https://deliveryharness.com/lifecycle-skill-routing-en.html">
   <link rel="alternate" hreflang="en" href="https://deliveryharness.com/lifecycle-skill-routing-en.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://deliveryharness.com/lifecycle-skill-routing-cn.html">
   <link rel="alternate" hreflang="x-default" href="https://deliveryharness.com/lifecycle-skill-routing-en.html">
-  <meta property="og:title" content="Lifecycle and Skill Routing · Written Specification">
-  <meta property="og:description" content="The complete stage map for moving from recovered facts to bounded work, fresh verification, and a recoverable handoff.">
+  <meta property="og:title" content="DHF skill routing: optional skills for each delivery stage">
+  <meta property="og:description" content="Which skill to use for each stage of the DHF lifecycle on Codex and Claude Code, rendered from the skill map of the public repository.">
   <meta property="og:url" content="https://deliveryharness.com/lifecycle-skill-routing-en.html">
   <meta property="og:image" content="https://deliveryharness.com/dhf-social-card.png">
-  <meta property="og:image:alt" content="Delivery Harness Framework — from ambiguous requests to verifiable delivery">
-  <meta property="og:locale" content="en_CA">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Lifecycle and Skill Routing · Written Specification">
-  <meta name="twitter:description" content="The complete stage map for moving from recovered facts to bounded work, fresh verification, and a recoverable handoff.">
-  <meta name="twitter:image" content="https://deliveryharness.com/dhf-social-card.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650;9..144,760&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
-  <style>
-    :root { --font-body:'Atkinson Hyperlegible',Verdana,sans-serif;--font-display:'Fraunces',Georgia,serif;--font-mono:'IBM Plex Mono',monospace;--bg:#f7f4ec;--surface:#fffdf8;--surface2:#ebe6da;--border:rgba(51,42,33,.14);--text:#231f1a;--text-dim:#665f55;--green:#147a62;--green-dim:rgba(20,122,98,.11);--amber:#a15f22;--amber-dim:rgba(161,95,34,.12);--rose:#a9475b;--rose-dim:rgba(169,71,91,.1);--blue:#2f6f92;--blue-dim:rgba(47,111,146,.1);--shadow:0 18px 44px rgba(51,42,33,.1),0 2px 10px rgba(51,42,33,.06) }
-    @media(prefers-color-scheme:dark){:root{--bg:#15120f;--surface:#211c18;--surface2:#2b251f;--border:rgba(255,239,218,.13);--text:#f6eee3;--text-dim:#b8aa9a;--green:#5cd0b2;--green-dim:rgba(92,208,178,.13);--amber:#f3b36b;--amber-dim:rgba(243,179,107,.13);--rose:#f095a5;--rose-dim:rgba(240,149,165,.12);--blue:#91c8e6;--blue-dim:rgba(145,200,230,.12)}}
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--text);font-family:var(--font-body);background-color:var(--bg);background-image:radial-gradient(circle at 12% 8%,var(--green-dim) 0 18%,transparent 38%),radial-gradient(circle at 90% 18%,var(--amber-dim) 0 18%,transparent 36%),radial-gradient(circle at 48% 100%,var(--rose-dim) 0 22%,transparent 46%),linear-gradient(135deg,transparent 0 28px,var(--border) 29px,transparent 30px);background-size:auto,auto,auto,42px 42px;padding:38px;overflow-wrap:break-word}.wrap{max-width:1180px;margin:0 auto;display:grid;gap:24px}.wrap>*{min-width:0}
-    @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}.hero,.strip,.article{animation:fadeUp .42s ease-out both}.hero{min-height:330px;display:grid;align-content:center;background:color-mix(in srgb,var(--surface) 88%,var(--green) 12%);border:1px solid color-mix(in srgb,var(--border) 70%,var(--green) 30%);border-radius:22px;padding:clamp(28px,5vw,58px);box-shadow:var(--shadow)}.eyebrow,.tag,.source-note{font-family:var(--font-mono);letter-spacing:.09em;text-transform:uppercase}.eyebrow{color:var(--green);font-size:13px;font-weight:600;margin-bottom:18px}.hero h1{margin:0;font-family:var(--font-display);font-size:clamp(38px,5.4vw,68px);line-height:.98}.lead{max-width:860px;margin:24px 0 0;color:var(--text-dim);font-size:clamp(18px,2.2vw,24px);line-height:1.5}.strip{display:flex;flex-wrap:wrap;gap:10px;padding:14px;background:color-mix(in srgb,var(--surface) 76%,transparent);border:1px solid var(--border);border-radius:16px}.tag{display:inline-flex;align-items:center;min-height:34px;padding:7px 12px;color:var(--green);background:var(--green-dim);border:1px solid color-mix(in srgb,var(--green) 24%,transparent);border-radius:999px;font-size:11px;text-decoration:none}
-    .article{min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:clamp(22px,4vw,48px);box-shadow:0 8px 26px rgba(51,42,33,.07)}.source-note{margin:0 0 28px;padding:14px 16px;color:var(--blue);background:var(--blue-dim);border:1px solid color-mix(in srgb,var(--blue) 28%,transparent);border-radius:12px;font-size:11px;line-height:1.6;text-transform:none}.article h1{display:none}.article h2{margin:46px 0 14px;padding-top:24px;border-top:1px solid var(--border);font-family:var(--font-display);font-size:clamp(28px,3vw,40px);line-height:1}.article h2:first-of-type{margin-top:0}.article p,.article li{color:var(--text-dim);font-size:15.5px;line-height:1.62}.article a{color:var(--green)}.article code{font-family:var(--font-mono);font-size:.88em;color:var(--text);background:var(--surface2);border-radius:5px;padding:2px 5px}.article pre{overflow-x:auto;padding:18px;background:var(--surface2);border:1px solid var(--border);border-radius:12px}.article pre code{padding:0;background:none}.article blockquote{margin:20px 0;padding:14px 18px;background:var(--green-dim);border-left:4px solid var(--green);border-radius:0 12px 12px 0}.article blockquote p{margin:0;color:var(--text)}.table-wrap{overflow-x:auto;margin:18px 0 28px;border:1px solid var(--border);border-radius:14px}.article table{width:100%;border-collapse:collapse;min-width:760px;background:var(--surface)}.article th,.article td{padding:12px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--border);line-height:1.45}.article th{color:var(--text);background:var(--surface2);font-family:var(--font-mono);font-size:12px}.article td{color:var(--text-dim);font-size:14px}.article tr:last-child td{border-bottom:0}.footer{display:flex;justify-content:space-between;gap:16px;color:var(--text-dim);border-top:1px solid var(--border);padding-top:18px;font-family:var(--font-mono);font-size:12px;line-height:1.5}.footer a{color:var(--green)}
-    @media(max-width:860px){body{padding:18px}.hero{min-height:0}.footer{flex-direction:column}}
-  </style>
-  <link rel="stylesheet" href="./dhf-site-status.css?v=20261127a">
+  <link rel="stylesheet" href="./dhf-site-status.css?v=20261221a">
+  <link rel="stylesheet" href="./dhf-pages.css?v=20261221a">
 </head>
-<body>
+<body class="dhf-page">
   <a class="dhf-skip" href="#dhf-main">Skip to content</a>
-<nav class="dhf-nav" aria-label="Site navigation">
+  <nav class="dhf-nav" aria-label="Site navigation">
     <a class="dhf-nav-home" href="./">DHF</a>
     <div class="dhf-nav-links">
         <a href="./">Home</a>
+        <a href="./dhf-quickstart-en.html">Quickstart</a>
         <a href="./delivery-harness-beginner-guide-en.html">Beginner</a>
-        <a href="./dhf-memory-map-en.html">Memory Map</a>
         <a href="./dhf-context-engineering-en.html">Context</a>
         <a href="./project-lifecycle-harness-flow-en.html">Lifecycle</a>
         <a href="./dhf-governance-decision-flow-en.html">Governance</a>
-        <a href="./dhf-value-evidence-en.html">Evidence</a><a href="./dhf-architecture-status-en.html">Status</a>
+        <a href="./dhf-value-evidence-en.html">Evidence</a>
+        <a href="./dhf-architecture-status-en.html">Status</a>
     </div>
     <a class="dhf-nav-repo" href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener" aria-label="DHF source repository on GitHub" title="DHF source repository on GitHub"><svg class="dhf-gh-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
-    <a class="dhf-nav-lang" href="./index-zh.html" lang="zh-CN" hreflang="zh-CN">中文</a>
+    <a class="dhf-nav-lang" href="./lifecycle-skill-routing-cn.html" lang="zh-CN" hreflang="zh-CN">中文</a>
   </nav>
-  <main id="dhf-main" class="wrap dhf-has-toc">
-  <nav class="dhf-toc" aria-label="On this page">
-    <div class="dhf-toc-title">On this page</div>
-    <a href="#purpose">Purpose</a>
-    <a href="#contract-mirror">Contract mirror</a>
-    <a href="#visual-guides">Visual guides</a>
-    <a href="#related-docs">Related docs</a>
-    <a href="#covered-workflows">Covered workflows</a>
-    <a href="#stage-map">Stage map</a>
-    <a href="#skill-map">Skill map</a>
-    <a href="#gap-routes">Gap routes</a>
-    <a href="#helper-map">Helper map</a>
-    <a href="#routing-rules">Routing rules</a>
-    <a href="#evidence-standard">Evidence standard</a>
-  </nav>
-  <div class="dhf-col">
-    <aside class="dhf-status-bar" data-dhf-status="2026-12-03" aria-label="Current DHF status"><strong>Architecture status · 2026-12-09</strong><span>Source, runtime, publication, and independent-core status are separate.</span><a href="./dhf-architecture-status-en.html">Open current status</a></aside>
-    <section class="hero"><div class="eyebrow">DHF Written Specification</div><h1>Lifecycle and skill routing.</h1><p class="lead">The complete stage map for moving from recovered facts to bounded work, fresh verification, and a recoverable handoff.</p></section>
-    <nav class="strip" aria-label="Quick links"><a class="tag" href="./">English landing</a><a class="tag" href="./dhf-engineering-notes-en.html">Engineering notes</a><a class="tag" href="./dhf-architecture-status-en.html">Current status</a></nav>
-    <article class="article">
-      <p class="source-note">Reference only (2026-11-28): this map is optional reading, not a contract. DHF defines gates, not routes; skills are chosen on demand. The specification is <a href="./dhf-spec-en.html">the DHF spec</a>.</p>
-      <p class="source-note">Source file: docs/LIFECYCLE_SKILL_ROUTING.md (maintainer entry). Regenerate this HTML page after changing the source file.</p>
-<h2>Lifecycle And Skill Routing</h2>
-<blockquote>
-<p><strong>DHF_PUBLIC_STATUS_V1 · 2026-08-22:</strong> This router documents the current
-profile-aware source architecture. Source availability does not prove runtime
-activation or publication. See the canonical status in
-<a href="./dhf-architecture-status-en.html">English</a> or
-<a href="./dhf-architecture-status-cn.html" hreflang="zh-CN">中文</a>. The proposed
-light/standard/governed profiles are implemented in source and the local managed runtime was freshly observed as runtime_promoted at 2026-08-22T01:06:20Z; this does not prove production enforcement.</p>
-</blockquote>
-<h2 id="purpose">Purpose</h2>
-<p>This document explains which workflows MyCodexEnv covers, how the Harness
-Runtime maps work to lifecycle stages, and which Codex skills should be
-used at each stage.</p>
-<p>MyCodexEnv has three layers:</p>
-<ul>
-<li>Runtime layer: <code>AGENTS.md</code>, hooks, tool policy, evidence schema, verification
-scripts, and checkpoint helpers.</li>
-<li>Router layer: <code>delivery-harness-framework</code>, which reads durable state,
-classifies the lifecycle stage, and selects the next workflow.</li>
-<li>Specialist layer: repo-specific lifecycle adapters, local
-planning/testing/review skills, and deterministic helper scripts.</li>
-</ul>
-<p>The generic lifecycle skill should stay generic. Project-only paths, fixtures,
-checks, smoke matrices, and business safety boundaries belong in repo-specific
-adapter skills.</p>
-<h2 id="contract-mirror">DHF Contract Mirror</h2>
-<p>Canonical profile and Result Invariant semantics live in
-<code>codex/skills/delivery-harness-framework/SKILL.md</code>. The prompt hook
-<code>codex/hooks/dhf_preprompt.py</code> states the profile and the phase; it selects
-neither.</p>
-<ul>
-<li>Governance profiles are <code>light</code>, <code>standard</code>, and <code>governed</code>. Only the owner sets a profile, per workspace, with <code>codex-task profile</code>. A word in a prompt does not change it.</li>
-<li>The prompt hook reads the owner's profile record and phase declaration, the same records that the Guard reads, and adds fixed sentences that say what they are. It does not read the text of the prompt. It adds nothing in the <code>light</code> profile. It blocks nothing: the Guard decides each call.</li>
-<li>The owner keeps the prompt hook turned off on the reference machine.</li>
-<li>Every completion preserves exactly <code>result</code>, <code>scope_and_constraints</code>, <code>verification_receipt</code>, and <code>remaining_risk_or_next_action</code>; profile-specific ceremony is conditional rather than repeated by default.</li>
-</ul>
-<h2 id="visual-guides">Visual Guides</h2>
-<ul>
-<li><code>docs/dhf-architecture-status-en.html</code>: canonical English source/runtime/publication status.</li>
-<li><code>docs/dhf-architecture-status-cn.html</code>: canonical Chinese source/runtime/publication status.</li>
-<li><code>docs/index.html</code>: Chinese Delivery Harness Framework public landing page for GitHub Pages.</li>
-<li><code>docs/index-en.html</code>: English Delivery Harness Framework public landing page for English readers.</li>
-<li><code>docs/dhf-workflow-skills-cn.html</code>: 中文 DHF workflow skills matrix，逐步列出每个阶段使用的 skill、职责说明和 GitHub 源码链接。</li>
-<li><code>docs/dhf-workflow-skills-en.html</code>: English DHF workflow skills matrix with stage-by-stage skill explanations and GitHub source links.</li>
-<li><code>docs/delivery-harness-beginner-guide-cn.html</code>: 中文 beginner guide，用一句话定义、三层架构、五步流程、例子和术语表解释 Delivery Harness Framework。</li>
-<li><code>docs/project-lifecycle-harness-flow-cn.html</code>: 中文纵向主流程图，帮助用户从入口、状态恢复、阶段分类一路看到验证、发布和交接。</li>
-<li><code>docs/project-lifecycle-harness-flow-skills.html</code>: 中文 skill/helper 路由速查页，帮助用户理解每个生命周期阶段应使用哪个 skill，以及 helper 的执行职责。</li>
-<li><code>docs/project-lifecycle-harness-flow-skills-zh-status-style.html</code>: 新版中文 Delivery Harness Framework skill/helper 路由图，使用和 LinkedIn 素材一致的状态风格。</li>
-<li><code>docs/project-lifecycle-harness-flow-skills-en-status-style.html</code>: English status-style Delivery Harness Framework flow map for public sharing.</li>
-</ul>
-<h2 id="related-docs">Related Documentation</h2>
-<ul>
-<li><code>README.md</code>: top-level quick start and Harness Runtime overview.</li>
-<li><code>docs/repo-index.md</code>: low-token repo navigation and runtime surface index.</li>
-<li><code>docs/index.html</code>: Chinese public Delivery Harness Framework docs entry.</li>
-<li><code>docs/index-en.html</code>: English public Delivery Harness Framework docs entry.</li>
-<li><code>docs/dhf-workflow-skills-cn.html</code>: Chinese workflow skill inventory with GitHub links.</li>
-<li><code>docs/dhf-workflow-skills-en.html</code>: English workflow skill inventory with GitHub links.</li>
-<li><code>docs/delivery-harness-beginner-guide-cn.html</code>: beginner-oriented Chinese explanation.</li>
-<li><code>docs/HARNESS_RUNTIME.md</code>: lifecycle, evidence, checkpoint, permission, and subagent contracts.</li>
-<li><code>docs/AGENT_HARNESS_STATUS.md</code>: Agent Harness workflow/infra status map.</li>
-<li><code>docs/CODEX_ENV_REPRODUCTION.md</code>: Codex + Claude environment reproduction guide.</li>
-<li><code>docs/project-lifecycle-harness-flow-cn.html</code>: Chinese vertical lifecycle flow.</li>
-<li><code>docs/project-lifecycle-harness-flow-skills.html</code>: Chinese lifecycle skill/helper routing visual guide.</li>
-<li><code>docs/project-lifecycle-harness-flow-skills-zh-status-style.html</code>: current styled Chinese lifecycle skill/helper routing visual guide.</li>
-</ul>
-<h2 id="covered-workflows">Covered Workflows</h2>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Workflow</th>
-<th>What It Covers</th>
-<th>Primary Entry</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Environment reproduction</td>
-<td>Clone, bootstrap, sync Codex/Claude homes, install pinned prerequisites, verify local setup.</td>
-<td><code>README.md</code>, <code>bootstrap.sh</code>, <code>scripts/verify_codex_env.sh</code></td>
-</tr>
-<tr>
-<td>Global rules and repo routing</td>
-<td>Keep cross-repo Codex rules in one source and route repo-local constraints through <code>AGENTS.md</code>.</td>
-<td><code>codex/AGENTS.md</code>, root <code>AGENTS.md</code>, <code>scripts/manage_agents.py</code></td>
-</tr>
-<tr>
-<td>Skill synchronization</td>
-<td>Keep <code>codex/skills/*</code> as source of truth and copy managed skills into <code>~/.codex/skills/*</code>. Skill families retired on 2026-11-27 are no longer deployed; their runtime copies are left in place and disabled.</td>
-<td><code>scripts/sync_codex_home.sh</code></td>
-</tr>
-<tr>
-<td>Harness lifecycle routing</td>
-<td>Recover state, classify phase, choose generic or repo-specific workflow, define gates.</td>
-<td><code>delivery-harness-framework</code></td>
-</tr>
-<tr>
-<td>Requirements and planning</td>
-<td>Capture success criteria, scope, constraints, domain docs, ADR conflicts, vertical slices, risks, and validation gates before implementation.</td>
-<td><code>planner</code>, <code>req-to-dev</code>, <code>task-flow-orchestrator</code>, <code>scripts/harness_requirements.py</code></td>
-</tr>
-<tr>
-<td>Backlog-ready issue/spec authoring</td>
-<td>Turn vague implementation intent into a bounded issue or executable spec before coding starts.</td>
-<td><code>to-spec</code>, <code>to-tickets</code>, <code>delivery-harness-framework</code></td>
-</tr>
-<tr>
-<td>Development execution</td>
-<td>Make scoped repo changes, use tests first when behavior changes, preserve unrelated user work.</td>
-<td><code>tdd-guide</code>, <code>atdd-guide</code>, repo-local workflow</td>
-</tr>
-<tr>
-<td>Validation and evidence</td>
-<td>Run fresh tests/checks and record <code>check</code>, <code>how it exited</code>, <code>what it showed</code>, <code>when it ran</code>.</td>
-<td><code>principle-prove-it-works</code>, <code>scripts/harness_evidence.py</code>, <code>scripts/harness_report.py</code></td>
-</tr>
-<tr>
-<td>Review and QA</td>
-<td>Inspect diffs, browser behavior, security/privacy boundaries, and user-visible regressions.</td>
-<td><code>code-review</code>, <code>review-swarm</code>, <code>chrome-devtools-browser</code>, <code>playwright</code>, <code>security-reviewer</code></td>
-</tr>
-<tr>
-<td>Committee review loop</td>
-<td>Run an explicit expert-committee scoring loop with a separate revision worker until a target rating is met.</td>
-<td><code>committee-review-loop</code></td>
-</tr>
-<tr>
-<td>Ship and deployment</td>
-<td>Commit/PR/release/deploy only when explicitly requested and verified.</td>
-<td>repo release workflow, <code>pr</code></td>
-</tr>
-<tr>
-<td>Handoff and recovery</td>
-<td>Append state, preserve next safe task, recover without chat history, and hand off user-facing context.</td>
-<td><code>scripts/harness_checkpoint.py</code>, <code>scripts/harness_recover.py</code>, <code>handoff</code></td>
-</tr>
-<tr>
-<td>Documentation release</td>
-<td>Keep README/docs aligned with shipped behavior and skill/runtime changes; generate missing docs when requested.</td>
-<td><code>doc-updater</code></td>
-</tr>
-</tbody></table></div>
-<h2 id="stage-map">Lifecycle Stage Map</h2>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Stage</th>
-<th>Signals</th>
-<th>Default Permission</th>
-<th>Skill Or Helper</th>
-<th>Purpose</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>research</code></td>
-<td>Unknown repo, stale handoff, unclear source ownership, missing context.</td>
-<td>Read-only.</td>
-<td><code>delivery-harness-framework</code>, <code>scripts/harness_recover.py</code>, <code>codex-task status</code></td>
-<td>Read durable sources and recover the next safe task before acting.</td>
-</tr>
-<tr>
-<td><code>requirements</code></td>
-<td>Goal, audience, acceptance criteria, scope, constraints, or domain language are unclear.</td>
-<td>Read-only.</td>
-<td><code>planner</code>, <code>req-to-dev</code>, <code>scripts/harness_requirements.py</code></td>
-<td>Turn ambiguity into success criteria, read <code>CONTEXT.md</code> / <code>CONTEXT-MAP.md</code> and relevant ADRs when present, then validate requirements artifacts before treating them as source of truth.</td>
-</tr>
-<tr>
-<td><code>planning</code></td>
-<td>The user wants a backlog-ready GitHub issue, ticket, or executable spec before implementation begins.</td>
-<td>Read-only by default.</td>
-<td><code>to-spec</code>, <code>to-tickets</code>, <code>delivery-harness-framework</code></td>
-<td>Preserve runtime state, lane boundaries, and validation gates while turning vague intent into a bounded spec or issue.</td>
-</tr>
-<tr>
-<td><code>planning</code></td>
-<td>Architecture, API shape, migration, runtime, data flow, cross-module decisions, or multi-step work breakdown.</td>
-<td>Read-only by default.</td>
-<td><code>planner</code>, <code>codebase-design</code>, <code>task-flow-orchestrator</code></td>
-<td>Produce an implementation plan, vertical slice breakdown, risk list, and validation gate before edits.</td>
-</tr>
-<tr>
-<td><code>development</code></td>
-<td>Acceptance criteria are clear and touched files/modules are bounded.</td>
-<td>Scoped writes.</td>
-<td><code>tdd-guide</code>, <code>atdd-guide</code>, repo workflow, scoped worker agents</td>
-<td>Implement the change with tests appropriate to the risk.</td>
-</tr>
-<tr>
-<td><code>validation</code></td>
-<td>Work is implemented or docs/config changed and needs fresh evidence.</td>
-<td>Tests/checks by default.</td>
-<td><code>principle-prove-it-works</code>, <code>scripts/harness_report.py</code>, <code>scripts/verify_codex_env.sh</code></td>
-<td>Prove the result with fresh check output and required evidence fields.</td>
-</tr>
-<tr>
-<td><code>review</code></td>
-<td>Diff exists, work is near handoff/PR/landing, or user asks for review.</td>
-<td>Read-only by default.</td>
-<td><code>code-review</code>, <code>review-swarm</code>, <code>security-reviewer</code></td>
-<td>Find bugs, regressions, security risks, and missing tests before shipping.</td>
-</tr>
-<tr>
-<td><code>review</code></td>
-<td>User explicitly asks for a committee, expert panel, subagent reviewer/worker split, rating loop, or improvement until a score such as <code>9.5/10</code>.</td>
-<td>Committee read-only; revision worker scoped writes.</td>
-<td><code>committee-review-loop</code>, <code>scripts/harness_agent_team.py</code></td>
-<td>Keep ordinary review routes separate while iterating committee findings into bounded, verified revisions.</td>
-</tr>
-<tr>
-<td><code>ship</code></td>
-<td>User requests commit, push, PR, merge, release, deploy, production verification, or version-slot queue visibility.</td>
-<td>Requested release actions only.</td>
-<td>repo release workflow, <code>pr</code></td>
-<td>Complete release steps, verify deployment, and preserve rollback or version-queue context.</td>
-</tr>
-<tr>
-<td><code>handoff</code></td>
-<td>Session is ending, task crosses phases, work spans sessions, next safe task must survive, or the user asks to save/restore working context.</td>
-<td>Docs/state only.</td>
-<td><code>scripts/harness_checkpoint.py</code>, <code>handoff</code>, <code>codex-retrospective</code></td>
-<td>Append harness checkpoint state, capture blockers, preserve resumable user context, and leave a recoverable next step.</td>
-</tr>
-</tbody></table></div>
-<h2 id="skill-map">Specialist Skill Map</h2>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Skill</th>
-<th>Use For</th>
-<th>Notes</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>delivery-harness-framework</code></td>
-<td>Generic startup/resume routing, durable state reads, phase classification, helper selection, evidence expectations.</td>
-<td>Use first for complex or resumed work; delegate after phase selection.</td>
-</tr>
-<tr>
-<td>repo-specific lifecycle harnesses</td>
-<td>Project paths, local checks, business fixtures, deployment topology, smoke matrices.</td>
-<td>Use when a known project adapter owns the business domain; the adapter owns all project phase and state classification. No hook loads it.</td>
-</tr>
-<tr>
-<td><code>grilling</code></td>
-<td>Product framing, user value, scope, and requirement interrogation.</td>
-<td>Use when product judgment is the work and the problem statement is still fluid.</td>
-</tr>
-<tr>
-<td><code>to-spec</code> / <code>to-tickets</code></td>
-<td>Backlog-ready specs and tracer-bullet tickets with explicit acceptance criteria before implementation begins.</td>
-<td>Use when the work needs a durable spec artifact rather than immediate coding.</td>
-</tr>
-<tr>
-<td><code>codebase-design</code></td>
-<td>Deep-module interface design and seams.</td>
-<td>Use with <code>planner</code> on engineering plans.</td>
-</tr>
-<tr>
-<td><code>critique</code> / <code>frontend-design</code></td>
-<td>UX structure, visual direction, and design acceptance.</td>
-<td>Use before UI implementation or major design changes.</td>
-</tr>
-<tr>
-<td><code>chrome-devtools-browser</code> / <code>playwright</code></td>
-<td>Browser QA, screenshots, console/network checks, and multi-step page flows.</td>
-<td>Use for user-facing web behavior.</td>
-</tr>
-<tr>
-<td><code>code-review</code></td>
-<td>Review of the changes since a fixed point along standards and spec axes.</td>
-<td>Use near PR, handoff, or ship.</td>
-</tr>
-<tr>
-<td><code>pr</code></td>
-<td>PR body writing.</td>
-<td>Release actions themselves follow the repo's own workflow.</td>
-</tr>
-<tr>
-<td><code>handoff</code></td>
-<td>Compact the session into a handoff document.</td>
-<td>Use alongside, not instead of, <code>scripts/harness_checkpoint.py</code>.</td>
-</tr>
-<tr>
-<td><code>codex-retrospective</code></td>
-<td>Evidence-backed review of recent Codex history.</td>
-<td>Use for time-windowed retrospectives.</td>
-</tr>
-<tr>
-<td><code>security-reviewer</code></td>
-<td>Code-level security review for validation, auth, injection, secret leakage, error disclosure.</td>
-<td>Good for narrower security audits.</td>
-</tr>
-<tr>
-<td><code>review-swarm</code></td>
-<td>Parallel read-only review across behavioral/security/performance/test risks.</td>
-<td>Use when the user asks for multi-agent review.</td>
-</tr>
-<tr>
-<td><code>committee-review-loop</code></td>
-<td>Explicit expert-committee/subagent loops with scoring, revision briefs, and a target rating such as <code>9.5/10</code>.</td>
-<td>Do not use for one-off design/code/QA review; preserve read-only committee roles and bounded revision-worker write sets.</td>
-</tr>
-<tr>
-<td><code>doc-updater</code></td>
-<td>Targeted docs/codemap/README updates for feature, API, or structure changes.</td>
-<td>Use for repo-local documentation maintenance.</td>
-</tr>
-<tr>
-<td><code>principle-prove-it-works</code></td>
-<td>Before declaring done, check the real artifact, not a proxy (pstack, MIT).</td>
-<td>The user runs it (<code>disable-model-invocation</code>).</td>
-</tr>
-<tr>
-<td><code>create-verification-skill</code>, <code>maintain-verification-skill</code></td>
-<td>Generate, then keep current, a project skill that drives the app and captures evidence (pstack, MIT).</td>
-<td>The user runs them; the project skill goes to <code>.claude/skills/</code> or the Codex project skill directory.</td>
-</tr>
-<tr>
-<td><code>create-formal-verification-skill</code>, <code>maintain-formal-verification-skill</code></td>
-<td>Formally verify one property that tests cannot reach, then keep it in step with the code (pstack, MIT).</td>
-<td>The user runs them; read TLA+ results from the model checker directly.</td>
-</tr>
-<tr>
-<td><code>tdd-guide</code></td>
-<td>Test-first implementation for behavior changes and bug fixes.</td>
-<td>Use before writing production code.</td>
-</tr>
-<tr>
-<td><code>atdd-guide</code></td>
-<td>Acceptance-test-first workflow for business-facing criteria.</td>
-<td>Use when external behavior and acceptance scenarios matter.</td>
-</tr>
-<tr>
-<td><code>planner</code></td>
-<td>Requirement analysis, architecture sorting, task decomposition, risk detection.</td>
-<td>Use for complex features and refactors.</td>
-</tr>
-<tr>
-<td><code>task-flow-orchestrator</code></td>
-<td>Ordered execution across Karpathy, Planner, TDD, and verification workflows.</td>
-<td>Use when the task needs workflow sequencing.</td>
-</tr>
-<tr>
-<td><code>skill-evaluator</code></td>
-<td>Skill existence, routing, eval matrix, baseline comparison, off-target load diagnosis.</td>
-<td>Use before expanding or revising critical skills, especially when upstream workflow text changed and routing precision may drift.</td>
-</tr>
-<tr>
-<td><code>visual-explainer</code></td>
-<td>Self-contained HTML diagrams, flowcharts, architecture views, tables, and visual explanations.</td>
-<td>Use for visual documentation and system explanations.</td>
-</tr>
-</tbody></table></div>
-<h2 id="gap-routes">Skillset Gap Routes</h2>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Pattern</th>
-<th>Lifecycle Slot</th>
-<th>Harness Rule</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Domain docs and ADRs</td>
-<td><code>requirements</code>, <code>planning</code></td>
-<td>Read <code>CONTEXT.md</code>, <code>CONTEXT-MAP.md</code>, and relevant ADR files when present; use their domain vocabulary and flag conflicts instead of inventing terms.</td>
-</tr>
-<tr>
-<td>Vertical slices</td>
-<td><code>planning</code>, <code>development</code></td>
-<td>Break multi-step work into independently verifiable vertical slice units; mark each unit <code>AFK</code> when a worker can proceed from durable context or <code>HITL</code> when human judgment is required.</td>
-</tr>
-<tr>
-<td>Feedback loop first</td>
-<td><code>debug/investigation</code></td>
-<td>Establish a runnable feedback loop before hypotheses or fixes: failing test, CLI fixture, curl script, browser check, trace replay, throwaway harness, fuzz loop, or differential run.</td>
-</tr>
-<tr>
-<td>Prototype learning</td>
-<td><code>planning</code></td>
-<td>Use a throwaway prototype only to answer one named logic, state, interface, or UI question; delete it or capture the durable decision before handoff.</td>
-</tr>
-<tr>
-<td>Durable agent brief</td>
-<td><code>planning</code>, <code>development</code>, <code>handoff</code></td>
-<td>Use <code>codex/skills/delivery-harness-framework/templates/harness-agent-brief.md</code> for a durable agent brief when worker contracts need current behavior, desired behavior, key interfaces, acceptance criteria, and out of scope.</td>
-</tr>
-<tr>
-<td>Expert committee rating loop</td>
-<td><code>review</code>, <code>development</code></td>
-<td>Route only explicit committee/subagent rating loops to <code>committee-review-loop</code>; capture expert domains, target rating, revision worker scope, verification gate, and stopping condition.</td>
-</tr>
-<tr>
-<td>Deep module review</td>
-<td><code>planning</code>, <code>review</code></td>
-<td>Prefer a deep module shape with small public interfaces and meaningful behavior behind them; use the interface as the test surface and preserve locality/leverage.</td>
-</tr>
-</tbody></table></div>
-<h2 id="helper-map">Runtime Helper Map</h2>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Helper</th>
-<th>Lifecycle Slot</th>
-<th>Purpose</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>scripts/harness_recover.py</code></td>
-<td><code>research</code>, <code>handoff</code></td>
-<td>Read repo index, harness state, git status/log, and local evidence summary to recover current phase and next safe task.</td>
-</tr>
-<tr>
-<td><code>scripts/harness_env_probe.py</code></td>
-<td><code>research</code>, <code>validation</code></td>
-<td>Report observable Codex runtime config, hooks, tool policy, evidence schema, sandbox fields, and approval fields.</td>
-</tr>
-<tr>
-<td><code>scripts/harness_requirements.py</code></td>
-<td><code>requirements</code></td>
-<td>Validate requirements artifacts before planning or development treats them as source of truth.</td>
-</tr>
-<tr>
-<td><code>scripts/harness_agent_team.py</code></td>
-<td><code>planning</code>, <code>development</code></td>
-<td>Validate agent role, scope, write set, verification check, protected harness-state boundaries, and optional durable worker brief before parallel worker dispatch.</td>
-</tr>
-<tr>
-<td><code>scripts/harness_evidence.py</code></td>
-<td><code>validation</code></td>
-<td>Validate and append structured local evidence events.</td>
-</tr>
-<tr>
-<td><code>scripts/harness_report.py</code></td>
-<td><code>validation</code>, <code>review</code>, <code>handoff</code></td>
-<td>Summarize local JSONL evidence by phase, event type, time window, or JSON output.</td>
-</tr>
-<tr>
-<td><code>scripts/harness_checkpoint.py</code></td>
-<td><code>handoff</code>, phase transitions</td>
-<td>Append checkpoint entries to <code>docs/harness-state.md</code> with changed surfaces, verification, blockers, and next safe task.</td>
-</tr>
-<tr>
-<td><code>scripts/verify_codex_env.sh</code></td>
-<td><code>validation</code></td>
-<td>Verify Codex/Claude runtime sync, managed skills, hooks, runtime policies, and supported Codex CLI version.</td>
-</tr>
-<tr>
-<td><code>main repository regression suite</code></td>
-<td><code>validation</code></td>
-<td>Main repo regression suite for sync, hooks, runtime helpers, skill boundaries, eval fixtures, and docs/config behavior.</td>
-</tr>
-</tbody></table></div>
-<h2 id="routing-rules">Routing Rules</h2>
-<ul>
-<li>Start with <code>delivery-harness-framework</code> when work is complex, resumed,
-cross-session, security-sensitive, release-facing, or ambiguous.</li>
-<li>Prefer repo-specific lifecycle harnesses when a known project adapter owns the
-business domain.</li>
-<li>Prefer the specialist skills in the map above for product review, spec
-authoring, engineering and design planning, browser QA, security review,
-diff review, documentation, handoff, and retrospectives. DHF still owns repo
-state, lane, checkpoint, and validation boundaries. gstack was retired on
-2026-11-27; do not route to it.</li>
-<li>Prefer deterministic helper scripts when the runtime already provides one;
-do not reimplement their parsing or validation manually.</li>
-<li>Use <code>principle-prove-it-works</code> or repo-native checks before any completion claim.</li>
-<li>Keep <code>docs/harness-state.md</code> as an integrator-owned checkpoint surface for
-delegated worker plans; workers should report or write slice-local handoff
-artifacts instead. Single-line main-agent tasks may still append verified
-checkpoints directly.</li>
-<li>Use <code>harness_checkpoint.py append</code> before ending long-running work, after a
-meaningful validated slice, or before risky remote/release actions.</li>
-</ul>
-<h2 id="evidence-standard">Evidence Standard</h2>
-<p>Any claim that work is complete, fixed, or passing must include fresh evidence:</p>
-<pre><code class="language-text">check
-how it exited
-what it showed
-when it ran
-</code></pre>
-<p>If a check is blocked by credentials, network, remote approval, sandbox, or an
-external dependency, report the exact blocker and the safest next check.</p>
+  <main id="dhf-main" class="wrap dhf-doc">
+    <p class="dhf-eyebrow">Reference · skill routing</p>
+    <h1>Optional skills for each delivery stage</h1>
+    <p class="dhf-lead">The lifecycle skill defines the gates of each stage. A skill below is one way to do the work of a stage, not a requirement. Instructions in the repository you work in (<code>AGENTS.md</code>, <code>CLAUDE.md</code>, or a local routing skill) come first.</p>
+    <p class="dhf-note">This page is rendered from <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/skills/delivery-harness-framework/references/skill-map.md" rel="noopener">skill-map.md</a> each time the site is built. The machine-readable copy, with the source commit and the exact invocation on each host, is <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/skills/delivery-harness-framework/references/routed-skills.json" rel="noopener">routed-skills.json</a>.</p>
 
-    </article>
-    <footer class="footer"><span>Rendered specification: <strong>docs/lifecycle-skill-routing-en.html</strong></span><span><a href="https://github.com/bryanzk/MyCodexEnv/blob/68d06d3e6247df808eadbab21d1195346b2fc9fc/docs/LIFECYCLE_SKILL_ROUTING.md">Maintainer source</a> · Public DHF reference</span></footer>
-    </div>
-</main>
+    <h2 id="lifecycle-skills">Skills in this repository</h2>
+    <ul>
+      <li><a href="https://github.com/bryanzk/delivery-harness-framework/tree/main/skills/delivery-harness-framework" rel="noopener"><code>delivery-harness-framework</code></a>: the lifecycle skill. Stage gates, templates, and this map.</li>
+      <li><a href="https://github.com/bryanzk/delivery-harness-framework/tree/main/skills/committee-review-loop" rel="noopener"><code>committee-review-loop</code></a>: review and revise one output against a calibrated target score.</li>
+      <li><a href="https://github.com/bryanzk/delivery-harness-framework/tree/main/skills/project-unknowns-triage" rel="noopener"><code>project-unknowns-triage</code></a>: list a project's unknowns in four quadrants, and rank the next P0 and P1 by the project's priorities.</li>
+    </ul>
 
-  <script>
-    (function () {
-      var links = Array.prototype.slice.call(document.querySelectorAll('.dhf-toc a'));
-      if (!links.length || !('IntersectionObserver' in window)) return;
-      var pairs = [];
-      links.forEach(function (link) {
-        var el = document.getElementById(link.getAttribute('href').slice(1));
-        if (el) pairs.push({ el: el, link: link });
-      });
-      var observer = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          links.forEach(function (l) { l.classList.remove('is-active'); });
-          var match = pairs.filter(function (p) { return p.el === entry.target; })[0];
-          if (match) match.link.classList.add('is-active');
-        });
-      }, { rootMargin: '-14% 0px -74% 0px' });
-      pairs.forEach(function (p) { observer.observe(p.el); });
-    })();
-  </script>
+    <h2 id="by-stage">By stage</h2>
+    <div class="dhf-table-scroll"><table><thead><tr><th>Stage</th><th>Codex</th><th>Claude Code</th></tr></thead><tbody><tr><td>Research</td><td><code>research</code></td><td><code>research</code></td></tr><tr><td>Requirements</td><td><code>grilling</code>; with ADRs and glossary: ask the user to run <code>/grill-with-docs</code>; terms and ADRs: <code>domain-modeling</code></td><td>same</td></tr><tr><td>Backlog and spec</td><td>ask the user to run <code>/to-spec</code>, then <code>/to-tickets</code></td><td>same</td></tr><tr><td>Engineering plan</td><td>larger than one session: ask the user to run <code>/wayfinder</code>; otherwise <code>/to-spec</code> + <code>/to-tickets</code> (user) and <code>codebase-design</code></td><td>same</td></tr><tr><td>Prototype</td><td><code>prototype</code></td><td><code>prototype</code></td></tr><tr><td>Implementation</td><td><code>tdd</code>; from a spec or tickets: ask the user to run <code>/implement</code> or <code>/implement-spec</code></td><td>same</td></tr><tr><td>Debug</td><td><code>diagnosing-bugs</code></td><td><code>diagnosing-bugs</code></td></tr><tr><td>Design</td><td><code>impeccable</code></td><td><code>impeccable</code>; also <code>design-critique</code></td></tr><tr><td>Design critique</td><td><code>impeccable</code> (its <code>critique</code> and <code>audit</code> commands)</td><td>same; also <code>design-critique</code></td></tr><tr><td>QA and browser</td><td><code>chrome-devtools</code>; <code>playwright</code></td><td><code>chrome-devtools</code>; Claude in Chrome (built in); the <code>playwright</code> plugin</td></tr><tr><td>Verification</td><td>pstack verification skills (see below)</td><td>same</td></tr><tr><td>Security and privacy</td><td><code>security-best-practices</code>; threat model: <code>security-threat-model</code></td><td><code>/security-review</code> (built in); plugins <code>security-guidance</code>, <code>claude-security</code></td></tr><tr><td>Review</td><td><code>code-review</code>; built in: <code>/review</code>, <code>codex review</code></td><td><code>code-review</code>; built in: <code>/code-review</code></td></tr><tr><td>Committee loop</td><td><code>committee-review-loop</code> (this repository)</td><td>same</td></tr><tr><td>Unknowns triage</td><td><code>project-unknowns-triage</code> (this repository)</td><td>same</td></tr><tr><td>Ship and deploy</td><td><code>pr</code> for the PR text</td><td>same</td></tr><tr><td>Documentation</td><td>none; update the documents a change affects in the same change</td><td><code>documentation</code> (knowledge-work-plugins, <code>engineering</code>); for CLAUDE.md only: plugin <code>claude-md-management</code></td></tr><tr><td>Handoff and learning</td><td>ask the user to run <code>/handoff</code>; review a session: ask the user to run <code>/retro</code></td><td>same</td></tr><tr><td>Docs written for agents</td><td><code>writing-for-agents</code></td><td>same</td></tr></tbody></table></div>
+<p>&quot;Same&quot; means the same skill name; the invocation differs by host (Codex: <code>$name</code>; Claude Code with the matt plugin: <code>/mattpocock-skills:name</code>). See <code>routed-skills.json</code> for each exact form.</p>
+
+    <h2 id="verification">Verification</h2>
+    <p>Use the five verification skills of pstack. Do not install the whole pstack plugin.</p>
+<div class="dhf-table-scroll"><table><thead><tr><th>Skill</th><th>Use</th></tr></thead><tbody><tr><td><code>principle-prove-it-works</code></td><td>Before declaring work done: check the real artifact, not a proxy. Ask the user to run it.</td></tr><tr><td><code>create-verification-skill</code></td><td>The project has no scripted way to prove behavior: generate a project verification skill. Ask the user to run it.</td></tr><tr><td><code>maintain-verification-skill</code></td><td>The generated verification skill has drifted from the app. Ask the user to run it.</td></tr><tr><td><code>create-formal-verification-skill</code></td><td>Tests cannot reach a race, retry, state machine, parser, or unsafe code: verify one property formally. Ask the user to run it.</td></tr><tr><td><code>maintain-formal-verification-skill</code></td><td>Code covered by formal verification changed. Ask the user to run it.</td></tr></tbody></table></div>
+<p>Install, both hosts: copy the five directories from <code>harness/pstack/claude-code/skills/</code> at commit <code>aa9d1df</code> of cursor/plugins into <code>~/.claude/skills/</code> or <code>~/.codex/skills/</code>, and put a copy of <code>pstack/LICENSE</code> in each directory. Without the plugin there is no <code>pstack:</code> prefix: run them as <code>/principle-prove-it-works</code> and so on.</p>
+<p>A stand-alone copy loses two things. Handle them as follows; the pstack text is not changed:</p>
+<ul><li>Four of the skills start by asking you to read pstack&#x27;s host notes (<code>../../docs/harness/claude-code.md</code>), which are not copied. What they need from it is one path: <code>create-verification-skill</code> writes the project skill to <code>.cursor/skills/verify-&lt;app&gt;/</code>, and <code>maintain-verification-skill</code> looks for it in <code>.cursor/skills/verify-*/</code>. On Claude Code use <code>.claude/skills/</code> instead. On Codex use the directory Codex reads project skills from (not yet checked on a host).</li><li><code>create-formal-verification-skill</code> tells the next agent to read TLA+ results with pstack&#x27;s <code>statechart</code> skill. That skill is not a verification skill and is not copied. Read the model checker&#x27;s output directly, and do not write <code>/statechart</code> into the generated project skill.</li></ul>
+<p>Not yet checked on a host: whether Codex honors <code>disable-model-invocation</code>.</p>
+
+    <h2 id="not-mapped">Not mapped</h2>
+    <p>These lifecycle needs have no named skill. Follow the gate in the main skill:</p>
+<ul><li>Product boundary decisions.</li><li>Architecture alignment (see gates and escalation).</li><li>Ship and deploy beyond the PR text: use the repository&#x27;s release workflow.</li></ul>
+
+    <h2 id="sources">Sources</h2>
+    <ul><li>mattpocock/skills, MIT, v1.3.2 (commit <code>d1478fc</code>). Install as a plugin on Claude Code (commands take the <code>mattpocock-skills:</code> prefix) or as skills on Codex. The engineering skills (<code>/to-spec</code>, <code>/to-tickets</code>, <code>/implement</code>, <code>/implement-spec</code>, <code>/wayfinder</code>) expect the repository to have run <code>/setup-matt-pocock-skills</code> once.</li><li>pstack, in cursor/plugins, MIT (<code>pstack/LICENSE</code>), commit <code>aa9d1df</code>. Only its five verification skills are used, not the whole plugin (see Verification).</li><li>openai/skills curated skills, Apache-2.0 per skill, commit <code>49f948f</code>.</li><li>anthropics/claude-plugins-official, Apache-2.0, commit <code>6690391</code>.</li><li>anthropics/knowledge-work-plugins, Apache-2.0, commit <code>93a4bd1</code>.</li><li>ChromeDevTools/chrome-devtools-mcp, Apache-2.0, commit <code>dff6128</code>.</li><li>pbakaus/impeccable, Apache-2.0, commit <code>2c8eadf</code>.</li></ul>
+    <footer class="footer">
+      <span>DHF is 0.x: interfaces can change between releases. Generated from site-src/.</span>
+      <span><a href="./lifecycle-skill-routing-cn.html" hreflang="zh-CN">中文</a> · <a href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener">GitHub</a> · <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/CHANGELOG.md" rel="noopener">CHANGELOG</a></span>
+    </footer>
+  </main>
 </body>
 </html>

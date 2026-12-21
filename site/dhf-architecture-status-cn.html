@@ -48,12 +48,13 @@
     <a class="dhf-nav-home" href="./index-zh.html">DHF</a>
     <div class="dhf-nav-links">
         <a href="./index-zh.html">首页</a>
+        <a href="./dhf-quickstart-cn.html">快速上手</a>
         <a href="./delivery-harness-beginner-guide-cn.html">新手指南</a>
-        <a href="./dhf-memory-map.html">记忆地图</a>
         <a href="./dhf-context-engineering-cn.html">上下文工程</a>
         <a href="./project-lifecycle-harness-flow-cn.html">生命周期</a>
         <a href="./dhf-governance-decision-flow-cn.html">治理判定</a>
-        <a href="./dhf-value-evidence-cn.html">证据</a><a href="./dhf-architecture-status-cn.html" aria-current="page">架构状态</a>
+        <a href="./dhf-value-evidence-cn.html">证据</a>
+        <a href="./dhf-architecture-status-cn.html" aria-current="page">架构状态</a>
     </div>
     <a class="dhf-nav-repo" href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener" aria-label="GitHub 上的 DHF 源码仓库" title="GitHub 上的 DHF 源码仓库"><svg class="dhf-gh-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
     <a class="dhf-nav-lang" href="./dhf-architecture-status-en.html" lang="en" hreflang="en">English</a>
@@ -71,7 +72,7 @@
     <a href="#boundary">验证边界</a>
   </nav>
   <div class="dhf-col">
-    <aside class="dhf-status-bar" data-dhf-status="2026-12-03" aria-label="DHF 当前状态">
+    <aside class="dhf-status-bar" data-dhf-status="2026-12-09" aria-label="DHF 当前状态">
       <strong>架构状态 · 2026-12-09</strong>
       <span>源码、运行时、公开发布与独立核心的统一事实页。</span>
       <a href="./dhf-architecture-status-cn.html" aria-current="page">当前中文状态</a>
@@ -119,6 +120,9 @@
       <p><strong>探测的是哪个构建。</strong>Codex 一列的回执，大多探测的是比 v0.2.0 更早的构建；2026-12-05 的探测跑在 v0.6.0 的构建上。Claude Code 本地一列探测的是适配器构建 <code>main@135bb33</code>（在 v0.8.0 之后，还没打 tag）。云端一列探测的是 v0.6.0 的适配器。宿主版本变化后，回执过期。重新探测前，回执一直过期。</p>
       <p><strong>谁跑了 Claude Code 本地探测。</strong>本地一列的探测在 2026-12-09 执行，地点是一个私有探测仓库。会话用 <code>claude -p</code> 启动。执行任务的 agent 会话运行了这些探测，不是 owner 本人。交互式会话没有探测。</p>
       <p><strong>两个边界。</strong>在本地会话上，Claude Code 适配器接入全部七个功能。在 Claude Code 上，Position、Empower、Contain 只留审计痕迹，不是硬边界：agent 可以在 shell 里运行 owner 的命令。「这个功能还没接入」指这个功能在该宿主上没有落点。它不表示该宿主没有适配器。</p>
+      <!-- dhf:generated host-table -->
+<div class="dhf-table-scroll"><table class="dhf-host-table" data-dhf-generated="conformance"><caption>网站构建时从 docs/dhf-conformance.json 生成。每格先写状态，再写它背后最早一条回执的日期和宿主版本。</caption><thead><tr><th scope="col">宿主</th><th scope="col">Position</th><th scope="col">Restrict</th><th scope="col">Observe</th><th scope="col">Thread</th><th scope="col">Empower</th><th scope="col">Contain</th><th scope="col">Transact</th></tr></thead><tbody><tr><th scope="row">Codex CLI</th><td data-dhf-cell="enforced_verified">已验证<small>2026-12-05 · 0.173.0</small></td><td data-dhf-cell="enforced_verified">已验证<small>2026-12-01 · 0.172.0</small></td><td data-dhf-cell="enforced_verified">已验证<small>2026-12-05 · 0.173.0</small></td><td data-dhf-cell="enforced_verified">已验证<small>2026-12-05 · 0.173.0</small></td><td data-dhf-cell="enforced_verified">已验证<small>2026-12-05 · 0.173.0</small></td><td data-dhf-cell="enforced_verified">已验证<small>2026-12-05 · 0.173.0</small></td><td data-dhf-cell="enforced_verified">已验证<small>2026-11-27 · 0.172.0</small></td></tr><tr><th scope="row">Claude Code 本地</th><td data-dhf-cell="enforced_verified">已验证<small>2026-12-09 · 2.1.340</small></td><td data-dhf-cell="enforced_verified">已验证<small>2026-12-09 · 2.1.340</small></td><td data-dhf-cell="enforced_verified">已验证<small>2026-12-09 · 2.1.340</small></td><td data-dhf-cell="enforced_verified">已验证<small>2026-12-09 · 2.1.340</small></td><td data-dhf-cell="enforced_verified">已验证<small>2026-12-09 · 2.1.340</small></td><td data-dhf-cell="enforced_verified">已验证<small>2026-12-09 · 2.1.340</small></td><td data-dhf-cell="enforced_verified">已验证<small>2026-12-09 · 2.1.340</small></td></tr><tr><th scope="row">Claude Code 云端（单仓库）</th><td data-dhf-cell="absent">未接线</td><td data-dhf-cell="enforced_verified">已验证<small>2026-12-06 · 2.1.337</small></td><td data-dhf-cell="enforced_verified">已验证<small>2026-12-06 · 2.1.337</small></td><td data-dhf-cell="enforced_verified">已验证<small>2026-12-06 · 2.1.337</small></td><td data-dhf-cell="absent">未接线</td><td data-dhf-cell="absent">未接线</td><td data-dhf-cell="not_applicable">不适用</td></tr><tr><th scope="row">Claude Code，claude.ai Project 线程</th><td data-dhf-cell="text_only">只有文字规则</td><td data-dhf-cell="text_only">只有文字规则</td><td data-dhf-cell="text_only">只有文字规则</td><td data-dhf-cell="text_only">只有文字规则</td><td data-dhf-cell="text_only">只有文字规则</td><td data-dhf-cell="text_only">只有文字规则</td><td data-dhf-cell="not_applicable">不适用</td></tr><tr><th scope="row">Antigravity CLI（agy）</th><td data-dhf-cell="absent">未接线</td><td data-dhf-cell="enforced_verified">已验证<small>2026-12-08 · 1.5.26</small></td><td data-dhf-cell="enforced_verified">已验证<small>2026-12-08 · 1.5.26</small></td><td data-dhf-cell="absent">未接线</td><td data-dhf-cell="absent">未接线</td><td data-dhf-cell="absent">未接线</td><td data-dhf-cell="enforced_verified">已验证<small>2026-12-08 · 1.5.26</small></td></tr></tbody></table></div>
+<!-- /dhf:generated -->
       <p class="warning" data-dhf-conformance-stale hidden><strong>已过期：</strong> 这张表背后的探测已经超过 30 天。重新探测前，必须把每一格看作未验证。</p>
       <table class="host-table">
         <thead><tr><th>功能</th><th>Codex CLI 0.172.0，本地</th><th>Claude Code，本地</th><th>Claude Code，单仓库云端会话</th><th>Claude Code，Project 里的云端线程</th><th>Antigravity CLI（agy），本地</th></tr></thead>
@@ -144,9 +148,9 @@
       <p>DHF 分在两个仓库里。内容从仓库到一台机器，再到这个站点。每一步的传递方法和检查都是固定的。</p>
       <div class="repo-map" role="list" aria-label="仓库、运行时和公开站的关系">
         <div class="repo-node" role="listitem"><strong>1 · 公开仓库</strong><span><a href="https://github.com/bryanzk/delivery-harness-framework">bryanzk/delivery-harness-framework</a>。它包含守卫核心，Codex、Claude Code 和 agy 三个适配器，规范，宿主一致性表，schema，三个技能和工作区脚本。每个版本按 tag 发布。当前版本是 <a href="https://github.com/bryanzk/delivery-harness-framework/releases/tag/v0.8.0">v0.8.0</a>，带 sha256 清单。</span></div>
-        <div class="repo-node" role="listitem"><span class="repo-from">← 来自 1：按版本取用</span><strong>2 · MyCodexEnv</strong><span>它固定在 v0.8.0，取用 68 个文件。每次合并前，逐个文件核对 sha256。在这里直接改这些文件，核对会失败。这个仓库还包含 owner 的技能路由、Plan Governor 补充和本站的页面源码。</span></div>
+        <div class="repo-node" role="listitem"><span class="repo-from">← 来自 1：按版本取用</span><strong>2 · MyCodexEnv</strong><span>它固定在 v0.8.0，取用 68 个文件。每次合并前，逐个文件核对 sha256。在这里直接改这些文件，核对会失败。这个仓库还包含 owner 的技能路由和 Plan Governor 补充，并在 bryanzk.github.io/MyCodexEnv 发布货代报价项目的案例页。</span></div>
         <div class="repo-node" role="listitem"><span class="repo-from">← 来自 2：推广</span><strong>3 · 本机运行时</strong><span><code>~/.codex</code>。owner 先批准源码 digest。然后七个目标一起推广。推广可以回滚。2026-12-02 推广之后，安装的守卫与源码核对一致。</span></div>
-        <div class="repo-node repo-site" role="listitem"><span class="repo-from">← 来自 2：GitHub Pages</span><strong>4 · 公开站</strong><span>deliveryharness.com。页面来自 MyCodexEnv 的 <code>docs/</code>。合并到 <code>main</code> 之后，页面自动发布。页面只描述状态。它不改变任何运行时。</span></div>
+        <div class="repo-node repo-site" role="listitem"><span class="repo-from">← 来自 1：GitHub Pages</span><strong>4 · 公开站</strong><span>deliveryharness.com。页面在公开仓库的 <code>site/</code> 里。<code>main</code> 上 CI 通过后自动发布，状态日期和下面的汇总表在构建时从一致性表生成。页面只描述状态。它不改变任何运行时。</span></div>
       </div>
     </section>
 

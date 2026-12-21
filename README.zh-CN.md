@@ -75,7 +75,8 @@ python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-versio
 | `scripts/validate_dhf_packet.py` | 校验 DHF packet |
 | `scripts/build_release_manifest.py` | 生成和核对发布版本的 sha256 清单 |
 | `site/` | 公开网站 deliveryharness.com 的源码（框架页；案例页留在 MyCodexEnv） |
-| `scripts/import_site.py`、`scripts/check_site.py` | 从 MyCodexEnv 导入网站页面；检查网站链接 |
+| `site-src/pages/` | 网站较新页面的源文件；`scripts/build_site.py` 生成到 `site/`，并从一致性表生成状态日期和宿主表 |
+| `scripts/build_site.py`、`scripts/site_status.py`、`scripts/check_site.py`、`scripts/import_site.py` | 生成网站页面；检查网站链接；从 MyCodexEnv 导入（一次性） |
 | `tests/` | 测试 |
 
 ## 使用

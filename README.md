@@ -87,7 +87,7 @@ python3 -m unittest discover -s tests
 
 For a specific packet, run `python3 scripts/validate_dhf_packet.py path/to/packet.json`. To inspect the release file hashes, run `python3 scripts/build_release_manifest.py build`.
 
-The source of [deliveryharness.com](https://deliveryharness.com/) is in [site/](site/). Run `python3 scripts/check_site.py` to check its links.
+The source of [deliveryharness.com](https://deliveryharness.com/) is in [site/](site/). The newer pages are written in [site-src/pages/](site-src/pages/): run `python3 scripts/build_site.py` after a change, or after the conformance table changes, and `python3 scripts/check_site.py` to check the links. A push to `main` publishes the site after CI passes.
 
 <details>
 <summary>Source history and file changes in v0.1.0</summary>

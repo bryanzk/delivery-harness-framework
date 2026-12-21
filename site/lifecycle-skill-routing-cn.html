@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-dhf-palette="warm">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DHF 技能路由：每个交付阶段可选的技能</title>
+  <meta name="description" content="DHF 生命周期每个阶段在 Codex 和 Claude Code 上用哪个技能，由公开仓库的 skill map 生成。">
+  <link rel="canonical" href="https://deliveryharness.com/lifecycle-skill-routing-cn.html">
+  <link rel="alternate" hreflang="en" href="https://deliveryharness.com/lifecycle-skill-routing-en.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://deliveryharness.com/lifecycle-skill-routing-cn.html">
+  <link rel="alternate" hreflang="x-default" href="https://deliveryharness.com/lifecycle-skill-routing-en.html">
+  <meta property="og:title" content="DHF 技能路由：每个交付阶段可选的技能">
+  <meta property="og:description" content="DHF 生命周期每个阶段在 Codex 和 Claude Code 上用哪个技能，由公开仓库的 skill map 生成。">
+  <meta property="og:url" content="https://deliveryharness.com/lifecycle-skill-routing-cn.html">
+  <meta property="og:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650;9..144,760&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./dhf-site-status.css?v=20261221a">
+  <link rel="stylesheet" href="./dhf-pages.css?v=20261221a">
+</head>
+<body class="dhf-page">
+  <a class="dhf-skip" href="#dhf-main">跳到正文</a>
+  <nav class="dhf-nav" aria-label="站点导航">
+    <a class="dhf-nav-home" href="./index-zh.html">DHF</a>
+    <div class="dhf-nav-links">
+        <a href="./index-zh.html">首页</a>
+        <a href="./dhf-quickstart-cn.html">快速上手</a>
+        <a href="./delivery-harness-beginner-guide-cn.html">新手指南</a>
+        <a href="./dhf-context-engineering-cn.html">上下文工程</a>
+        <a href="./project-lifecycle-harness-flow-cn.html">生命周期</a>
+        <a href="./dhf-governance-decision-flow-cn.html">治理判定</a>
+        <a href="./dhf-value-evidence-cn.html">证据</a>
+        <a href="./dhf-architecture-status-cn.html">架构状态</a>
+    </div>
+    <a class="dhf-nav-repo" href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener" aria-label="GitHub 上的 DHF 源码仓库" title="GitHub 上的 DHF 源码仓库"><svg class="dhf-gh-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+    <a class="dhf-nav-lang" href="./lifecycle-skill-routing-en.html" lang="en" hreflang="en">English</a>
+  </nav>
+  <main id="dhf-main" class="wrap dhf-doc">
+    <p class="dhf-eyebrow">参考 · 技能路由</p>
+    <h1>每个交付阶段可选的技能</h1>
+    <p class="dhf-lead">生命周期 skill 规定每个阶段的门。下面的技能是完成某个阶段工作的一种方式，不是要求。你所在仓库里的说明（<code>AGENTS.md</code>、<code>CLAUDE.md</code> 或本地路由技能）优先。</p>
+    <p class="dhf-note">本页的表格在每次构建网站时从 <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/skills/delivery-harness-framework/references/skill-map.md" rel="noopener">skill-map.md</a> 生成，所以保留英文原文。带来源提交和各宿主准确调用方式的机器可读版本是 <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/skills/delivery-harness-framework/references/routed-skills.json" rel="noopener">routed-skills.json</a>。</p>
+
+    <h2 id="lifecycle-skills">本仓库里的技能</h2>
+    <ul>
+      <li><a href="https://github.com/bryanzk/delivery-harness-framework/tree/main/skills/delivery-harness-framework" rel="noopener"><code>delivery-harness-framework</code></a>：生命周期技能。阶段门、模板和这张对照表。</li>
+      <li><a href="https://github.com/bryanzk/delivery-harness-framework/tree/main/skills/committee-review-loop" rel="noopener"><code>committee-review-loop</code></a>：按校准过的目标分数评审并修改一份输出。</li>
+      <li><a href="https://github.com/bryanzk/delivery-harness-framework/tree/main/skills/project-unknowns-triage" rel="noopener"><code>project-unknowns-triage</code></a>：按已知/未知四象限列出项目的未知项，并按项目优先级排出接下来的 P0 和 P1。</li>
+    </ul>
+
+    <h2 id="by-stage">按阶段</h2>
+    <div class="dhf-table-scroll"><table><thead><tr><th>Stage</th><th>Codex</th><th>Claude Code</th></tr></thead><tbody><tr><td>Research</td><td><code>research</code></td><td><code>research</code></td></tr><tr><td>Requirements</td><td><code>grilling</code>; with ADRs and glossary: ask the user to run <code>/grill-with-docs</code>; terms and ADRs: <code>domain-modeling</code></td><td>same</td></tr><tr><td>Backlog and spec</td><td>ask the user to run <code>/to-spec</code>, then <code>/to-tickets</code></td><td>same</td></tr><tr><td>Engineering plan</td><td>larger than one session: ask the user to run <code>/wayfinder</code>; otherwise <code>/to-spec</code> + <code>/to-tickets</code> (user) and <code>codebase-design</code></td><td>same</td></tr><tr><td>Prototype</td><td><code>prototype</code></td><td><code>prototype</code></td></tr><tr><td>Implementation</td><td><code>tdd</code>; from a spec or tickets: ask the user to run <code>/implement</code> or <code>/implement-spec</code></td><td>same</td></tr><tr><td>Debug</td><td><code>diagnosing-bugs</code></td><td><code>diagnosing-bugs</code></td></tr><tr><td>Design</td><td><code>impeccable</code></td><td><code>impeccable</code>; also <code>design-critique</code></td></tr><tr><td>Design critique</td><td><code>impeccable</code> (its <code>critique</code> and <code>audit</code> commands)</td><td>same; also <code>design-critique</code></td></tr><tr><td>QA and browser</td><td><code>chrome-devtools</code>; <code>playwright</code></td><td><code>chrome-devtools</code>; Claude in Chrome (built in); the <code>playwright</code> plugin</td></tr><tr><td>Verification</td><td>pstack verification skills (see below)</td><td>same</td></tr><tr><td>Security and privacy</td><td><code>security-best-practices</code>; threat model: <code>security-threat-model</code></td><td><code>/security-review</code> (built in); plugins <code>security-guidance</code>, <code>claude-security</code></td></tr><tr><td>Review</td><td><code>code-review</code>; built in: <code>/review</code>, <code>codex review</code></td><td><code>code-review</code>; built in: <code>/code-review</code></td></tr><tr><td>Committee loop</td><td><code>committee-review-loop</code> (this repository)</td><td>same</td></tr><tr><td>Unknowns triage</td><td><code>project-unknowns-triage</code> (this repository)</td><td>same</td></tr><tr><td>Ship and deploy</td><td><code>pr</code> for the PR text</td><td>same</td></tr><tr><td>Documentation</td><td>none; update the documents a change affects in the same change</td><td><code>documentation</code> (knowledge-work-plugins, <code>engineering</code>); for CLAUDE.md only: plugin <code>claude-md-management</code></td></tr><tr><td>Handoff and learning</td><td>ask the user to run <code>/handoff</code>; review a session: ask the user to run <code>/retro</code></td><td>same</td></tr><tr><td>Docs written for agents</td><td><code>writing-for-agents</code></td><td>same</td></tr></tbody></table></div>
+<p>&quot;Same&quot; means the same skill name; the invocation differs by host (Codex: <code>$name</code>; Claude Code with the matt plugin: <code>/mattpocock-skills:name</code>). See <code>routed-skills.json</code> for each exact form.</p>
+
+    <h2 id="verification">验证</h2>
+    <p>Use the five verification skills of pstack. Do not install the whole pstack plugin.</p>
+<div class="dhf-table-scroll"><table><thead><tr><th>Skill</th><th>Use</th></tr></thead><tbody><tr><td><code>principle-prove-it-works</code></td><td>Before declaring work done: check the real artifact, not a proxy. Ask the user to run it.</td></tr><tr><td><code>create-verification-skill</code></td><td>The project has no scripted way to prove behavior: generate a project verification skill. Ask the user to run it.</td></tr><tr><td><code>maintain-verification-skill</code></td><td>The generated verification skill has drifted from the app. Ask the user to run it.</td></tr><tr><td><code>create-formal-verification-skill</code></td><td>Tests cannot reach a race, retry, state machine, parser, or unsafe code: verify one property formally. Ask the user to run it.</td></tr><tr><td><code>maintain-formal-verification-skill</code></td><td>Code covered by formal verification changed. Ask the user to run it.</td></tr></tbody></table></div>
+<p>Install, both hosts: copy the five directories from <code>harness/pstack/claude-code/skills/</code> at commit <code>aa9d1df</code> of cursor/plugins into <code>~/.claude/skills/</code> or <code>~/.codex/skills/</code>, and put a copy of <code>pstack/LICENSE</code> in each directory. Without the plugin there is no <code>pstack:</code> prefix: run them as <code>/principle-prove-it-works</code> and so on.</p>
+<p>A stand-alone copy loses two things. Handle them as follows; the pstack text is not changed:</p>
+<ul><li>Four of the skills start by asking you to read pstack&#x27;s host notes (<code>../../docs/harness/claude-code.md</code>), which are not copied. What they need from it is one path: <code>create-verification-skill</code> writes the project skill to <code>.cursor/skills/verify-&lt;app&gt;/</code>, and <code>maintain-verification-skill</code> looks for it in <code>.cursor/skills/verify-*/</code>. On Claude Code use <code>.claude/skills/</code> instead. On Codex use the directory Codex reads project skills from (not yet checked on a host).</li><li><code>create-formal-verification-skill</code> tells the next agent to read TLA+ results with pstack&#x27;s <code>statechart</code> skill. That skill is not a verification skill and is not copied. Read the model checker&#x27;s output directly, and do not write <code>/statechart</code> into the generated project skill.</li></ul>
+<p>Not yet checked on a host: whether Codex honors <code>disable-model-invocation</code>.</p>
+
+    <h2 id="not-mapped">没有对应技能的需求</h2>
+    <p>These lifecycle needs have no named skill. Follow the gate in the main skill:</p>
+<ul><li>Product boundary decisions.</li><li>Architecture alignment (see gates and escalation).</li><li>Ship and deploy beyond the PR text: use the repository&#x27;s release workflow.</li></ul>
+
+    <h2 id="sources">来源</h2>
+    <ul><li>mattpocock/skills, MIT, v1.3.2 (commit <code>d1478fc</code>). Install as a plugin on Claude Code (commands take the <code>mattpocock-skills:</code> prefix) or as skills on Codex. The engineering skills (<code>/to-spec</code>, <code>/to-tickets</code>, <code>/implement</code>, <code>/implement-spec</code>, <code>/wayfinder</code>) expect the repository to have run <code>/setup-matt-pocock-skills</code> once.</li><li>pstack, in cursor/plugins, MIT (<code>pstack/LICENSE</code>), commit <code>aa9d1df</code>. Only its five verification skills are used, not the whole plugin (see Verification).</li><li>openai/skills curated skills, Apache-2.0 per skill, commit <code>49f948f</code>.</li><li>anthropics/claude-plugins-official, Apache-2.0, commit <code>6690391</code>.</li><li>anthropics/knowledge-work-plugins, Apache-2.0, commit <code>93a4bd1</code>.</li><li>ChromeDevTools/chrome-devtools-mcp, Apache-2.0, commit <code>dff6128</code>.</li><li>pbakaus/impeccable, Apache-2.0, commit <code>2c8eadf</code>.</li></ul>
+    <footer class="footer">
+      <span>DHF 目前是 0.x：版本之间接口可能变化。本页由 site-src/ 生成。</span>
+      <span><a href="./lifecycle-skill-routing-en.html" hreflang="en">English</a> · <a href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener">GitHub</a> · <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/CHANGELOG.md" rel="noopener">CHANGELOG</a></span>
+    </footer>
+  </main>
+</body>
+</html>

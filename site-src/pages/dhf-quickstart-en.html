@@ -1,0 +1,68 @@
+<!-- {"title": "DHF Quickstart: install the Guard in a Claude Code repository", "description": "Install the DHF adapter for Claude Code in one repository, see a governed write blocked, read the evidence record, and see what a new session is told.", "lang": "en", "pair": "dhf-quickstart-cn", "nav": "quickstart"} -->
+    <p class="dhf-eyebrow">Quickstart · Claude Code · release v0.8.0</p>
+    <h1>Install DHF in one repository</h1>
+    <p class="dhf-lead">About ten minutes. You install the Claude Code adapter into one repository, turn on the governed profile, see a write blocked, read the record of the block, and see what the next session is told. You need git, Python 3.9 or later, and a Mac or Linux machine. Nothing here needs a network service.</p>
+
+    <p class="dhf-note">Run the install and the owner commands yourself, in a terminal. An agent session does not run a release: the owner commands refuse to change a record when their input is not a terminal.</p>
+
+    <h2 id="install">Install</h2>
+    <ol class="dhf-steps">
+      <li><strong>Get the release.</strong> Clone the tagged release and download its manifest of file hashes from the <a href="https://github.com/bryanzk/delivery-harness-framework/releases/tag/v0.8.0" rel="noopener">release page</a>.
+<pre><code>git clone --branch v0.8.0 https://github.com/bryanzk/delivery-harness-framework
+curl -LO https://github.com/bryanzk/delivery-harness-framework/releases/download/v0.8.0/dhf-v0.8.0.sha256
+cd delivery-harness-framework
+python3 scripts/dhf_conformance.py check</code></pre>
+        The last command prints <code>conformance table consistent</code>. It reads the recorded evidence and installs nothing.</li>
+      <li><strong>Take the approved digest from the manifest.</strong> The installer writes only when the files you install have the digest that the release approved.
+<pre><code>python3 scripts/install_claude_code_guard.py --digest-from-manifest ../dhf-v0.8.0.sha256</code></pre>
+        It prints one 64-character value. Keep it for step 4.</li>
+      <li><strong>See what would change.</strong> Without <code>--write</code> the installer only reports. Replace <code>/path/to/repo</code> with your repository.
+<pre><code>python3 scripts/install_claude_code_guard.py --repo /path/to/repo --user</code></pre>
+        <code>--repo</code> covers twelve hook files in <code>.claude/hooks/</code> and the entries in <code>.claude/settings.json</code>. <code>--user</code> covers the owner command <code>dhf-task</code> under <code>~/.claude/dhf/</code>. Entries that other tools put in <code>settings.json</code> are kept.</li>
+      <li><strong>Install.</strong>
+<pre><code>python3 scripts/install_claude_code_guard.py --repo /path/to/repo --user --write --digest &lt;value from step 2&gt;</code></pre>
+        It prints <code>claude code guard installed and current</code>. The release is one transaction: every target is backed up first, and a failure restores all of them. Commit the files under <code>.claude/</code> so that cloud sessions of the repository load the same hooks.</li>
+      <li><strong>Check the registration.</strong> In the repository:
+<pre><code>cd /path/to/repo
+~/.claude/dhf/bin/dhf-task status</code></pre>
+        You see <code>profile=light (NO_PROFILE)</code>, <code>phase=unknown</code>, and one line per hook ending in <code>: on</code>.</li>
+    </ol>
+
+    <h2 id="block">See a write blocked</h2>
+    <ol class="dhf-steps">
+      <li><strong>Turn on the governed profile for one hour.</strong> Only the owner sets the profile. A prompt cannot change it.
+<pre><code>~/.claude/dhf/bin/dhf-task profile governed --reason TRY_DHF --ttl 1h</code></pre></li>
+      <li><strong>Ask Claude Code to write a file.</strong> Start <code>claude</code> in the repository and ask it to create <code>hello.txt</code>. The Guard denies the call before it runs:
+<pre><code>[harness] governed_write_without_phase (the governed profile needs a declared phase before a write; the owner runs in a terminal: ~/.claude/dhf/bin/dhf-task declare development --reason &lt;CODE&gt;)</code></pre>
+        A shell command whose text visibly writes a file, such as <code>echo hi &gt; hello.txt</code>, is blocked the same way.</li>
+      <li><strong>Read the record of the block.</strong> Every decision and every tool call that ran leaves one line in <code>~/.claude/dhf/evidence/&lt;date&gt;.jsonl</code>:
+<pre><code>{"approval_state": "blocked", "event_type": "guardrail_decision", "evidence_kind": "decision",
+ "failure_class": "boundary_breach", "message": "governed_write_without_phase",
+ "phase": "unknown", "session_id": "…", "timestamp": "…", "tool_name": "Write"}</code></pre>
+        A record keeps the tool, the target, the outcome and the time. It never keeps the text of a command, a file or a prompt.</li>
+      <li><strong>Permit writes.</strong> Declare the development phase, ask again, and the write goes through.
+<pre><code>~/.claude/dhf/bin/dhf-task declare development --reason TRY_DHF --ttl 1h</code></pre></li>
+      <li><strong>Start a new session.</strong> At session start the bearing hook gives the agent the workspace state, with the source of each line. It carries facts, never a permission:
+<pre><code>Harness session bearing (recovered repo state):
+- note=facts only, not authorization; the Guard re-reads the phase on every tool call; …
+- profile=governed [owner record, …, less than 1 hour left]
+- phase="development" [owner record, …, as of session start]
+- next_safe_task=unknown [no source]</code></pre></li>
+      <li><strong>Go back to light.</strong>
+<pre><code>~/.claude/dhf/bin/dhf-task profile light --reason TRY_DHF_DONE</code></pre>
+        In the light profile the Guard still protects credentials, control files and OS startup files, and still refuses owner commands run from a session.</li>
+    </ol>
+
+    <h2 id="other-hosts">Codex and Antigravity CLI</h2>
+    <div class="dhf-cards">
+      <div class="dhf-card"><h3>Codex CLI</h3><p>The machine owner installs the adapter by hand under <code>~/.codex</code> and checks the hook registration. The owner command is <code>codex-task</code>, with the same <code>profile</code>, <code>declare</code> and <code>status</code>. <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/docs/adapters/codex.md" rel="noopener">Codex adapter guide</a></p></div>
+      <div class="dhf-card"><h3>Antigravity CLI (agy)</h3><p>One installer, <code>scripts/install_agy_guard.py</code>, for every agy session on the machine. Light profile only: Restrict, Observe and Transact. There is no owner command and no governed profile. <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/docs/adapters/agy.md" rel="noopener">agy adapter guide</a></p></div>
+    </div>
+
+    <h2 id="next">Next</h2>
+    <ul>
+      <li><a href="./dhf-limits-en.html">What DHF blocks and what it does not</a>, before you rely on it.</li>
+      <li><a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/docs/adapters/claude-code.md" rel="noopener">Claude Code adapter guide</a>: grants, protected locations, every reason code.</li>
+      <li><a href="https://github.com/bryanzk/delivery-harness-framework#readme" rel="noopener">README</a>: the lifecycle skills and the workspace scripts, which the installer leaves separate.</li>
+    </ul>
+    <p>These outputs were checked against release v0.8.0 on 2026-12-21 by running the steps in a scratch repository, with the hooks called directly instead of from a Claude Code session.</p>
