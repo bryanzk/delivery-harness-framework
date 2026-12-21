@@ -44,7 +44,7 @@ SOURCE = ROOT / "site-src" / "pages"
 SITE = ROOT / "site"
 DOMAIN = "https://deliveryharness.com/"
 REPO = "https://github.com/bryanzk/delivery-harness-framework"
-STYLE_VERSION = "20261221a"
+STYLE_VERSION = "20261221b"
 META = re.compile(r"\A<!--\s*(\{.*?\})\s*-->\s*\n", re.DOTALL)
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -91,7 +91,7 @@ TEMPLATE = """<!DOCTYPE html>
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650;9..144,760&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400..800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./dhf-site-status.css?v={style}">
   <link rel="stylesheet" href="./dhf-pages.css?v={style}">
 </head>
