@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-dhf-palette="warm">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DHF 术语表</title>
+  <meta name="description" content="Delivery Harness Framework 的词和助记词汇总：三个边界、七个函数、档位、阶段、授权、回执，以及较早的助记词。">
+  <link rel="canonical" href="https://deliveryharness.com/dhf-glossary-cn.html">
+  <link rel="alternate" hreflang="en" href="https://deliveryharness.com/dhf-glossary-en.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://deliveryharness.com/dhf-glossary-cn.html">
+  <link rel="alternate" hreflang="x-default" href="https://deliveryharness.com/dhf-glossary-en.html">
+  <meta property="og:title" content="DHF 术语表">
+  <meta property="og:description" content="Delivery Harness Framework 的词和助记词汇总：三个边界、七个函数、档位、阶段、授权、回执，以及较早的助记词。">
+  <meta property="og:url" content="https://deliveryharness.com/dhf-glossary-cn.html">
+  <meta property="og:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650;9..144,760&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./dhf-site-status.css?v=20261221a">
+  <link rel="stylesheet" href="./dhf-pages.css?v=20261221a">
+</head>
+<body class="dhf-page">
+  <a class="dhf-skip" href="#dhf-main">跳到正文</a>
+  <nav class="dhf-nav" aria-label="站点导航">
+    <a class="dhf-nav-home" href="./index-zh.html">DHF</a>
+    <div class="dhf-nav-links">
+        <a href="./index-zh.html">首页</a>
+        <a href="./dhf-quickstart-cn.html">快速上手</a>
+        <a href="./delivery-harness-beginner-guide-cn.html">新手指南</a>
+        <a href="./dhf-context-engineering-cn.html">上下文工程</a>
+        <a href="./project-lifecycle-harness-flow-cn.html">生命周期</a>
+        <a href="./dhf-governance-decision-flow-cn.html">治理判定</a>
+        <a href="./dhf-value-evidence-cn.html">证据</a>
+        <a href="./dhf-architecture-status-cn.html">架构状态</a>
+    </div>
+    <a class="dhf-nav-repo" href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener" aria-label="GitHub 上的 DHF 源码仓库" title="GitHub 上的 DHF 源码仓库"><svg class="dhf-gh-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+    <a class="dhf-nav-lang" href="./dhf-glossary-en.html" lang="en" hreflang="en">English</a>
+  </nav>
+  <main id="dhf-main" class="wrap dhf-doc">
+    <p class="dhf-eyebrow">术语表</p>
+    <h1>DHF 的词，一页看完</h1>
+    <p class="dhf-lead">读懂本站其他页面只需要两个概念：三个边界，以及执行它们的七个函数。本页其余内容都是查阅用的。</p>
+
+    <h2 id="boundaries">三个边界</h2>
+    <div class="dhf-table-scroll"><table>
+      <thead><tr><th>边界</th><th>问题</th><th>规则</th></tr></thead>
+      <tbody>
+        <tr><td>知识</td><td>它知道什么？</td><td>业务判断在动手前定好并写下来，agent 不猜。状态放在对话之外，新会话接事实，不接权限。</td></tr>
+        <tr><td>证据</td><td>它声称什么？</td><td>“做完了”“修好了”“通过了”要有新鲜回执：命令、退出码、关键输出、时间。低级证据不能证明高级结论。</td></tr>
+        <tr><td>动作</td><td>它做什么？</td><td>动作按副作用分级。授权只来自 owner 当前的消息或记录。结果不明时回读，不重试。</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="protect">七个函数（PROTECT）</h2>
+    <div class="dhf-table-scroll"><table>
+      <thead><tr><th>函数</th><th>回答</th><th>边界</th></tr></thead>
+      <tbody>
+        <tr><td>Position</td><td>owner 的记录允许哪个阶段？</td><td>知识、动作</td></tr>
+        <tr><td>Restrict</td><td>这次调用能不能放行？不能的话为什么？</td><td>动作</td></tr>
+        <tr><td>Observe</td><td>agent 尝试了什么，结果如何？</td><td>证据</td></tr>
+        <tr><td>Thread</td><td>哪些事实、阻塞和下一步能留到新会话？</td><td>知识</td></tr>
+        <tr><td>Empower</td><td>owner 授权了哪个动作、哪个目标、到什么时候？</td><td>动作</td></tr>
+        <tr><td>Contain</td><td>目标在允许的写入范围内，还是受保护？</td><td>动作</td></tr>
+        <tr><td>Transact</td><td>一次发布能不能把批准的目标一起更新，或一起恢复？</td><td>动作、证据</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="terms">术语</h2>
+    <dl>
+      <dt><strong>owner</strong></dt><dd>掌管一个工作区或一台机器的人。只有 owner 能在终端里设档位、声明阶段、授权动作、运行发布。</dd>
+      <dt><strong>档位（profile）</strong></dt><dd><code>light</code>（默认）、<code>standard</code>（目前与 light 相同）或 <code>governed</code>。governed 增加阶段规则、写入范围和 shell 文本规则。</dd>
+      <dt><strong>阶段（phase）</strong></dt><dd>owner 声明的工作阶段，比如 <code>development</code> 或 <code>review</code>。在 governed 档里，只有允许写入的阶段才放行写入。声明会过期，默认 8 小时。</dd>
+      <dt><strong>授权（grant）</strong></dt><dd>owner 的一条记录，允许一组具名动作在一段时间内或一次内执行。agent 动手前先查它。</dd>
+      <dt><strong>Guard</strong></dt><dd>与宿主无关的判定核心，由各宿主的 hook 在工具调用执行前调用。</dd>
+      <dt><strong>适配器</strong></dt><dd>与宿主相关的部分：Codex、Claude Code 或 agy 的 hook、owner 命令和安装器。</dd>
+      <dt><strong>受保护位置</strong></dt><dd>各宿主和 DHF 的控制文件、宿主的凭据文件、系统自启动位置。所有档位都受保护。</dd>
+      <dt><strong>bearing</strong></dt><dd>新会话开始时拿到的文本：档位、阶段、笔记和下一步，每项写明来源。</dd>
+      <dt><strong>证据记录</strong></dt><dd>每次工具调用或拦截一行。它说明发生过什么，不是回执。</dd>
+      <dt><strong>回执</strong></dt><dd>一个结论的凭据：命令、退出码、关键输出和时间。探针回执还写明宿主版本和机器。</dd>
+      <dt><strong>一致性表</strong></dt><dd><code>docs/dhf-conformance.json</code>：每个宿主上每个函数的状态、探针和回执。</dd>
+      <dt><strong>过期</strong></dt><dd>超过 30 天的回执，或不同宿主版本、不同适配器构建的回执。过期回执不能支撑结论。</dd>
+      <dt><strong>证据等级</strong></dt><dd>设计意图、源码已实现、验证已通过、运行时已生效、已公开发布、生产已强制、客户结果已验证。</dd>
+    </dl>
+
+    <h2 id="mnemonics">较早的助记词</h2>
+    <p>本站其他页面会用到它们。规范按作用把它们分了类。它们都不在规范之外增加规则。</p>
+    <div class="dhf-table-scroll"><table>
+      <thead><tr><th>助记词</th><th>作用</th><th>含义</th></tr></thead>
+      <tbody>
+        <tr><td>SAFE</td><td>规则</td><td>状态变更前的四个条件：规格、授权、事实、错误恢复。</td></tr>
+        <tr><td>RECOVER</td><td>规则</td><td>失败后的七步：识别、停止、留存、取回、核对、上报、续接。</td></tr>
+        <tr><td>CAP</td><td>规则</td><td>不能出错的三件事：连续性、准确性、权限。</td></tr>
+        <tr><td>AIRCRAFT</td><td>规则</td><td>八类信息来源的可信顺序，从稳定规则到对话历史；对话历史只能当线索。</td></tr>
+        <tr><td>PROTECT</td><td>实现</td><td>上面的七个函数。</td></tr>
+        <tr><td>BRIDGE</td><td>实现</td><td>这些函数在一个宿主上成熟的六个阶段。</td></tr>
+        <tr><td>TRUST</td><td>解释</td><td>这些控制给客户带来的价值。</td></tr>
+        <tr><td>BEST、CARE</td><td>解释</td><td>复述系统的两种方式：BEST 看系统全貌，CARE 看行动。</td></tr>
+      </tbody>
+    </table></div>
+    <p><a href="./dhf-memory-map.html">记忆地图</a>把它们画在一页上。规则的出处是<a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/docs/dhf-spec.md" rel="noopener">规范</a>。</p>
+    <footer class="footer">
+      <span>DHF 目前是 0.x：版本之间接口可能变化。本页由 site-src/ 生成。</span>
+      <span><a href="./dhf-glossary-en.html" hreflang="en">English</a> · <a href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener">GitHub</a> · <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/CHANGELOG.md" rel="noopener">CHANGELOG</a></span>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,24 @@
+<!-- {"title": "DHF 技能路由：每个交付阶段可选的技能", "description": "DHF 生命周期每个阶段在 Codex 和 Claude Code 上用哪个技能，由公开仓库的 skill map 生成。", "lang": "zh-CN", "pair": "lifecycle-skill-routing-en"} -->
+    <p class="dhf-eyebrow">参考 · 技能路由</p>
+    <h1>每个交付阶段可选的技能</h1>
+    <p class="dhf-lead">生命周期 skill 规定每个阶段的门。下面的技能是完成某个阶段工作的一种方式，不是要求。你所在仓库里的说明（<code>AGENTS.md</code>、<code>CLAUDE.md</code> 或本地路由技能）优先。</p>
+    <p class="dhf-note">本页的表格在每次构建网站时从 <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/skills/delivery-harness-framework/references/skill-map.md" rel="noopener">skill-map.md</a> 生成，所以保留英文原文。带来源提交和各宿主准确调用方式的机器可读版本是 <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/skills/delivery-harness-framework/references/routed-skills.json" rel="noopener">routed-skills.json</a>。</p>
+
+    <h2 id="lifecycle-skills">本仓库里的技能</h2>
+    <ul>
+      <li><a href="https://github.com/bryanzk/delivery-harness-framework/tree/main/skills/delivery-harness-framework" rel="noopener"><code>delivery-harness-framework</code></a>：生命周期技能。阶段门、模板和这张对照表。</li>
+      <li><a href="https://github.com/bryanzk/delivery-harness-framework/tree/main/skills/committee-review-loop" rel="noopener"><code>committee-review-loop</code></a>：按校准过的目标分数评审并修改一份输出。</li>
+      <li><a href="https://github.com/bryanzk/delivery-harness-framework/tree/main/skills/project-unknowns-triage" rel="noopener"><code>project-unknowns-triage</code></a>：按已知/未知四象限列出项目的未知项，并按项目优先级排出接下来的 P0 和 P1。</li>
+    </ul>
+
+    <h2 id="by-stage">按阶段</h2>
+    {{skill-map:By stage}}
+
+    <h2 id="verification">验证</h2>
+    {{skill-map:Verification}}
+
+    <h2 id="not-mapped">没有对应技能的需求</h2>
+    {{skill-map:Not mapped}}
+
+    <h2 id="sources">来源</h2>
+    {{skill-map:Sources}}

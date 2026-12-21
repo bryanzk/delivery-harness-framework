@@ -1,0 +1,51 @@
+/* Styles of the pages that scripts/build_site.py generates from site-src/.
+   Colours come from the palette in dhf-site-status.css (data-dhf-palette). */
+.dhf-page {
+  --font-body: 'Atkinson Hyperlegible', Verdana, sans-serif;
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.65;
+}
+.dhf-doc { max-width: 1080px; margin: 0 auto; padding: 28px 24px 56px; }
+.dhf-doc h1, .dhf-doc h2, .dhf-doc h3 { font-family: var(--font-display); line-height: 1.2; letter-spacing: -0.01em; }
+.dhf-doc h1 { font-size: clamp(34px, 5vw, 54px); margin: 18px 0 14px; }
+.dhf-doc h2 { font-size: clamp(24px, 3vw, 32px); margin: 46px 0 12px; }
+.dhf-doc h3 { font-size: 20px; margin: 24px 0 8px; }
+.dhf-doc p, .dhf-doc li { max-width: 76ch; }
+.dhf-doc a { color: var(--green); }
+.dhf-doc code, .dhf-doc pre { font-family: var(--font-mono); font-size: 0.86em; }
+.dhf-doc code { background: var(--surface2); border-radius: 4px; padding: 1px 5px; }
+.dhf-doc pre { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; overflow-x: auto; line-height: 1.5; }
+.dhf-doc pre code { background: none; padding: 0; }
+.dhf-eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); }
+.dhf-lead { font-size: 20px; color: var(--text-dim); max-width: 70ch; }
+.dhf-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 8px; }
+.dhf-actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); text-decoration: none; font-weight: 700; }
+.dhf-actions a.dhf-primary { background: var(--green); border-color: var(--green); color: var(--bg); }
+.dhf-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 16px 0; }
+.dhf-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; }
+.dhf-card h3 { margin-top: 0; }
+.dhf-card p:last-child { margin-bottom: 0; }
+.dhf-card .dhf-eyebrow { display: block; margin-bottom: 6px; }
+.dhf-note { border-left: 4px solid var(--amber); background: var(--amber-dim); padding: 12px 16px; border-radius: 0 10px 10px 0; max-width: 80ch; }
+.dhf-steps { counter-reset: step; list-style: none; padding: 0; }
+.dhf-steps > li { counter-increment: step; position: relative; padding-left: 44px; margin: 20px 0; max-width: none; }
+.dhf-steps > li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--green-dim); color: var(--green); font-family: var(--font-mono); font-weight: 600; display: grid; place-items: center; }
+.dhf-doc table { border-collapse: collapse; width: 100%; background: var(--surface); border: 1px solid var(--border); font-size: 15px; }
+.dhf-doc th, .dhf-doc td { border-bottom: 1px solid var(--border); padding: 9px 12px; text-align: left; vertical-align: top; }
+.dhf-doc thead th { background: var(--surface2); font-family: var(--font-mono); font-size: 13px; }
+.dhf-yes { color: var(--green); font-weight: 700; }
+.dhf-no { color: var(--rose); font-weight: 700; }
+.dhf-part { color: var(--amber); font-weight: 700; }
+.dhf-page .footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 56px; color: var(--text-dim); border-top: 1px solid var(--border); padding-top: 18px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; }
+.dhf-page .footer a { color: var(--green); }
+@media (max-width: 720px) {
+  .dhf-page { font-size: 16px; }
+  .dhf-page .footer { flex-direction: column; }
+}
+.dhf-table-scroll > table { min-width: 640px; }

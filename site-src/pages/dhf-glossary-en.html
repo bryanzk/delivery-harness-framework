@@ -1,0 +1,62 @@
+<!-- {"title": "DHF glossary", "description": "The words and mnemonics of the Delivery Harness Framework, in one place: the three boundaries, the seven functions, profiles, phases, grants, receipts, and the older mnemonics.", "lang": "en", "pair": "dhf-glossary-cn"} -->
+    <p class="dhf-eyebrow">Glossary</p>
+    <h1>DHF words in one place</h1>
+    <p class="dhf-lead">You need two ideas to read the rest of the site: the three boundaries, and the seven functions that carry them out. Everything else on this page is reference.</p>
+
+    <h2 id="boundaries">The three boundaries</h2>
+    <div class="dhf-table-scroll"><table>
+      <thead><tr><th>Boundary</th><th>Question</th><th>Rule</th></tr></thead>
+      <tbody>
+        <tr><td>Knowledge</td><td>What does the agent know?</td><td>Business decisions are made before the work and written down. The agent does not guess them. State lives outside the conversation, and a new session takes over facts, never permissions.</td></tr>
+        <tr><td>Evidence</td><td>What does the agent claim?</td><td>"Done", "fixed" and "passed" need a fresh receipt: command, exit code, key output, time. Evidence of a lower level does not prove a claim at a higher level.</td></tr>
+        <tr><td>Action</td><td>What does the agent do?</td><td>Actions are graded by side effect. Authority comes only from the owner's current message or record. An unknown result is read back, not retried.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="protect">The seven functions (PROTECT)</h2>
+    <div class="dhf-table-scroll"><table>
+      <thead><tr><th>Function</th><th>Answers</th><th>Boundary</th></tr></thead>
+      <tbody>
+        <tr><td>Position</td><td>Which phase does the owner's record permit?</td><td>Knowledge, Action</td></tr>
+        <tr><td>Restrict</td><td>Can this call proceed? If blocked, why?</td><td>Action</td></tr>
+        <tr><td>Observe</td><td>What did the agent try, and what happened?</td><td>Evidence</td></tr>
+        <tr><td>Thread</td><td>What facts, blockers and next action survive a new session?</td><td>Knowledge</td></tr>
+        <tr><td>Empower</td><td>Which action and target did the owner authorize, and until when?</td><td>Action</td></tr>
+        <tr><td>Contain</td><td>Is the target inside the permitted write set, or protected?</td><td>Action</td></tr>
+        <tr><td>Transact</td><td>Can a release update all approved targets together, or restore them?</td><td>Action, Evidence</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="terms">Terms</h2>
+    <dl>
+      <dt><strong>Owner</strong></dt><dd>The person who controls a workspace or a machine. Only the owner sets a profile, declares a phase, grants an action or runs a release, from a terminal.</dd>
+      <dt><strong>Profile</strong></dt><dd><code>light</code> (the default), <code>standard</code> (the same as light today) or <code>governed</code>. Governed adds the phase rule, the write set and the shell text rule.</dd>
+      <dt><strong>Phase</strong></dt><dd>The stage of work the owner declared, such as <code>development</code> or <code>review</code>. In the governed profile only a phase that permits writes lets a write through. A declaration expires, 8 hours by default.</dd>
+      <dt><strong>Grant</strong></dt><dd>The owner's record that permits a named group of actions for a time or for one use. An agent checks it before it acts.</dd>
+      <dt><strong>Guard</strong></dt><dd>The host-neutral decision core, called by each host's hook before a tool call runs.</dd>
+      <dt><strong>Adapter</strong></dt><dd>The host-specific part: the hooks, the owner command and the installer for Codex, Claude Code or agy.</dd>
+      <dt><strong>Protected location</strong></dt><dd>Control files of the hosts and of DHF, host credential files, and OS startup locations. Protected in every profile.</dd>
+      <dt><strong>Bearing</strong></dt><dd>The text that a new session gets at start: profile, phase, notes and next task, each with its source.</dd>
+      <dt><strong>Evidence record</strong></dt><dd>One line per tool call or block. It shows that something happened. It is not a receipt.</dd>
+      <dt><strong>Receipt</strong></dt><dd>Proof of a claim: command, exit code, key output and time. A probe receipt also names the host version and the machine.</dd>
+      <dt><strong>Conformance table</strong></dt><dd><code>docs/dhf-conformance.json</code>: the state of each function on each host, the probes, and their receipts.</dd>
+      <dt><strong>Stale</strong></dt><dd>A receipt older than 30 days, or of another host version or adapter build. A stale receipt does not support a claim.</dd>
+      <dt><strong>Evidence levels</strong></dt><dd>Design intent, source implemented, verification passed, runtime active, publicly published, production enforced, customer outcome verified.</dd>
+    </dl>
+
+    <h2 id="mnemonics">Older mnemonics</h2>
+    <p>Other pages of this site use these. The specification groups them by role. None of them adds a rule beyond the specification.</p>
+    <div class="dhf-table-scroll"><table>
+      <thead><tr><th>Mnemonic</th><th>Role</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td>SAFE</td><td>Rule</td><td>Four conditions before a state change: Specification, Authorization, Facts, Error recovery.</td></tr>
+        <tr><td>RECOVER</td><td>Rule</td><td>Seven steps after a failure: Recognize, End, Capture, Obtain, Verify, Escalate, Resume.</td></tr>
+        <tr><td>CAP</td><td>Rule</td><td>What must not fail: Continuity, Accuracy, Permission.</td></tr>
+        <tr><td>AIRCRAFT</td><td>Rule</td><td>The order in which to trust eight kinds of source, from stable rules down to conversation history, which gives clues only.</td></tr>
+        <tr><td>PROTECT</td><td>Implementation</td><td>The seven functions above.</td></tr>
+        <tr><td>BRIDGE</td><td>Implementation</td><td>Six stages of how the functions matured on one host.</td></tr>
+        <tr><td>TRUST</td><td>Explanation</td><td>The customer value that the controls create.</td></tr>
+        <tr><td>BEST, CARE</td><td>Explanation</td><td>Two ways to retell the system: BEST for a system view, CARE for an action view.</td></tr>
+      </tbody>
+    </table></div>
+    <p>The <a href="./dhf-memory-map-en.html">Memory Map</a> draws all of them on one page. The <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/docs/dhf-spec.en.md" rel="noopener">specification</a> is the source of the rules.</p>

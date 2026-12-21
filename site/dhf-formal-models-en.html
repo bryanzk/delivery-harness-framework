@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" data-dhf-palette="warm">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DHF formal models (TLA+)</title>
+  <meta name="description" content="Five TLA+ models of DHF&#x27;s state machines: what each checks, which limits the model checker found, and how to run them yourself.">
+  <link rel="canonical" href="https://deliveryharness.com/dhf-formal-models-en.html">
+  <link rel="alternate" hreflang="en" href="https://deliveryharness.com/dhf-formal-models-en.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://deliveryharness.com/dhf-formal-models-cn.html">
+  <link rel="alternate" hreflang="x-default" href="https://deliveryharness.com/dhf-formal-models-en.html">
+  <meta property="og:title" content="DHF formal models (TLA+)">
+  <meta property="og:description" content="Five TLA+ models of DHF&#x27;s state machines: what each checks, which limits the model checker found, and how to run them yourself.">
+  <meta property="og:url" content="https://deliveryharness.com/dhf-formal-models-en.html">
+  <meta property="og:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650;9..144,760&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./dhf-site-status.css?v=20261221a">
+  <link rel="stylesheet" href="./dhf-pages.css?v=20261221a">
+</head>
+<body class="dhf-page">
+  <a class="dhf-skip" href="#dhf-main">Skip to content</a>
+  <nav class="dhf-nav" aria-label="Site navigation">
+    <a class="dhf-nav-home" href="./">DHF</a>
+    <div class="dhf-nav-links">
+        <a href="./">Home</a>
+        <a href="./dhf-quickstart-en.html">Quickstart</a>
+        <a href="./delivery-harness-beginner-guide-en.html">Beginner</a>
+        <a href="./dhf-context-engineering-en.html">Context</a>
+        <a href="./project-lifecycle-harness-flow-en.html">Lifecycle</a>
+        <a href="./dhf-governance-decision-flow-en.html">Governance</a>
+        <a href="./dhf-value-evidence-en.html">Evidence</a>
+        <a href="./dhf-architecture-status-en.html">Status</a>
+    </div>
+    <a class="dhf-nav-repo" href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener" aria-label="DHF source repository on GitHub" title="DHF source repository on GitHub"><svg class="dhf-gh-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+    <a class="dhf-nav-lang" href="./dhf-formal-models-cn.html" lang="zh-CN" hreflang="zh-CN">中文</a>
+  </nav>
+  <main id="dhf-main" class="wrap dhf-doc">
+    <p class="dhf-eyebrow">Evidence · formal models</p>
+    <h1>Five state machines, checked with TLA+</h1>
+    <p class="dhf-lead">Some DHF rules depend on the order of events: a record on disk, a clock, and a hook that reads both. Tests cover the orders someone thought of. The TLA+ model checker, TLC, tries every order in a small world and reports the shortest sequence that breaks a property.</p>
+
+    <h2 id="models">The models</h2>
+    <div class="dhf-table-scroll"><table>
+      <thead><tr><th>Model</th><th>State machine</th><th>What it checks</th></tr></thead>
+      <tbody>
+        <tr><td><code>DhfGovernance</code></td><td>Profile, phase declaration, Guard decision</td><td>A file of a governed workspace is written only in a phase that permits writes there, including from another workspace and through shell text that shows the write.</td></tr>
+        <tr><td><code>DhfGrant</code></td><td>Grant record: none, in effect, expired, damaged, spent</td><td>Every grant in effect and every grant spent has its audit line.</td></tr>
+        <tr><td><code>DhfNotes</code></td><td>Workspace notes, at most 8 items</td><td><code>drop &lt;number&gt;</code> removes the item the actor saw under that number.</td></tr>
+        <tr><td><code>DhfCompaction</code></td><td>Compaction counter of a Codex session</td><td>A complete record holds the number of compactions.</td></tr>
+        <tr><td><code>DhfInstall</code></td><td>Release transaction: check, lock, backup, write, read back, record</td><td>After a release stops, no target is half a file, and all targets are old or all are new.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="found">What the checker found</h2>
+    <p>Each <em>Base</em> configuration holds the properties the design must keep. TLC finds no violation in any of them. Each <em>Q</em> configuration asks a question, and a broken answer is a documented limit, not a failed test.</p>
+    <ul>
+      <li><strong>Fixed after the model found it:</strong> before v0.6.0 a session could start with a phase line in its first message and write, even after the owner revoked in a terminal. The Guard now reads the phase only from the owner's record. Before v0.5.0 a light session of another workspace could write a governed workspace's file, and <code>echo x &gt; f</code> could write with no phase. Both are now blocked.</li>
+      <li><strong>Known gaps, kept:</strong> a write hidden in <code>python3 -c</code> or a script; a shell write from a light session into a governed workspace; a governed record that expires during a session is noticed only at the next session or compaction.</li>
+      <li><strong>Limits of the design:</strong> a process killed during a release can leave one target new and the next old, with the backup on disk; a grant can be spent without its audit line if the process stops between the two writes; two actors can race on a full notes list.</li>
+    </ul>
+
+    <h2 id="run">Run them</h2>
+<pre><code>TLA2TOOLS=/path/to/tla2tools.jar docs/formal/run.sh
+python3 docs/formal/reproduce.py</code></pre>
+    <p><code>run.sh</code> needs Java and <code>tla2tools.jar</code>. It checks every configuration and compares the result with <code>expected.txt</code>. <code>reproduce.py</code> runs the counterexamples against the real code in a temporary home directory.</p>
+    <p class="dhf-note">A model is a small world: one or two workspaces, two sessions, a clock of a few steps. It holds the rules as written, not the code itself. Paths, symbolic links and the shell text rules are covered by tests, not by the models. Details are in <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/docs/formal/README.md" rel="noopener">docs/formal/README.md</a>.</p>
+    <footer class="footer">
+      <span>DHF is 0.x: interfaces can change between releases. Generated from site-src/.</span>
+      <span><a href="./dhf-formal-models-cn.html" hreflang="zh-CN">中文</a> · <a href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener">GitHub</a> · <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/CHANGELOG.md" rel="noopener">CHANGELOG</a></span>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,18 +1,15 @@
 name: Publish site
 
-# Publishes site/ (deliveryharness.com) to GitHub Pages.
-#
-# For now this runs only when started by hand. The site is still served from
-# MyCodexEnv until the owner moves the custom domain to this repository. At that
-# move, add the workflow_run trigger below so that every green CI run on main
-# republishes the site:
-#
-#   workflow_run:
-#     workflows: [CI]
-#     types: [completed]
-#     branches: [main]
+# Publishes site/ (deliveryharness.com) to GitHub Pages after CI passes on main,
+# so a commit whose site checks are red never reaches the site. The generated
+# pages are committed (scripts/build_site.py); CI fails when they are not
+# current, so this job publishes site/ as it is.
 
 on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -37,7 +34,9 @@ jobs:
           # Publish the commit that CI passed on, not whatever main points at now.
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - name: Check site
-        run: python3 scripts/check_site.py
+        run: |
+          python3 scripts/build_site.py --check
+          python3 scripts/check_site.py
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact

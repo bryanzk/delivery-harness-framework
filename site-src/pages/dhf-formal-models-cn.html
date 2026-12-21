@@ -1,0 +1,30 @@
+<!-- {"title": "DHF 形式化模型（TLA+）", "description": "DHF 五个状态机的 TLA+ 模型：各自检查什么，模型检查器找到了哪些限制，怎么自己跑。", "lang": "zh-CN", "pair": "dhf-formal-models-en"} -->
+    <p class="dhf-eyebrow">证据 · 形式化模型</p>
+    <h1>五个状态机，用 TLA+ 检查</h1>
+    <p class="dhf-lead">DHF 有些规则取决于事件的先后：磁盘上的一条记录、一个时钟、一个同时读这两者的 hook。测试只覆盖有人想到的顺序。TLA+ 模型检查器 TLC 会在一个小世界里试遍所有顺序，并给出破坏某条性质的最短事件序列。</p>
+
+    <h2 id="models">模型</h2>
+    <div class="dhf-table-scroll"><table>
+      <thead><tr><th>模型</th><th>状态机</th><th>检查什么</th></tr></thead>
+      <tbody>
+        <tr><td><code>DhfGovernance</code></td><td>档位、阶段声明、Guard 判定</td><td>governed 工作区的文件只在允许写入的阶段被写，包括从另一个工作区写、以及通过文本可见的 shell 写入。</td></tr>
+        <tr><td><code>DhfGrant</code></td><td>授权记录：无、生效、过期、损坏、已用</td><td>每个生效和已用的授权都有审计行。</td></tr>
+        <tr><td><code>DhfNotes</code></td><td>工作区笔记，最多 8 条</td><td><code>drop &lt;编号&gt;</code> 删掉的是操作者看到的那一条。</td></tr>
+        <tr><td><code>DhfCompaction</code></td><td>Codex 会话的压缩计数</td><td>完整的记录里有正确的压缩次数。</td></tr>
+        <tr><td><code>DhfInstall</code></td><td>发布事务：检查、加锁、备份、写入、回读、记录</td><td>发布中断后，没有目标是半个文件；所有目标要么都是旧的，要么都是新的。</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="found">检查器找到了什么</h2>
+    <p>每个 <em>Base</em> 配置保存设计必须守住的性质，TLC 在其中都没有找到违反。每个 <em>Q</em> 配置提一个问题，答案被破坏表示一个有记录的限制，不是测试失败。</p>
+    <ul>
+      <li><strong>模型发现后已修复：</strong>v0.6.0 之前，会话可以在第一条消息里写一行阶段声明就开始写入，即使 owner 已在终端撤销。现在 Guard 只从 owner 的记录读阶段。v0.5.0 之前，另一个工作区的 light 会话能写 governed 工作区的文件，<code>echo x &gt; f</code> 在没有阶段时也能写。这两种现在都被拦。</li>
+      <li><strong>已知缺口，保留：</strong>藏在 <code>python3 -c</code> 或脚本里的写入；light 会话用 shell 写 governed 工作区；会话中途过期的 governed 记录，要到下一个会话或下一次压缩才会提示。</li>
+      <li><strong>设计上的限制：</strong>发布中途进程被杀，可能一个目标是新的、下一个是旧的，备份留在磁盘上；两次写入之间进程停止，授权可能被用掉却没有审计行；两个操作者可能在满的笔记列表上竞争。</li>
+    </ul>
+
+    <h2 id="run">自己跑</h2>
+<pre><code>TLA2TOOLS=/path/to/tla2tools.jar docs/formal/run.sh
+python3 docs/formal/reproduce.py</code></pre>
+    <p><code>run.sh</code> 需要 Java 和 <code>tla2tools.jar</code>。它检查所有配置，并与 <code>expected.txt</code> 比对。<code>reproduce.py</code> 在临时主目录里，用真实代码重放这些反例。</p>
+    <p class="dhf-note">模型是一个小世界：一两个工作区、两个会话、几步的时钟。它表达的是写下来的规则，不是代码本身。路径、符号链接和 shell 文本规则由测试覆盖，不在模型里。详见 <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/docs/formal/README.md" rel="noopener">docs/formal/README.md</a>。</p>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" data-dhf-palette="warm">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DHF glossary</title>
+  <meta name="description" content="The words and mnemonics of the Delivery Harness Framework, in one place: the three boundaries, the seven functions, profiles, phases, grants, receipts, and the older mnemonics.">
+  <link rel="canonical" href="https://deliveryharness.com/dhf-glossary-en.html">
+  <link rel="alternate" hreflang="en" href="https://deliveryharness.com/dhf-glossary-en.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://deliveryharness.com/dhf-glossary-cn.html">
+  <link rel="alternate" hreflang="x-default" href="https://deliveryharness.com/dhf-glossary-en.html">
+  <meta property="og:title" content="DHF glossary">
+  <meta property="og:description" content="The words and mnemonics of the Delivery Harness Framework, in one place: the three boundaries, the seven functions, profiles, phases, grants, receipts, and the older mnemonics.">
+  <meta property="og:url" content="https://deliveryharness.com/dhf-glossary-en.html">
+  <meta property="og:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650;9..144,760&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./dhf-site-status.css?v=20261221a">
+  <link rel="stylesheet" href="./dhf-pages.css?v=20261221a">
+</head>
+<body class="dhf-page">
+  <a class="dhf-skip" href="#dhf-main">Skip to content</a>
+  <nav class="dhf-nav" aria-label="Site navigation">
+    <a class="dhf-nav-home" href="./">DHF</a>
+    <div class="dhf-nav-links">
+        <a href="./">Home</a>
+        <a href="./dhf-quickstart-en.html">Quickstart</a>
+        <a href="./delivery-harness-beginner-guide-en.html">Beginner</a>
+        <a href="./dhf-context-engineering-en.html">Context</a>
+        <a href="./project-lifecycle-harness-flow-en.html">Lifecycle</a>
+        <a href="./dhf-governance-decision-flow-en.html">Governance</a>
+        <a href="./dhf-value-evidence-en.html">Evidence</a>
+        <a href="./dhf-architecture-status-en.html">Status</a>
+    </div>
+    <a class="dhf-nav-repo" href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener" aria-label="DHF source repository on GitHub" title="DHF source repository on GitHub"><svg class="dhf-gh-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+    <a class="dhf-nav-lang" href="./dhf-glossary-cn.html" lang="zh-CN" hreflang="zh-CN">中文</a>
+  </nav>
+  <main id="dhf-main" class="wrap dhf-doc">
+    <p class="dhf-eyebrow">Glossary</p>
+    <h1>DHF words in one place</h1>
+    <p class="dhf-lead">You need two ideas to read the rest of the site: the three boundaries, and the seven functions that carry them out. Everything else on this page is reference.</p>
+
+    <h2 id="boundaries">The three boundaries</h2>
+    <div class="dhf-table-scroll"><table>
+      <thead><tr><th>Boundary</th><th>Question</th><th>Rule</th></tr></thead>
+      <tbody>
+        <tr><td>Knowledge</td><td>What does the agent know?</td><td>Business decisions are made before the work and written down. The agent does not guess them. State lives outside the conversation, and a new session takes over facts, never permissions.</td></tr>
+        <tr><td>Evidence</td><td>What does the agent claim?</td><td>"Done", "fixed" and "passed" need a fresh receipt: command, exit code, key output, time. Evidence of a lower level does not prove a claim at a higher level.</td></tr>
+        <tr><td>Action</td><td>What does the agent do?</td><td>Actions are graded by side effect. Authority comes only from the owner's current message or record. An unknown result is read back, not retried.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="protect">The seven functions (PROTECT)</h2>
+    <div class="dhf-table-scroll"><table>
+      <thead><tr><th>Function</th><th>Answers</th><th>Boundary</th></tr></thead>
+      <tbody>
+        <tr><td>Position</td><td>Which phase does the owner's record permit?</td><td>Knowledge, Action</td></tr>
+        <tr><td>Restrict</td><td>Can this call proceed? If blocked, why?</td><td>Action</td></tr>
+        <tr><td>Observe</td><td>What did the agent try, and what happened?</td><td>Evidence</td></tr>
+        <tr><td>Thread</td><td>What facts, blockers and next action survive a new session?</td><td>Knowledge</td></tr>
+        <tr><td>Empower</td><td>Which action and target did the owner authorize, and until when?</td><td>Action</td></tr>
+        <tr><td>Contain</td><td>Is the target inside the permitted write set, or protected?</td><td>Action</td></tr>
+        <tr><td>Transact</td><td>Can a release update all approved targets together, or restore them?</td><td>Action, Evidence</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="terms">Terms</h2>
+    <dl>
+      <dt><strong>Owner</strong></dt><dd>The person who controls a workspace or a machine. Only the owner sets a profile, declares a phase, grants an action or runs a release, from a terminal.</dd>
+      <dt><strong>Profile</strong></dt><dd><code>light</code> (the default), <code>standard</code> (the same as light today) or <code>governed</code>. Governed adds the phase rule, the write set and the shell text rule.</dd>
+      <dt><strong>Phase</strong></dt><dd>The stage of work the owner declared, such as <code>development</code> or <code>review</code>. In the governed profile only a phase that permits writes lets a write through. A declaration expires, 8 hours by default.</dd>
+      <dt><strong>Grant</strong></dt><dd>The owner's record that permits a named group of actions for a time or for one use. An agent checks it before it acts.</dd>
+      <dt><strong>Guard</strong></dt><dd>The host-neutral decision core, called by each host's hook before a tool call runs.</dd>
+      <dt><strong>Adapter</strong></dt><dd>The host-specific part: the hooks, the owner command and the installer for Codex, Claude Code or agy.</dd>
+      <dt><strong>Protected location</strong></dt><dd>Control files of the hosts and of DHF, host credential files, and OS startup locations. Protected in every profile.</dd>
+      <dt><strong>Bearing</strong></dt><dd>The text that a new session gets at start: profile, phase, notes and next task, each with its source.</dd>
+      <dt><strong>Evidence record</strong></dt><dd>One line per tool call or block. It shows that something happened. It is not a receipt.</dd>
+      <dt><strong>Receipt</strong></dt><dd>Proof of a claim: command, exit code, key output and time. A probe receipt also names the host version and the machine.</dd>
+      <dt><strong>Conformance table</strong></dt><dd><code>docs/dhf-conformance.json</code>: the state of each function on each host, the probes, and their receipts.</dd>
+      <dt><strong>Stale</strong></dt><dd>A receipt older than 30 days, or of another host version or adapter build. A stale receipt does not support a claim.</dd>
+      <dt><strong>Evidence levels</strong></dt><dd>Design intent, source implemented, verification passed, runtime active, publicly published, production enforced, customer outcome verified.</dd>
+    </dl>
+
+    <h2 id="mnemonics">Older mnemonics</h2>
+    <p>Other pages of this site use these. The specification groups them by role. None of them adds a rule beyond the specification.</p>
+    <div class="dhf-table-scroll"><table>
+      <thead><tr><th>Mnemonic</th><th>Role</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td>SAFE</td><td>Rule</td><td>Four conditions before a state change: Specification, Authorization, Facts, Error recovery.</td></tr>
+        <tr><td>RECOVER</td><td>Rule</td><td>Seven steps after a failure: Recognize, End, Capture, Obtain, Verify, Escalate, Resume.</td></tr>
+        <tr><td>CAP</td><td>Rule</td><td>What must not fail: Continuity, Accuracy, Permission.</td></tr>
+        <tr><td>AIRCRAFT</td><td>Rule</td><td>The order in which to trust eight kinds of source, from stable rules down to conversation history, which gives clues only.</td></tr>
+        <tr><td>PROTECT</td><td>Implementation</td><td>The seven functions above.</td></tr>
+        <tr><td>BRIDGE</td><td>Implementation</td><td>Six stages of how the functions matured on one host.</td></tr>
+        <tr><td>TRUST</td><td>Explanation</td><td>The customer value that the controls create.</td></tr>
+        <tr><td>BEST, CARE</td><td>Explanation</td><td>Two ways to retell the system: BEST for a system view, CARE for an action view.</td></tr>
+      </tbody>
+    </table></div>
+    <p>The <a href="./dhf-memory-map-en.html">Memory Map</a> draws all of them on one page. The <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/docs/dhf-spec.en.md" rel="noopener">specification</a> is the source of the rules.</p>
+    <footer class="footer">
+      <span>DHF is 0.x: interfaces can change between releases. Generated from site-src/.</span>
+      <span><a href="./dhf-glossary-cn.html" hreflang="zh-CN">中文</a> · <a href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener">GitHub</a> · <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/CHANGELOG.md" rel="noopener">CHANGELOG</a></span>
+    </footer>
+  </main>
+</body>
+</html>

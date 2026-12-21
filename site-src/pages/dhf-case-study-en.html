@@ -1,0 +1,32 @@
+<!-- {"title": "Case study: a partial write to customer documents, contained and recovered", "description": "An agent synced content into live Google Docs for a freight-quote project. A canary write changed a document and failed its check. How the work stopped, was restored, and finished.", "lang": "en", "pair": "dhf-case-study-cn"} -->
+    <p class="dhf-eyebrow">Case study · freight-quote project · 2026</p>
+    <h1>A partial write to live documents, contained and recovered</h1>
+    <p class="dhf-lead">An agent kept a set of customer-facing Google Docs in step with content in Git. One write changed a live document and then failed its own check. This is what stopped the damage, how the document came back, and what it took to finish.</p>
+
+    <div class="dhf-cards">
+      <div class="dhf-card"><span class="dhf-eyebrow">Problem</span><p>Content tracked in Git had to reach five existing Google Docs. Document IDs, tabs, unmapped sections and sharing had to stay as they were. A wrong write would be seen by the customer.</p></div>
+      <div class="dhf-card"><span class="dhf-eyebrow">What happened</span><p>The first write went to one document only, as a canary. The text arrived, but with the wrong heading style. The writer read the document back, found that the structure did not match, and returned <code>readback_structure_mismatch</code>.</p></div>
+      <div class="dhf-card"><span class="dhf-eyebrow">Result</span><p>No further document was written. The canary was restored and checked independently. After a fix, a new manifest and a new approval from the owner, the sync finished: 3 documents written, 2 left untouched, 0 writes left unrestored.</p></div>
+    </div>
+
+    <h2 id="what">What DHF did</h2>
+    <ol class="dhf-steps">
+      <li><strong>Scope before the write.</strong> The plan named five documents, one tab, and only the sections that had changed. No create, copy, delete, sharing or structure change was in scope.</li>
+      <li><strong>Approval bound to the exact change.</strong> The owner's approval named the manifest digest and the document revision. A changed manifest or revision meant asking again.</li>
+      <li><strong>A canary first.</strong> One document before the rest, read back after the write.</li>
+      <li><strong>Stop on a mismatch.</strong> An error is a reason to stop, not to retry. The failed receipt stayed in the record.</li>
+      <li><strong>Restore, then prove it.</strong> The document was restored natively in Google Docs, and a separate read confirmed content and styles.</li>
+      <li><strong>New facts need new approval.</strong> A restored state closed the incident. It did not permit another write. A fix, a new manifest and a fresh approval came before the next canary.</li>
+    </ol>
+    <p class="dhf-note">What limited the damage was the staged plan and the owner's approval for each run, together with the writer's own read-back. No hook blocked anything: the Guard judges local files and commands, not writes to a remote service.</p>
+
+    <h2 id="maps">Where this sits in DHF</h2>
+    <ul>
+      <li><strong>What the agent knows:</strong> the scope and the business rules were decided before the write, not guessed during it.</li>
+      <li><strong>What the agent claims:</strong> "written" counted only after a fresh read-back. An API success was not enough.</li>
+      <li><strong>What the agent does:</strong> an external write needed the owner's current approval, and an unknown result meant stop, not retry.</li>
+    </ul>
+
+    <h2 id="more">Full case</h2>
+    <p>The full write-up, with every stage of the recovery, is kept with the project's other case pages: <a href="https://bryanzk.github.io/MyCodexEnv/case-controlled-recovery-en.html">controlled recovery</a> · <a href="https://bryanzk.github.io/MyCodexEnv/case-incident-memory-map-en.html">incident memory map</a> · <a href="https://bryanzk.github.io/MyCodexEnv/case-evolution-en.html">how the project shaped DHF</a>.</p>
+    <p>Evidence boundary: this is a historical case. It does not show that a connector is authorized today, and it does not authorize a new remote write.</p>

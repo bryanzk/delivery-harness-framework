@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" data-dhf-palette="warm">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Case study: a partial write to customer documents, contained and recovered</title>
+  <meta name="description" content="An agent synced content into live Google Docs for a freight-quote project. A canary write changed a document and failed its check. How the work stopped, was restored, and finished.">
+  <link rel="canonical" href="https://deliveryharness.com/dhf-case-study-en.html">
+  <link rel="alternate" hreflang="en" href="https://deliveryharness.com/dhf-case-study-en.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://deliveryharness.com/dhf-case-study-cn.html">
+  <link rel="alternate" hreflang="x-default" href="https://deliveryharness.com/dhf-case-study-en.html">
+  <meta property="og:title" content="Case study: a partial write to customer documents, contained and recovered">
+  <meta property="og:description" content="An agent synced content into live Google Docs for a freight-quote project. A canary write changed a document and failed its check. How the work stopped, was restored, and finished.">
+  <meta property="og:url" content="https://deliveryharness.com/dhf-case-study-en.html">
+  <meta property="og:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650;9..144,760&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./dhf-site-status.css?v=20261221a">
+  <link rel="stylesheet" href="./dhf-pages.css?v=20261221a">
+</head>
+<body class="dhf-page">
+  <a class="dhf-skip" href="#dhf-main">Skip to content</a>
+  <nav class="dhf-nav" aria-label="Site navigation">
+    <a class="dhf-nav-home" href="./">DHF</a>
+    <div class="dhf-nav-links">
+        <a href="./">Home</a>
+        <a href="./dhf-quickstart-en.html">Quickstart</a>
+        <a href="./delivery-harness-beginner-guide-en.html">Beginner</a>
+        <a href="./dhf-context-engineering-en.html">Context</a>
+        <a href="./project-lifecycle-harness-flow-en.html">Lifecycle</a>
+        <a href="./dhf-governance-decision-flow-en.html">Governance</a>
+        <a href="./dhf-value-evidence-en.html">Evidence</a>
+        <a href="./dhf-architecture-status-en.html">Status</a>
+    </div>
+    <a class="dhf-nav-repo" href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener" aria-label="DHF source repository on GitHub" title="DHF source repository on GitHub"><svg class="dhf-gh-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+    <a class="dhf-nav-lang" href="./dhf-case-study-cn.html" lang="zh-CN" hreflang="zh-CN">中文</a>
+  </nav>
+  <main id="dhf-main" class="wrap dhf-doc">
+    <p class="dhf-eyebrow">Case study · freight-quote project · 2026</p>
+    <h1>A partial write to live documents, contained and recovered</h1>
+    <p class="dhf-lead">An agent kept a set of customer-facing Google Docs in step with content in Git. One write changed a live document and then failed its own check. This is what stopped the damage, how the document came back, and what it took to finish.</p>
+
+    <div class="dhf-cards">
+      <div class="dhf-card"><span class="dhf-eyebrow">Problem</span><p>Content tracked in Git had to reach five existing Google Docs. Document IDs, tabs, unmapped sections and sharing had to stay as they were. A wrong write would be seen by the customer.</p></div>
+      <div class="dhf-card"><span class="dhf-eyebrow">What happened</span><p>The first write went to one document only, as a canary. The text arrived, but with the wrong heading style. The writer read the document back, found that the structure did not match, and returned <code>readback_structure_mismatch</code>.</p></div>
+      <div class="dhf-card"><span class="dhf-eyebrow">Result</span><p>No further document was written. The canary was restored and checked independently. After a fix, a new manifest and a new approval from the owner, the sync finished: 3 documents written, 2 left untouched, 0 writes left unrestored.</p></div>
+    </div>
+
+    <h2 id="what">What DHF did</h2>
+    <ol class="dhf-steps">
+      <li><strong>Scope before the write.</strong> The plan named five documents, one tab, and only the sections that had changed. No create, copy, delete, sharing or structure change was in scope.</li>
+      <li><strong>Approval bound to the exact change.</strong> The owner's approval named the manifest digest and the document revision. A changed manifest or revision meant asking again.</li>
+      <li><strong>A canary first.</strong> One document before the rest, read back after the write.</li>
+      <li><strong>Stop on a mismatch.</strong> An error is a reason to stop, not to retry. The failed receipt stayed in the record.</li>
+      <li><strong>Restore, then prove it.</strong> The document was restored natively in Google Docs, and a separate read confirmed content and styles.</li>
+      <li><strong>New facts need new approval.</strong> A restored state closed the incident. It did not permit another write. A fix, a new manifest and a fresh approval came before the next canary.</li>
+    </ol>
+    <p class="dhf-note">What limited the damage was the staged plan and the owner's approval for each run, together with the writer's own read-back. No hook blocked anything: the Guard judges local files and commands, not writes to a remote service.</p>
+
+    <h2 id="maps">Where this sits in DHF</h2>
+    <ul>
+      <li><strong>What the agent knows:</strong> the scope and the business rules were decided before the write, not guessed during it.</li>
+      <li><strong>What the agent claims:</strong> "written" counted only after a fresh read-back. An API success was not enough.</li>
+      <li><strong>What the agent does:</strong> an external write needed the owner's current approval, and an unknown result meant stop, not retry.</li>
+    </ul>
+
+    <h2 id="more">Full case</h2>
+    <p>The full write-up, with every stage of the recovery, is kept with the project's other case pages: <a href="https://bryanzk.github.io/MyCodexEnv/case-controlled-recovery-en.html">controlled recovery</a> · <a href="https://bryanzk.github.io/MyCodexEnv/case-incident-memory-map-en.html">incident memory map</a> · <a href="https://bryanzk.github.io/MyCodexEnv/case-evolution-en.html">how the project shaped DHF</a>.</p>
+    <p>Evidence boundary: this is a historical case. It does not show that a connector is authorized today, and it does not authorize a new remote write.</p>
+    <footer class="footer">
+      <span>DHF is 0.x: interfaces can change between releases. Generated from site-src/.</span>
+      <span><a href="./dhf-case-study-cn.html" hreflang="zh-CN">中文</a> · <a href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener">GitHub</a> · <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/CHANGELOG.md" rel="noopener">CHANGELOG</a></span>
+    </footer>
+  </main>
+</body>
+</html>

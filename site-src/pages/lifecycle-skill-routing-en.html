@@ -1,0 +1,24 @@
+<!-- {"title": "DHF skill routing: optional skills for each delivery stage", "description": "Which skill to use for each stage of the DHF lifecycle on Codex and Claude Code, rendered from the skill map of the public repository.", "lang": "en", "pair": "lifecycle-skill-routing-cn"} -->
+    <p class="dhf-eyebrow">Reference · skill routing</p>
+    <h1>Optional skills for each delivery stage</h1>
+    <p class="dhf-lead">The lifecycle skill defines the gates of each stage. A skill below is one way to do the work of a stage, not a requirement. Instructions in the repository you work in (<code>AGENTS.md</code>, <code>CLAUDE.md</code>, or a local routing skill) come first.</p>
+    <p class="dhf-note">This page is rendered from <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/skills/delivery-harness-framework/references/skill-map.md" rel="noopener">skill-map.md</a> each time the site is built. The machine-readable copy, with the source commit and the exact invocation on each host, is <a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/skills/delivery-harness-framework/references/routed-skills.json" rel="noopener">routed-skills.json</a>.</p>
+
+    <h2 id="lifecycle-skills">Skills in this repository</h2>
+    <ul>
+      <li><a href="https://github.com/bryanzk/delivery-harness-framework/tree/main/skills/delivery-harness-framework" rel="noopener"><code>delivery-harness-framework</code></a>: the lifecycle skill. Stage gates, templates, and this map.</li>
+      <li><a href="https://github.com/bryanzk/delivery-harness-framework/tree/main/skills/committee-review-loop" rel="noopener"><code>committee-review-loop</code></a>: review and revise one output against a calibrated target score.</li>
+      <li><a href="https://github.com/bryanzk/delivery-harness-framework/tree/main/skills/project-unknowns-triage" rel="noopener"><code>project-unknowns-triage</code></a>: list a project's unknowns in four quadrants, and rank the next P0 and P1 by the project's priorities.</li>
+    </ul>
+
+    <h2 id="by-stage">By stage</h2>
+    {{skill-map:By stage}}
+
+    <h2 id="verification">Verification</h2>
+    {{skill-map:Verification}}
+
+    <h2 id="not-mapped">Not mapped</h2>
+    {{skill-map:Not mapped}}
+
+    <h2 id="sources">Sources</h2>
+    {{skill-map:Sources}}

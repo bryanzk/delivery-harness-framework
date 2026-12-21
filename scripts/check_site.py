@@ -5,7 +5,8 @@ Checks:
   - every relative link and asset in a page points to a file in site/;
   - every page has a lang attribute and a <title>;
   - the pages that carry an architecture-status marker (data-dhf-status) agree on its date;
-  - CNAME names deliveryharness.com.
+  - CNAME names deliveryharness.com;
+  - no page shows an internal tracker id (SHI-<number>).
 
 Usage: python3 scripts/check_site.py [--site DIR]
 Exit 0 when all checks pass, 1 otherwise; each problem is printed on its own line.
@@ -22,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DOMAIN = "deliveryharness.com"
 REF = re.compile(r'\b(?:href|src)="([^"]*)"')
 STATUS = re.compile(r'data-dhf-status="([^"]*)"')
+TRACKER_ID = re.compile(r"\bSHI-\d+")
 EXTERNAL = ("http://", "https://", "mailto:", "data:", "#", "javascript:")
 
 
@@ -32,6 +34,8 @@ def page_problems(page: Path, site: Path) -> list[str]:
         out.append(f"{page.name}: <html> has no lang attribute")
     if not re.search(r"<title>[^<]+</title>", text):
         out.append(f"{page.name}: no <title>")
+    if TRACKER_ID.search(text):
+        out.append(f"{page.name}: internal tracker id {TRACKER_ID.search(text).group(0)}")
     for ref in REF.findall(text):
         if not ref or ref.startswith(EXTERNAL):
             continue

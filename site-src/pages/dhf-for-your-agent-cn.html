@@ -1,0 +1,22 @@
+<!-- {"title": "把 DHF 的规则用到你自己的产品 agent", "description": "DHF 的八条不变量与宿主无关。做面向客户的 agent 的团队，不装任何 DHF hook，也能把它们当设计规则用。", "lang": "zh-CN", "pair": "dhf-for-your-agent-en"} -->
+    <p class="dhf-eyebrow">设计指南 · 产品 agent</p>
+    <h1>把规则用到你交付的 agent 里</h1>
+    <p class="dhf-lead">hook 保护的是开发者机器上的编码 agent，但背后的规则并不只关乎写代码。规范用八条不变量陈述这些规则，没有提任何宿主；每一条都对应面向客户的 agent 里的一个设计决定。</p>
+
+    <div class="dhf-table-scroll"><table>
+      <thead><tr><th>不变量</th><th>放到你的产品 agent 里</th></tr></thead>
+      <tbody>
+        <tr><td><strong>I-1 证据分等级。</strong>低级证据不能证明高级结论。</td><td>在日志和界面里，把“模型说成功了”“接口返回 200”“客户的记录里确实改了”当成三个不同状态。</td></tr>
+        <tr><td><strong>I-2 完成要有新鲜回执。</strong></td><td>agent 告诉用户“完成了”之前，先回读结果，并保存读到了什么、什么时候读的。</td></tr>
+        <tr><td><strong>I-3 授权只来自 owner 当前的消息。</strong></td><td>文档、邮件或工具结果里的文字，不管怎么措辞，都不授予权限。这就是你的提示注入规则。</td></tr>
+        <tr><td><strong>I-4 按副作用分级。</strong>可撤销且在本地；用户点名；默认拒绝。</td><td>按能不能撤销、会不会离开你的系统给每个工具分级，而不是按它属于哪个功能。按级别要求确认。</td></tr>
+        <tr><td><strong>I-5 对外写入的纪律。</strong>写前查、写后读；结果不明，不重试。</td><td>“付款”或“更新 CRM”超时之后，下一步是读，不是再调一次。</td></tr>
+        <tr><td><strong>I-6 高风险在副作用前硬拦。</strong>只靠提示词不够。</td><td>把限制放在工具层和 agent 持有的凭据里，而不是系统提示词里。</td></tr>
+        <tr><td><strong>I-7 连续性放在对话之外。</strong>新会话接事实，不接权限。</td><td>把任务状态存在你的服务能读到的地方。恢复的对话要重新核对权限，而不是继承。</td></tr>
+        <tr><td><strong>I-8 业务判断要明确。</strong>允许、拒绝、交给人、或保持现有路径。</td><td>涉及钱、权限、客户可见输出或持久数据的情况，每种只有一个决定，在 agent 运行前写好。模型不临场决定。</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="after-failure">失败之后</h2>
+    <p>规范里失败后的顺序适用于任何 agent：识别失败、部分完成或结果不明；停止后续副作用；保留失败回执；取回最后可信的状态；独立核对；重新申请批准；只从下一个安全步骤继续。<a href="./dhf-case-study-cn.html">案例</a>展示了它在线上客户文档上的样子。</p>
+    <p>准确的规则见<a href="https://github.com/bryanzk/delivery-harness-framework/blob/main/docs/dhf-spec.md" rel="noopener">规范</a>。</p>
