@@ -172,6 +172,31 @@
       border: 1px solid color-mix(in srgb, var(--green) 34%, transparent);
     }
 
+    .repo-callout {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px 18px;
+      margin-top: 26px;
+      padding: 16px 20px;
+      border-radius: 16px;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid color-mix(in srgb, var(--green) 45%, transparent);
+      text-decoration: none;
+      box-shadow: var(--shadow);
+    }
+    .repo-callout:hover { border-color: var(--green); }
+    .repo-callout .dhf-gh-icon { width: 28px; height: 28px; flex: none; }
+    .repo-callout-text { display: grid; gap: 4px; flex: 1 1 260px; min-width: 0; }
+    .repo-callout-text strong { font-size: 16px; }
+    .repo-callout-text span { color: var(--muted, var(--text)); font-size: 13px; overflow-wrap: anywhere; }
+    .repo-callout-cta {
+      display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px;
+      border-radius: 999px; color: var(--surface); background: var(--green);
+      font-family: var(--font-mono); font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+
     .strip {
       display: flex;
       flex-wrap: wrap;
@@ -378,6 +403,7 @@
         <a href="./dhf-governance-decision-flow-cn.html">治理判定</a>
         <a href="./dhf-value-evidence-cn.html">证据</a><a href="./dhf-architecture-status-cn.html">架构状态</a>
     </div>
+    <a class="dhf-nav-repo" href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener" aria-label="GitHub 上的 DHF 源码仓库" title="GitHub 上的 DHF 源码仓库"><svg class="dhf-gh-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
     <a class="dhf-nav-lang" href="./" lang="en" hreflang="en">English</a>
   </nav>
   <main id="dhf-main" class="wrap">
@@ -396,6 +422,7 @@
         <a class="secondary-link" data-dhf-primary-cta href="./dhf-context-engineering-cn.html">理解上下文工程</a>
         <a class="secondary-link" data-dhf-primary-cta href="./dhf-architecture-status-cn.html">核对当前状态</a>
       </div>
+      <a class="repo-callout" data-dhf-repo-callout href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener"><svg class="dhf-gh-icon" viewBox="0 0 16 16" width="28" height="28" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span class="repo-callout-text"><strong>开源：GitHub 源码仓库</strong><span>bryanzk/delivery-harness-framework · Apache-2.0 · 规范、Guard 核心，以及 Claude Code / Codex / agy 适配器</span></span><span class="repo-callout-cta">查看仓库 →</span></a>
     </section>
 
     <section class="section-block" aria-labelledby="chain-heading" style="--i:1">
@@ -465,7 +492,7 @@
 
     <footer class="footer">
       <span>DHF 中文公开指南</span>
-      <span><a href="./" hreflang="en">English</a> · 公开 DHF 参考</span>
+      <span><a href="./" hreflang="en">English</a> · <a href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener">GitHub</a> · 公开 DHF 参考</span>
     </footer>
   </main>
 </body>

@@ -267,6 +267,30 @@ body { padding: 0 0 clamp(1.5rem, 4vw, 2.4rem) !important; }
   font-size: 0.8125rem;
 }
 
+/* Source repository link: outside .dhf-nav-links so the eight-link compact
+   route contract is unchanged, and pinned next to the language switch so it
+   stays visible while the route list scrolls. */
+.dhf-nav a.dhf-nav-repo {
+  flex: none;
+  gap: 0.4rem;
+  margin-left: 0.25rem;
+  padding: 0 0.75rem !important;
+  min-height: 44px !important;
+  align-self: center;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.dhf-nav a.dhf-nav-repo:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.dhf-nav a.dhf-nav-repo .dhf-gh-icon { width: 16px; height: 16px; flex: none; }
+
+@media (max-width: 520px) {
+  /* Icon only on phones; the aria-label still names the destination. */
+  .dhf-nav a.dhf-nav-repo { padding: 0 !important; min-width: 44px; justify-content: center; }
+  .dhf-nav a.dhf-nav-repo span { display: none; }
+}
+
 .dhf-path-links {
   display: flex;
   flex-wrap: wrap;
