@@ -1,8 +1,8 @@
 /* Styles of the pages that scripts/build_site.py generates from site-src/.
    Colours come from the palette in dhf-site-status.css (data-dhf-palette). */
 .dhf-page {
-  --font-body: 'Atkinson Hyperlegible', Verdana, sans-serif;
-  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-display: 'Newsreader', Georgia, serif;
   --font-mono: 'IBM Plex Mono', monospace;
   margin: 0;
   background: var(--bg);
