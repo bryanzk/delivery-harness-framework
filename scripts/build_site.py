@@ -44,7 +44,12 @@ SOURCE = ROOT / "site-src" / "pages"
 SITE = ROOT / "site"
 DOMAIN = "https://deliveryharness.com/"
 REPO = "https://github.com/bryanzk/delivery-harness-framework"
-STYLE_VERSION = "20261221b"
+STYLE_VERSION = "20261221c"
+# Latin: Newsreader (headings), IBM Plex Sans (text), IBM Plex Mono (labels, code).
+# Chinese pages add Noto Serif SC (headings) and Noto Sans SC (text) for CJK glyphs.
+FONTS_LATIN = ("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600"
+               "&family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400..800")
+FONTS_ZH = "&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;600;700;900"
 META = re.compile(r"\A<!--\s*(\{.*?\})\s*-->\s*\n", re.DOTALL)
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -91,7 +96,7 @@ TEMPLATE = """<!DOCTYPE html>
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400..800&display=swap" rel="stylesheet">
+  <link href="{fonts}" rel="stylesheet">
   <link rel="stylesheet" href="./dhf-site-status.css?v={style}">
   <link rel="stylesheet" href="./dhf-pages.css?v={style}">
 </head>
@@ -226,7 +231,8 @@ def render(name: str, meta: dict, body: str, metas: dict, status: dict) -> str:
     url_en, url_zh = (url, pair_url) if lang == "en" else (pair_url, url)
     return TEMPLATE.format(
         lang=lang, title=html.escape(meta["title"]), description=html.escape(meta["description"]),
-        url=url, url_en=url_en, url_zh=url_zh, style=STYLE_VERSION, body=body.rstrip("\n"),
+        url=url, url_en=url_en, url_zh=url_zh, style=STYLE_VERSION,
+        fonts=html.escape(FONTS_LATIN + (FONTS_ZH if lang != "en" else "") + "&display=swap"), body=body.rstrip("\n"),
         nav=nav_html(lang, meta.get("nav")), home="./" if lang == "en" else "./index-zh.html",
         repo=REPO, icon=GITHUB_ICON, pair_href=href_of(meta["pair"], metas), **WORDS[lang],
     )
