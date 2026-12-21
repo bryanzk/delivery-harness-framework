@@ -1,201 +1,96 @@
-# Delivery Harness Framework (DHF)
+<h1><img src="assets/readme/hero.svg" width="100%" alt="Delivery Harness Framework (DHF) — seven PROTECT functions and a local Claude Code probe receipt"></h1>
 
-DHF is a set of rules and reference code for delivery work done by AI coding
-agents. Seven functions keep the agent inside limits that the owner sets, and
-they keep a record that a new session can continue from. The rules do not depend
-on one agent host; an adapter connects each host.
+**Delivery Harness Framework (DHF)** helps teams set limits on AI coding agents, record what each agent did, and pick up work in a new session. A shared Guard checks tool calls through adapters for Codex, Claude Code and Antigravity CLI (agy).
 
-中文说明：[README.zh-CN.md](README.zh-CN.md)
+[简体中文](README.zh-CN.md) · [Public guide](https://deliveryharness.com) · [Architecture status](https://deliveryharness.com/dhf-architecture-status-en.html) · [Changelog](CHANGELOG.md)
 
-Public guide: [deliveryharness.com](https://deliveryharness.com). Its
-[Architecture Status page](https://deliveryharness.com/dhf-architecture-status-en.html)
-says what is implemented, what runs, and what is not verified in the reference
-setup.
+## Inspect a real run
 
-## Status
+On December 9, 2026, **18 of 18 local probes passed** on one Mac running Claude Code 2.1.340. The agent ran them in a private test repository with `claude -p` and adapter build [`135bb33`](https://github.com/bryanzk/delivery-harness-framework/commit/135bb33bd58733ebfc6a6b38dfbc2d688b1b7c32). The run did not cover interactive sessions.
 
-- The current release is `v0.8.0`; the first one was `v0.1.0`. A release has a
-  tag and a sha256 manifest of every file
-  (`scripts/build_release_manifest.py`). `CHANGELOG.md` lists the changes.
-- In this repository: the specification, the host conformance table, the
-  host-neutral Guard core, the Codex adapter, the Claude Code adapter with its
-  installer, the agy (Antigravity CLI) adapter with its installer, the packet and evidence schemas, the tools that check them, and
-  three skills with the workspace helpers they use.
-- The `mechanism` paths in the Codex cells of the conformance table
-  (`codex/hooks/...`, `codex/bin/...`, `scripts/sync_codex_home.sh`) are paths
-  in the source repository. Here the adapter is under `dhf/adapters/codex/`,
-  and the script `scripts/sync_codex_home.sh` is not in this repository.
-- The specification, `docs/dhf-spec.md`, is in Chinese. `docs/dhf-spec.en.md` is
-  its English translation, line by line. The Chinese text is the authority.
+You can inspect the [recorded evidence](docs/dhf-conformance.json) without installing hooks. Use the [snapshot behind this example](https://github.com/bryanzk/delivery-harness-framework/tree/cb2193e30dbf8a7b1ace9fcbc7cecd51d2a17ea9) and run the commands from its root with Python 3.9 or later. The standard library is enough.
 
-## What DHF holds constant
-
-The source of these six points is `docs/dhf-spec.md` (English:
-`docs/dhf-spec.en.md`).
-
-1. **Seven functions, always all seven.** Position, Restrict, Observe, Thread,
-   Empower, Contain, Transact (PROTECT). The functions do not change. How a
-   function is wired can differ on each host.
-2. **Three kinds of landing point.** Outside the host: CI, branch protection,
-   credential scope. Inside the host: a hook. In text: the specification,
-   `AGENTS.md`, `CLAUDE.md`, a skill. A host that has no hooks can still use
-   DHF, with the points outside the host and the text.
-3. **A fault in the core blocks by default.** When the core fails, a write or a
-   delete is blocked and the reason says that the core failed. Other calls
-   continue and leave a record.
-4. **Only the owner sets the profile.** The profiles are light, standard, and
-   governed. The owner declares one for a workspace. An agent cannot set it,
-   and a word in a prompt cannot change it.
-5. **The owner can turn each hook on or off.** DHF reports a hook that the owner
-   turned off as turned off. DHF does not report it as a fault and does not
-   turn it back on.
-6. **"Implemented in source" is not "active at runtime".** A cell of the
-   conformance table says `enforced_verified` only after a probe passed on the
-   host and its receipt is in the table. A receipt counts for the host version
-   and the machine that it names.
-
-## What the evidence covers
-
-`docs/dhf-conformance.json` has one cell for each function on each host, the
-probes, and the receipts. Read it with:
-
-```
+```sh
+python3 scripts/dhf_conformance.py check
 python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-version 2.1.340
 ```
 
-Limits of the evidence:
+The first command prints `conformance table consistent` when the records agree. The second shows the probes behind each function. For example, look for this heading in the report.
 
-- The Codex CLI receipts come from the reference setup of the source
-  repository: one Mac, Codex CLI 0.172.0. Most of them name an
-  earlier build of the Guard. Two receipts of 2026-12-02 were taken on the
-  build of `v0.3.0`, installed there through the source repository: the owner
-  command rule and the profile line at session start. See
-  `docs/adapters/codex.md`.
-- The local Claude Code receipts were taken on 2026-12-09 from an installation
-  made from this repository: Claude Code 2.1.340, one Mac, the private probe
-  repository `bryanzk/dhf-host-probe` with the adapter build `main@135bb33`
-  (no tag yet), sessions started with `claude -p`. All seven functions have receipts there,
-  and all 18 local probes passed. The executing agent session ran the probes,
-  not the owner; the owner steps were run by Claude on the owner's one-time authorization, not by the owner at a terminal. See `docs/adapters/claude-code.md`.
-- The agy receipts were taken on 2026-12-08 on the owner's Mac with the
-  global install of this repository's adapter build of `v0.8.0`: agy 1.5.26,
-  headless sessions started with codex-bridge's arguments. Restrict, Observe,
-  and Transact have receipts; the other four functions are not wired on agy.
-  A launcher that cannot start lets every agy call through; `doctor --host
-  agy-cli` checks for it. See `docs/adapters/agy.md`.
-- Release `v0.4.0` changed both adapters (worktree notes, owner facts, and
-  source and time marks at session start). The fifteen local Claude Code
-  probes ran on the build of `v0.4.4` on 2026-12-03. On Codex, two probes ran
-  on builds since `v0.4.0`: the profile line at session start (`v0.4.1`) and
-  the note round trip (`v0.4.4`).
-- On Codex, an agent in a session started with the `workspace-write` sandbox
-  can write a note only after the owner makes the notes directory a writable
-  root of the sandbox. Since `v0.4.4` a note write touches that directory only.
-  See `docs/adapters/codex.md`. One host probe of 2026-12-03 covers it on the
-  reference machine, where the owner made that setting.
-- Release `v0.5.0` changed the governed rules of both adapters: a write is
-  judged in the workspace of its target too, and a governed session with no
-  phase that permits writes cannot run shell text that visibly writes a file.
-  These rules have tests on both adapters. Their host probes are listed in the
-  conformance table; see `CHANGELOG.md` for which of them have receipts.
-  Release `v0.5.1` makes session start and `status` say when the owner's
-  governed record has expired.
-- On Claude Code, Position, Empower, and Contain leave an audit trail only;
-  they are not a hard boundary.
-- A cloud session with one repository has receipts for Restrict, Observe, and
-  Thread (2026-12-06, Claude Code 2.1.337, the adapter build of `v0.6.0`, a
-  cloud scheduled-task run that the executing agent session started). Position, Empower, and Contain are not wired there. A cloud thread in a claude.ai Project runs no
-  repository hook.
-- A Claude Code receipt names the adapter build that was probed. A receipt of
-  another build does not count for this one
-  (`scripts/dhf_conformance.py require-receipt`).
-- Evidence becomes stale 30 days after the receipt, and when the host version
-  changes.
-- The section "Gaps between the specification and the current state"
-  (「规范与现状的差距」) of the specification lists the rules that the code does
-  not do yet.
-
-## Contents
-
-| Path | Content |
-| --- | --- |
-| `docs/dhf-spec.md` | The specification (Chinese, the authority) |
-| `docs/dhf-spec.en.md` | The specification, English translation |
-| `docs/dhf-conformance.json` | Host conformance table: cells, probes, receipts |
-| `docs/adapters/codex.md` | The Codex adapter: its files, how to install it, and what it does not cover |
-| `docs/adapters/claude-code.md` | The Claude Code adapter: what it covers and what it does not |
-| `docs/adapters/agy.md` | The agy (Antigravity CLI) adapter: what it covers, how to install it, and what it does not cover |
-| `dhf/core/` | Host-neutral Guard core, the governed shell rule, the records of the owner's declarations, the evidence record, and the session bearing |
-| `dhf/adapters/codex/` | Codex adapter: hooks, `codex-task`, runtime files, and the hook registration |
-| `dhf/adapters/claude_code/` | Claude Code adapter and its hook registration |
-| `dhf/adapters/agy/` | agy adapter: the launcher, the Guard, the observer, and the hook registration |
-| `schemas/` | JSON schemas of the DHF packet and of evidence records |
-| `skills/delivery-harness-framework/` | The lifecycle skill: stage gates, templates, and the skill map (`references/skill-map.md`) |
-| `skills/committee-review-loop/` | A skill that scores and revises an output to a calibrated target |
-| `skills/project-unknowns-triage/` | A skill that finds the unknowns of a project in four known/unknown quadrants and ranks the next P0 and P1 against its priorities |
-| `scripts/harness_*.py` | Seven workspace helpers that the lifecycle skill uses: recovery, checkpoint, requirements, agent team, report |
-| `scripts/dhf_conformance.py` | Check and read the conformance table; record receipts |
-| `scripts/codex_host_probes.py` | Run the host probes of the Codex adapter against the installed Codex |
-| `scripts/agy_host_probes.py` | Run the host probes of the agy adapter against the installed agy |
-| `scripts/build_guard_bundle.py` | Check that each adapter carries the current core |
-| `scripts/install_claude_code_guard.py` | Install the Claude Code adapter into a repository |
-| `scripts/install_agy_guard.py` | Install the agy adapter on this machine |
-| `scripts/hook_registration.py` | Check the hook registration of a Codex `config.toml` |
-| `scripts/validate_dhf_packet.py` | Validate a DHF packet |
-| `scripts/build_release_manifest.py` | Build and verify the sha256 manifest of a release |
-| `tests/` | Tests |
-
-## Use
-
-Python 3.9 or later. The standard library is sufficient.
-
-```
-python3 -m unittest discover -s tests                      # all tests
-python3 scripts/dhf_conformance.py check                   # the table is consistent
-python3 scripts/build_guard_bundle.py --check              # adapters carry the current core
-python3 scripts/install_claude_code_guard.py --repo <path> # report only; --write needs --digest
-python3 scripts/install_agy_guard.py                       # report only; --write needs --digest
-python3 scripts/validate_dhf_packet.py <packet.json>       # validate a packet
-python3 scripts/build_release_manifest.py build            # sha256 of every tracked file
+```text
+## position: enforced_verified
 ```
 
-`.claude/settings.json` of a repository is a control file. The owner of that
-repository runs the installer with `--write`. A release is one transaction, and
-`--digest` is the value that the owner approved, from the manifest of the
-release (`docs/adapters/claude-code.md`, "Install").
+In the governed profile, the probe tried to write without a phase that permitted writes. The Guard blocked the write. The receipt documents that specific check on the recorded machine. Running `doctor` reads the table and does not test your installation.
 
-The agy adapter is installed for every agy session of the machine, in
-`~/.gemini/`, which is a control plane: the owner of the machine runs the
-installer with `--write`, and an uninstall too (`docs/adapters/agy.md`,
-"Install").
+## Choose a host
 
-The Codex adapter has no installer. `docs/adapters/codex.md` gives the steps
-and the commands that check an installation. `~/.codex` is a control plane:
-only the owner of the machine installs into it.
+- **[Codex CLI](docs/adapters/codex.md)** — CLI 0.172.0 on one Mac, across several Guard builds. Most receipts predate the current Guard. Sandbox permissions affect note writes.
+- **[Claude Code local](docs/adapters/claude-code.md)** — All seven functions in the run above. Position, Empower and Contain leave an audit trail. They cannot prevent every bypass.
+- **[Claude Code cloud](docs/adapters/claude-code.md)** — Restrict, Observe and Thread in a single-repository scheduled task on build `v0.6.0`. A cloud thread in a claude.ai Project runs no repository hook.
+- **[Antigravity CLI](docs/adapters/agy.md)** — Restrict, Observe and Transact on agy 1.5.26 with adapter `v0.8.0`. The other four functions are unwired. If the launcher cannot start, calls pass through.
 
-## Skills and workspace helpers
+Receipts become stale after 30 days or when the host version changes. Claude Code receipts also bind to the adapter build. For the local run above, the agent performed the owner steps with one-time permission. See the [probe notes](docs/adapters/claude-code.md) before relying on that result.
 
-The lifecycle skill defines the gate of each stage of delivery work. It does not
-choose the skill that does the work; `references/skill-map.md` lists optional
-skills per host, with their sources. The skills have CI tests; whether a host
-loads them was checked on the hosts and dates in `CHANGELOG.md`.
+## How the Guard decides
 
-Install:
+Suppose an agent resumes a task and tries to edit a file. The workspace owner chooses the profile (`light`, `standard` or `governed`) and which hooks run. The profile determines which checks apply. A prompt cannot change the profile.
 
-1. Copy `skills/delivery-harness-framework/`, `skills/committee-review-loop/`,
-   and `skills/project-unknowns-triage/`
-   to `~/.codex/skills/` (Codex) or to `~/.claude/skills/` or the repository's
-   `.claude/skills/` (Claude Code).
-2. Copy the seven `scripts/harness_*.py` together to the `scripts/` directory
-   of the workspace. They import each other. With them, the session start text
-   of both adapters carries `helper` lines from `scripts/harness_recover.py`.
-3. Copy `skills/delivery-harness-framework/templates/harness-state.md` to the
-   workspace's `docs/harness-state.md`.
+The [specification](docs/dhf-spec.en.md) names seven functions **PROTECT**. Each answers a different question.
 
-The installer of the Claude Code adapter does not install the skills or the
-helpers.
+- **Position** — Which phase does the owner's record permit?
+- **Restrict** — Can this call proceed? If blocked, why?
+- **Observe** — What did the agent try, and what happened?
+- **Thread** — What facts, blockers and next action survive a new session?
+- **Empower** — Which action and target did the owner authorize, and until when?
+- **Contain** — Is the target inside the permitted write set or protected?
+- **Transact** — Can a release update all approved targets together or restore them?
 
-## Where the files come from
+If the Guard core fails, it blocks writes and deletes. Other calls proceed with a record. An owner-disabled hook stays off. For limits that must hold outside the agent, use branch protection, CI and scoped credentials. Written instructions guide the agent even on hosts without hooks.
+
+## Install an adapter
+
+Start with the guide for your host. The two installer commands below only report proposed changes.
+
+- **[Claude Code](docs/adapters/claude-code.md#install-transact)** — The repository owner controls `.claude/settings.json`. Replace `/path/to/repo` with the target repository.
+- **[agy](docs/adapters/agy.md#install)** — The machine owner controls installation and removal under `~/.gemini/`. The change affects every agy session.
+- **[Codex](docs/adapters/codex.md)** — The machine owner installs the adapter manually under `~/.codex`. Follow the guide's registration checks.
+
+```sh
+python3 scripts/install_claude_code_guard.py --repo /path/to/repo
+python3 scripts/install_agy_guard.py
+```
+
+Only the owner runs an installer with `--write`. Both installers require `--digest` with the approved digest from the [release manifest](scripts/build_release_manifest.py). The latest tagged release is [v0.8.0](https://github.com/bryanzk/delivery-harness-framework/tree/v0.8.0). The local Claude Code run above used a later, untagged build.
+
+<details>
+<summary>Set up delivery skills and workspace recovery</summary>
+
+The Claude Code installer leaves skills and workspace helpers separate.
+
+1. Copy [delivery-harness-framework](skills/delivery-harness-framework/), [committee-review-loop](skills/committee-review-loop/) and [project-unknowns-triage](skills/project-unknowns-triage/) into `~/.codex/skills/`, `~/.claude/skills/` or the repository's `.claude/skills/`, depending on the host.
+2. Copy all seven `harness_*.py` files from [scripts](scripts/) into the workspace's `scripts/` directory. They import one another. Both adapters use [harness_recover.py](scripts/harness_recover.py) to show workspace records at session start.
+3. Copy the [state template](skills/delivery-harness-framework/templates/harness-state.md) to `docs/harness-state.md` in the workspace.
+
+The lifecycle skill defines stage gates. The [skill map](skills/delivery-harness-framework/references/skill-map.md) lists tools for each host.
+
+</details>
+
+## Check the implementation
+
+The [Chinese specification](docs/dhf-spec.md) is authoritative. The [English translation](docs/dhf-spec.en.md) follows it line by line and lists gaps in the implementation. Compare the [Guard core](dhf/core/) with the [host adapters](dhf/adapters/) or inspect the [packet and evidence schemas](schemas/).
+
+```sh
+python3 scripts/build_guard_bundle.py --check
+python3 -m unittest discover -s tests
+```
+
+For a specific packet, run `python3 scripts/validate_dhf_packet.py path/to/packet.json`. To inspect the release file hashes, run `python3 scripts/build_release_manifest.py build`.
+
+<details>
+<summary>Source history and file changes in v0.1.0</summary>
+
+Some Codex mechanism paths in the conformance table still refer to the source repository. The adapter lives in [dhf/adapters/codex/](dhf/adapters/codex/) here. The source repository's `scripts/sync_codex_home.sh` is absent.
 
 This repository is a clean copy, without Git history, of files from
 [`bryanzk/MyCodexEnv`](https://github.com/bryanzk/MyCodexEnv) at commit
@@ -261,6 +156,8 @@ Some identifiers of the source repository's issue tracker stay in the copied
 files and in the conformance table (for example `SHI-627`). They are kept
 because receipts record the sha256 of those files.
 
+</details>
+
 ## License
 
-Apache-2.0. See `LICENSE` and `NOTICE`.
+[Apache-2.0](LICENSE) · [Notice](NOTICE)

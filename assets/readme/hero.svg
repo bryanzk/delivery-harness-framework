@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="380" viewBox="0 0 1200 380" role="img" aria-labelledby="title desc">
+  <title id="title">Delivery Harness Framework</title>
+  <desc id="desc">The seven PROTECT functions connect to a probe receipt. On December 9, 2026, all 18 local probes passed on Claude Code 2.1.340.</desc>
+  <rect width="1200" height="380" rx="24" fill="#102a30"/>
+  <g font-family="Helvetica Neue, Arial, sans-serif">
+    <g fill="#f9f7eb" font-size="76" font-weight="700" letter-spacing="-3">
+      <text x="50" y="111">Delivery Harness</text>
+      <text x="50" y="192">Framework</text>
+    </g>
+    <path d="M77 289H706Q729 289 729 266V215Q729 190 754 190H819" fill="none" stroke="#70debf" stroke-width="4"/>
+    <g fill="#70debf" id="functions">
+      <rect x="54" y="256" width="66" height="66" rx="12"/>
+      <rect x="139" y="256" width="66" height="66" rx="12"/>
+      <rect x="224" y="256" width="66" height="66" rx="12"/>
+      <rect x="309" y="256" width="66" height="66" rx="12"/>
+      <rect x="394" y="256" width="66" height="66" rx="12"/>
+      <rect x="479" y="256" width="66" height="66" rx="12"/>
+      <rect x="564" y="256" width="66" height="66" rx="12"/>
+    </g>
+    <text y="303" text-anchor="middle" fill="#102a30" font-size="39" font-weight="700" font-family="Menlo, monospace"><tspan x="87">P</tspan><tspan x="172">R</tspan><tspan x="257">O</tspan><tspan x="342">T</tspan><tspan x="427">E</tspan><tspan x="512">C</tspan><tspan x="597">T</tspan></text>
+    <g transform="translate(783 36)">
+      <path fill="#f9f7eb" d="M0 0H368V308l-23-12-23 12-23-12-23 12-23-12-23 12-23-12-23 12-23-12-23 12-23-12-23 12-23-12-23 12-23-12-23 12Z"/>
+      <g fill="#102a30" text-anchor="middle">
+        <text x="184" y="52" font-size="32" font-weight="600">Claude Code</text>
+        <text x="184" y="88" font-size="27" font-family="Menlo, monospace">2.1.340 · local</text>
+        <path d="M18 112H350" stroke="#627875" stroke-width="2" stroke-dasharray="8 6"/>
+        <text x="184" y="189" font-size="78" font-weight="700" letter-spacing="-3" fill="#09604e">18 / 18</text>
+        <text x="184" y="228" font-size="33" font-weight="600">probes passed</text>
+        <text x="184" y="271" font-family="Menlo, monospace" font-size="24">2026-12-09</text>
+      </g>
+    </g>
+  </g>
+</svg>
