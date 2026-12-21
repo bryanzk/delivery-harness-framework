@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en" data-dhf-palette="cool">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Delivery Harness Framework (DHF) Governance Decision Flow</title>
+  <meta name="description" content="The Lifecycle Flow and the Skill Routing Map answer which route a task takes . This map answers a different question: for any single tool call, what has to be true before it is allowed to execute,…">
+  <link rel="canonical" href="https://deliveryharness.com/dhf-governance-decision-flow-en.html">
+  <link rel="alternate" hreflang="en" href="https://deliveryharness.com/dhf-governance-decision-flow-en.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://deliveryharness.com/dhf-governance-decision-flow-cn.html">
+  <link rel="alternate" hreflang="x-default" href="https://deliveryharness.com/dhf-governance-decision-flow-en.html">
+  <meta property="og:title" content="Delivery Harness Framework (DHF) Governance Decision Flow">
+  <meta property="og:description" content="The Lifecycle Flow and the Skill Routing Map answer which route a task takes . This map answers a different question: for any single tool call, what has to be true before it is allowed to execute,…">
+  <meta property="og:url" content="https://deliveryharness.com/dhf-governance-decision-flow-en.html">
+  <meta property="og:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <meta property="og:image:alt" content="Delivery Harness Framework — from ambiguous requests to verifiable delivery">
+  <meta property="og:locale" content="en_CA">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Delivery Harness Framework (DHF) Governance Decision Flow">
+  <meta name="twitter:description" content="The Lifecycle Flow and the Skill Routing Map answer which route a task takes . This map answers a different question: for any single tool call, what has to be true before it is allowed to execute,…">
+  <meta name="twitter:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650;9..144,760&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-body: 'Atkinson Hyperlegible', Verdana, sans-serif;
+      --font-display: 'Fraunces', Georgia, serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+      --bg: #f7faf7;
+      --surface: #ffffff;
+      --surface2: #eef7f1;
+      --border: rgba(22, 45, 37, 0.12);
+      --text: #17241f;
+      --text-dim: #62736b;
+      --green: #0f9b8e;
+      --green-dim: rgba(15, 155, 142, 0.10);
+      --purple: #8a4fff;
+      --purple-dim: rgba(138, 79, 255, 0.10);
+      --amber: #b26a00;
+      --amber-dim: rgba(178, 106, 0, 0.12);
+      --shadow: 0 14px 40px rgba(22, 45, 37, 0.08), 0 2px 8px rgba(22, 45, 37, 0.05);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #101613;
+        --surface: #171f1b;
+        --surface2: #1e2924;
+        --border: rgba(222, 245, 235, 0.12);
+        --text: #e7f4ee;
+        --text-dim: #9db2a8;
+        --green: #35d5c6;
+        --green-dim: rgba(53, 213, 198, 0.12);
+        --purple: #b99cff;
+        --purple-dim: rgba(185, 156, 255, 0.13);
+        --amber: #ffc15a;
+        --amber-dim: rgba(255, 193, 90, 0.12);
+        --shadow: 0 14px 40px rgba(0, 0, 0, 0.22), 0 2px 8px rgba(0, 0, 0, 0.18);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: var(--font-body);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 14% 10%, var(--green-dim) 0 22%, transparent 42%),
+        radial-gradient(circle at 84% 16%, var(--purple-dim) 0 18%, transparent 40%),
+        radial-gradient(circle at 52% 96%, var(--amber-dim) 0 20%, transparent 44%);
+      padding: 36px;
+      overflow-wrap: break-word;
+    }
+
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: grid;
+      gap: 22px;
+    }
+
+    .wrap > * {
+      min-width: 0;
+    }
+
+    .hero, .section {
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero {
+      min-height: 360px;
+      display: grid;
+      align-content: center;
+      padding: clamp(28px, 5vw, 56px);
+    }
+
+    .section {
+      padding: clamp(22px, 3vw, 34px);
+    }
+
+    .eyebrow, .label, .footer, code {
+      font-family: var(--font-mono);
+    }
+
+    .eyebrow, .label {
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    h1, h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      letter-spacing: 0;
+    }
+
+    h1 {
+      max-width: 900px;
+      margin-top: 14px;
+      font-size: clamp(42px, 7vw, 78px);
+      line-height: 0.96;
+    }
+
+    h2 {
+      font-size: clamp(30px, 4vw, 48px);
+      line-height: 1.02;
+    }
+
+    .lead {
+      max-width: 860px;
+      margin: 22px 0 0;
+      color: var(--text-dim);
+      font-size: clamp(18px, 2.1vw, 24px);
+      line-height: 1.55;
+    }
+
+    p, li {
+      color: var(--text-dim);
+      line-height: 1.6;
+    }
+
+    code {
+      color: var(--green);
+      background: var(--green-dim);
+      border: 1px solid color-mix(in srgb, var(--green) 22%, transparent);
+      border-radius: 5px;
+      padding: 1px 5px;
+      font-size: 0.9em;
+    }
+
+    a {
+      color: var(--green);
+      text-decoration: none;
+      border-bottom: 1px solid color-mix(in srgb, var(--green) 34%, transparent);
+    }
+
+    a:hover { border-bottom-color: var(--green); }
+
+    .mermaid-wrap {
+      margin-top: 18px;
+      min-height: 480px;
+      overflow: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .mermaid {
+      min-width: 900px;
+      margin: 0;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .card {
+      min-width: 0;
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .card b {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .links {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .link-card {
+      display: block;
+      min-width: 0;
+      padding: 16px;
+      color: inherit;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      text-decoration: none;
+    }
+
+    .link-card b {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .footer {
+      color: var(--text-dim);
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    @media (max-width: 860px) {
+      body { padding: 18px; }
+      .hero { min-height: 0; }
+      .grid, .links { grid-template-columns: 1fr; }
+    }
+  </style>
+  <link rel="stylesheet" href="./dhf-site-status.css?v=20261127a">
+</head>
+<body>
+  <a class="dhf-skip" href="#dhf-main">Skip to content</a>
+  <nav class="dhf-nav" aria-label="Site navigation">
+    <a class="dhf-nav-home" href="./">DHF</a>
+    <div class="dhf-nav-links">
+        <a href="./">Home</a>
+        <a href="./delivery-harness-beginner-guide-en.html">Beginner</a>
+        <a href="./dhf-memory-map-en.html">Memory Map</a>
+        <a href="./dhf-context-engineering-en.html">Context</a>
+        <a href="./project-lifecycle-harness-flow-en.html">Lifecycle</a>
+        <a href="./dhf-governance-decision-flow-en.html" aria-current="page">Governance</a>
+        <a href="./dhf-value-evidence-en.html">Evidence</a><a href="./dhf-architecture-status-en.html">Status</a>
+    </div>
+    <a class="dhf-nav-lang" href="./dhf-governance-decision-flow-cn.html" lang="zh-CN" hreflang="zh-CN">中文</a>
+  </nav>
+  <main id="dhf-main" class="wrap dhf-has-toc">
+  <nav class="dhf-toc" aria-label="On this page">
+    <div class="dhf-toc-title">On this page</div>
+    <a href="#flow">Decision flow</a>
+    <a href="#claims">Four claims</a>
+    <a href="#scope">Scope</a>
+    <a href="#next">Continue</a>
+  </nav>
+  <div class="dhf-col">
+    <aside class="dhf-status-bar" data-dhf-status="2026-12-03" aria-label="Current DHF status">
+      <strong>Architecture status · 2026-12-09</strong>
+      <span>Source, runtime, publication, and independent-core status are separate.</span>
+      <a href="./dhf-architecture-status-en.html">Open current status</a>
+    </aside>
+    <section class="hero">
+      <div class="eyebrow">Delivery Harness Framework / DHF Governance Decision Flow</div>
+      <h1>What happens before the tool runs.</h1>
+      <p class="lead">The Lifecycle Flow and the Skill Routing Map answer <em>which route a task takes</em>. This map answers a different question: for any single tool call, what has to be true before it is allowed to execute, and what happens when it is not. Refusal edges and the verification back-edge are drawn, because an agent that only has success paths is a demo.</p>
+    </section>
+
+    <section class="section">
+      <div class="label">Governance Decision Flow</div>
+      <h2 id="flow">Every tool call passes this gate.</h2>
+      <p>Read it as an enforcement path, not a workflow. The Guard runs at <code>PreToolUse</code>, so a refusal happens before the side effect, not after it. The diagram separates two kinds of gate: the ones a hook enforces, and the ones that are still <strong>written rules</strong>. A gate that is only a written rule is labelled as one.</p>
+      <div class="mermaid-wrap">
+        <pre class="mermaid">
+flowchart TD
+  Req(["Agent proposes a tool call"])
+  Lane{"Execution lane?<br/>written rule, not a hook"}
+  HITL["Customer or production<br/>separate human authorization"]
+  Stop(["Do not act"])
+  Kind{"What kind of call?"}
+  Shell["Shell, network, other<br/>the Guard does not judge it"]
+  Fault{"Did the Guard itself fail?"}
+  Always{"Credential, control plane,<br/>or OS persistence target?"}
+  Profile{"Workspace profile<br/>set by the owner"}
+  Phase{"Owner-declared phase<br/>permits writes?"}
+  Inside{"Target inside<br/>the workspace roots?"}
+  Block["PreToolUse returns a block<br/>with a reason code"]
+  Run["Tool executes"]
+  Evidence["Block evidence appended<br/>Guard receipt updated"]
+  Observe["Observer records the call"]
+  Verify{"Fresh verification passes?<br/>written rule"}
+  Handoff(["Checkpoint + next safe task"])
+  Req --> Lane
+  Lane -- "local development" --> Kind
+  Lane -- "customer / production" --> HITL
+  HITL -- "approved" --> Kind
+  HITL -- "not approved" --> Stop
+  Kind -- "structured read / write / delete" --> Fault
+  Kind -- "everything else" --> Shell --> Run
+  Fault -- "yes, and the call writes or deletes" --> Block
+  Fault -- "no" --> Always
+  Always -- "yes" --> Block
+  Always -- "no" --> Profile
+  Profile -- "light, the default" --> Run
+  Profile -- "governed, and the call writes or deletes" --> Phase
+  Phase -- "no" --> Block
+  Phase -- "yes" --> Inside
+  Inside -- "no" --> Block
+  Inside -- "yes" --> Run
+  Block --> Evidence
+  Evidence -- "the agent sees the reason" --> Req
+  Run --> Observe --> Verify
+  Verify -- "fail: back to the agent" --> Req
+  Verify -- "pass" --> Handoff
+  classDef decision fill:#f0eaff,stroke:#8a4fff,color:#17241f;
+  classDef deny fill:#faeaf1,stroke:#d13574,color:#17241f;
+  classDef runtime fill:#e9f7f5,stroke:#0f9b8e,color:#17241f;
+  classDef build fill:#fbf0dc,stroke:#b26a00,color:#17241f;
+  classDef verify fill:#eaf6f0,stroke:#12805c,color:#17241f;
+  class Lane,Kind,Fault,Always,Profile,Phase,Inside,Verify decision;
+  class Block,Stop deny;
+  class HITL,Shell build;
+  class Evidence,Observe runtime;
+  class Run verify;
+        </pre>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="label">How to read it</div>
+      <h2 id="claims">Four properties this diagram is claiming.</h2>
+      <div class="grid">
+        <div class="card"><b>1. Three kinds of target are refused in every profile</b><span>Files that hold credentials, the files and directories that register and implement the harness itself, and operating-system persistence locations such as shell startup files and launch agents. No phase and no declaration unlocks them.</span></div>
+        <div class="card"><b>2. The stricter profile is the owner's choice</b><span>The owner sets a profile per workspace. In the default profile only the three refusals above apply. In the governed profile a write or delete also needs a phase the owner declared, and a target inside the workspace roots.</span></div>
+        <div class="card"><b>3. A failing Guard blocks writes</b><span>When the Guard itself raises an error, write and delete calls are blocked and other calls go through. From 2026-08-18 to 2026-11-26 the Guard failed on every call and the host treated the crash as permission. That is why this rule exists.</span></div>
+        <div class="card"><b>4. Every block leaves a record, and every claim has a probe</b><span>A block appends an evidence record with its reason code, and each call updates the Guard receipt. Each box a hook enforces has a side-effect-free probe; the results are in the conformance table on the status page.</span></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="label">Scope</div>
+      <h2 id="scope">What this map does not claim.</h2>
+      <p>The diagram draws the enforcement path of the Codex adapter. The adapters for Claude Code and agy (Antigravity CLI) use the same Guard core; the <a href="./dhf-architecture-status-en.html">architecture status page</a> says which functions are verified on each host, and on which date. Four limits the diagram does not hide. The Guard reads shell commands in the governed profile only: there it blocks protected paths, and, while the phase does not permit writes, a write that the command text shows (a redirection, <code>rm</code>, <code>sed -i</code>, <code>git commit</code>). A write inside a script or an interpreter is not judged. The execution lane and the verification step are written rules, not hooks. An agent can run the declaration command from its own shell, so the declared phase leaves an audit trail and is not a hard boundary. And the Plan Governor, which is in MyCodexEnv and not in the public DHF repository, stays in shadow with <code>production_status = no_go</code>.</p>
+    </section>
+
+    <section class="section">
+      <div class="label">Next</div>
+      <h2 id="next">Continue the English path</h2>
+      <div class="links" data-dhf-path-links>
+        <a class="link-card" href="./project-lifecycle-harness-flow-en.html"><b>Previous: Lifecycle</b><span>See how a request routes from intake to handoff.</span></a>
+        <a class="link-card" href="./lifecycle-skill-routing-en.html"><b>Next: Skill Routing</b><span>See which skill or helper owns each stage.</span></a>
+        <a class="link-card" href="./dhf-engineering-notes-en.html"><b>Engineering Notes</b><span>Read the compaction and rollback-prevention detail.</span></a>
+        <a class="link-card" href="./"><b>English Index</b><span>Return to the public guide entry.</span></a>
+        <a class="link-card" href="./dhf-governance-decision-flow-cn.html" lang="zh-CN" hreflang="zh-CN"><b>中文版</b><span>Read this same governance decision flow in Chinese.</span></a>
+      </div>
+    </section>
+
+    <footer class="footer">Published as a public DHF reference. File: <code>docs/dhf-governance-decision-flow-en.html</code>.</footer>
+    </div>
+</main>
+
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'base',
+      look: 'classic',
+      flowchart: { curve: 'basis', padding: 24, htmlLabels: true, nodeSpacing: 52, rankSpacing: 64 },
+      themeVariables: {
+        fontFamily: 'Atkinson Hyperlegible, Verdana, sans-serif',
+        primaryColor: '#ffffff',
+        primaryTextColor: '#17241f',
+        primaryBorderColor: '#0f9b8e',
+        lineColor: '#62736b',
+        secondaryColor: '#eef7f1',
+        tertiaryColor: '#f0eaff',
+        noteBkgColor: '#ffffff',
+        noteTextColor: '#17241f',
+        fontSize: '18px'
+      }
+    });
+  </script>
+
+  <script>
+    (function () {
+      var links = Array.prototype.slice.call(document.querySelectorAll('.dhf-toc a'));
+      if (!links.length || !('IntersectionObserver' in window)) return;
+      var pairs = [];
+      links.forEach(function (link) {
+        var el = document.getElementById(link.getAttribute('href').slice(1));
+        if (el) pairs.push({ el: el, link: link });
+      });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          links.forEach(function (l) { l.classList.remove('is-active'); });
+          var match = pairs.filter(function (p) { return p.el === entry.target; })[0];
+          if (match) match.link.classList.add('is-active');
+        });
+      }, { rootMargin: '-14% 0px -74% 0px' });
+      pairs.forEach(function (p) { observer.observe(p.el); });
+    })();
+  </script>
+</body>
+</html>

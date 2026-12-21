@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-dhf-palette="warm">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>面向产品经理与现场工程师的 DHF</title>
+  <meta name="description" content="Delivery Harness Framework（DHF）用优秀工程团队应有的纪律约束 AI 智能体：先理解、按小步验证推进、为每项结论提供证据，并完成清晰交接。本页用图解说明这五项保证。">
+  <link rel="canonical" href="https://deliveryharness.com/dhf-for-product-and-field-cn.html">
+  <link rel="alternate" hreflang="en" href="https://deliveryharness.com/dhf-for-product-and-field-en.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://deliveryharness.com/dhf-for-product-and-field-cn.html">
+  <link rel="alternate" hreflang="x-default" href="https://deliveryharness.com/dhf-for-product-and-field-en.html">
+  <meta property="og:title" content="面向产品经理与现场工程师的 DHF">
+  <meta property="og:description" content="Delivery Harness Framework（DHF）用优秀工程团队应有的纪律约束 AI 智能体：先理解、按小步验证推进、为每项结论提供证据，并完成清晰交接。本页用图解说明这五项保证。">
+  <meta property="og:url" content="https://deliveryharness.com/dhf-for-product-and-field-cn.html">
+  <meta property="og:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <meta property="og:image:alt" content="Delivery Harness Framework — from ambiguous requests to verifiable delivery">
+  <meta property="og:locale" content="zh_CN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="面向产品经理与现场工程师的 DHF">
+  <meta name="twitter:description" content="Delivery Harness Framework（DHF）用优秀工程团队应有的纪律约束 AI 智能体：先理解、按小步验证推进、为每项结论提供证据，并完成清晰交接。本页用图解说明这五项保证。">
+  <meta name="twitter:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650;9..144,760&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-body: 'Atkinson Hyperlegible', Verdana, sans-serif;
+      --font-display: 'Fraunces', Georgia, serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+      --bg: #f7f4ec; --surface: #fffdf8; --surface2: #ebe6da;
+      --border: rgba(51, 42, 33, 0.14); --text: #231f1a; --text-dim: #665f55;
+      --green: #147a62; --green-dim: rgba(20, 122, 98, 0.11);
+      --amber: #a15f22; --amber-dim: rgba(161, 95, 34, 0.12);
+      --rose: #a9475b; --rose-dim: rgba(169, 71, 91, 0.10);
+      --blue: #2f6f92; --blue-dim: rgba(47, 111, 146, 0.10);
+      --shadow: 0 18px 44px rgba(51, 42, 33, 0.10), 0 2px 10px rgba(51, 42, 33, 0.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #15120f; --surface: #211c18; --surface2: #2b251f;
+        --border: rgba(255, 239, 218, 0.13); --text: #f6eee3; --text-dim: #b8aa9a;
+        --green: #5cd0b2; --green-dim: rgba(92, 208, 178, 0.13);
+        --amber: #f3b36b; --amber-dim: rgba(243, 179, 107, 0.13);
+        --rose: #f095a5; --rose-dim: rgba(240, 149, 165, 0.12);
+        --blue: #91c8e6; --blue-dim: rgba(145, 200, 230, 0.12);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text); font-family: var(--font-body);
+      background-color: var(--bg); background-image:
+        radial-gradient(circle at 12% 8%, var(--green-dim) 0 18%, transparent 38%),
+        radial-gradient(circle at 90% 18%, var(--amber-dim) 0 18%, transparent 36%),
+        radial-gradient(circle at 48% 100%, var(--rose-dim) 0 22%, transparent 46%),
+        linear-gradient(135deg, transparent 0 28px, var(--border) 29px, transparent 30px);
+      background-size: auto, auto, auto, 42px 42px; padding: 38px; overflow-wrap: break-word;
+    }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    .wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 24px; }
+    .hero, .card, .strip, .section-block { animation: fadeUp 0.42s ease-out both; }
+    .hero { background: color-mix(in srgb, var(--surface) 88%, var(--blue) 12%); border: 1px solid color-mix(in srgb, var(--border) 70%, var(--blue) 30%); border-radius: 22px; padding: clamp(28px, 5vw, 52px); box-shadow: var(--shadow); }
+    .eyebrow, .label, .tag { font-family: var(--font-mono); letter-spacing: 0.11em; text-transform: uppercase; }
+    .eyebrow { color: var(--blue); font-size: 13px; font-weight: 600; margin-bottom: 16px; }
+    h1 { margin: 0; font-family: var(--font-display); font-size: clamp(34px, 4.8vw, 62px); line-height: 1; }
+    .lead { max-width: 860px; margin: 20px 0 0; color: var(--text-dim); font-size: clamp(17px, 2vw, 22px); line-height: 1.5; }
+    .strip { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px; background: color-mix(in srgb, var(--surface) 76%, transparent); border: 1px solid var(--border); border-radius: 16px; }
+    .tag { display: inline-flex; align-items: center; min-height: 34px; padding: 7px 12px; color: var(--green); background: var(--green-dim); border: 1px solid color-mix(in srgb, var(--green) 24%, transparent); border-radius: 999px; font-size: 11px; text-decoration: none; }
+    .section-block { display: grid; gap: 14px; padding-top: 6px; }
+    .section-heading { border-top: 1px solid var(--border); padding-top: 20px; }
+    .section-heading h2 { margin: 0 0 8px; font-family: var(--font-display); font-size: clamp(26px, 3vw, 38px); line-height: 1; }
+    .section-heading p { max-width: 760px; margin: 0; color: var(--text-dim); line-height: 1.5; }
+    .label { color: var(--amber); font-size: 11px; font-weight: 600; margin-bottom: 10px; }
+    .card-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .card { min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 24px; color: inherit; text-decoration: none; box-shadow: 0 8px 26px rgba(51, 42, 33, 0.07); }
+    .card h3 { margin: 0 0 10px; font-family: var(--font-display); font-size: 26px; line-height: 1.05; }
+    .card p, .card li { margin: 0; color: var(--text-dim); line-height: 1.55; font-size: 15.5px; }
+    .card ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+    .diagram { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; overflow-x: auto; }
+    .diagram svg { display: block; width: 100%; height: auto; font-family: var(--font-body); }
+    .diagram figcaption { margin-top: 10px; color: var(--text-dim); font-size: 13.5px; line-height: 1.5; font-family: var(--font-mono); }
+    figure { margin: 0; }
+    .evidence-example { background: color-mix(in srgb, var(--surface) 86%, var(--blue) 14%); border: 1px solid color-mix(in srgb, var(--border) 68%, var(--blue) 32%); border-radius: 16px; padding: 18px 20px; }
+    .evidence-example summary { cursor: pointer; color: var(--blue); font-family: var(--font-mono); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+    .example-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+    .example-panel { min-width: 0; padding: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+    .example-panel h3 { margin: 0 0 12px; font-family: var(--font-display); font-size: 22px; }
+    .example-panel dl { margin: 0; display: grid; grid-template-columns: minmax(110px, .5fr) 1.5fr; gap: 8px 12px; }
+    .example-panel dt { color: var(--green); font-family: var(--font-mono); font-size: 12px; }
+    .example-panel dd { margin: 0; color: var(--text-dim); line-height: 1.45; }
+    .example-panel pre { margin: 0; white-space: pre-wrap; color: var(--text-dim); font-family: var(--font-mono); font-size: 12px; line-height: 1.6; }
+    .footer { display: flex; justify-content: space-between; gap: 16px; color: var(--text-dim); border-top: 1px solid var(--border); padding-top: 18px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; }
+    .footer a { color: var(--green); }
+    @media (max-width: 860px) { body { padding: 18px; } .card-row, .example-grid { grid-template-columns: 1fr; } .footer { flex-direction: column; } }
+  </style>
+  <link rel="stylesheet" href="./dhf-site-status.css?v=20261127a">
+</head>
+<body>
+  <a class="dhf-skip" href="#dhf-main">跳到正文</a>
+<nav class="dhf-nav" aria-label="站点导航">
+    <a class="dhf-nav-home" href="./index-zh.html">DHF</a>
+    <div class="dhf-nav-links">
+        <a href="./index-zh.html">首页</a>
+        <a href="./delivery-harness-beginner-guide-cn.html">新手指南</a>
+        <a href="./dhf-memory-map.html">记忆地图</a>
+        <a href="./dhf-context-engineering-cn.html">上下文工程</a>
+        <a href="./project-lifecycle-harness-flow-cn.html">生命周期</a>
+        <a href="./dhf-governance-decision-flow-cn.html">治理判定</a>
+        <a href="./dhf-value-evidence-cn.html">证据</a><a href="./dhf-architecture-status-cn.html">架构状态</a>
+    </div>
+    <a class="dhf-nav-lang" href="./dhf-for-product-and-field-en.html" lang="en" hreflang="en">English</a>
+  </nav>
+  <main id="dhf-main" class="wrap dhf-has-toc">
+  <nav class="dhf-toc" aria-label="本页目录">
+    <div class="dhf-toc-title">本页目录</div>
+    <a href="#loop-heading">交付闭环</a>
+    <a href="#receipt-heading">验证凭据</a>
+    <a href="#lane-heading">lane 分流</a>
+    <a href="#longrun-heading">跨日工作</a>
+    <a href="#deploy-heading">只进不退部署</a>
+    <a href="#audience-heading">两类受众</a>
+  </nav>
+  <div class="dhf-col">
+    <aside class="dhf-status-bar" data-dhf-status="2026-12-03" aria-label="当前 DHF 状态">
+      <strong>架构状态 · 2026-12-09</strong>
+      <span>源码、运行时、发布状态与独立核心状态彼此分开。</span>
+      <a href="./dhf-architecture-status-cn.html">查看当前状态</a>
+    </aside>
+    <section class="hero">
+      <div class="eyebrow">面向产品与现场团队的 DHF</div>
+      <h1>无需阅读代码，<br>看懂交付框架的五项保证。</h1>
+      <p class="lead">Delivery Harness Framework（DHF）用优秀工程团队应有的纪律约束 AI 智能体：先理解、按小步验证推进、为每项结论提供证据，并完成清晰交接。本页用图解说明这五项保证。</p>
+    </section>
+    <nav class="strip" aria-label="快速链接">
+      <a class="tag" href="./index-zh.html">中文首页</a>
+      <a class="tag" href="./delivery-harness-beginner-guide-cn.html">入门指南</a>
+      <a class="tag" href="./project-lifecycle-harness-flow-cn.html">生命周期流程</a>
+      <a class="tag" href="./dhf-architecture-status-cn.html">当前状态</a>
+      <a class="tag" href="./dhf-for-product-and-field-en.html" hreflang="en">English</a>
+    </nav>
+
+    <section class="section-block" aria-labelledby="loop-heading">
+      <div class="section-heading"><div class="label">保证 1 · 可预测的流程</div><h2 id="loop-heading">每个请求都经过同一条交付闭环</h2><p>智能体不会直接跳到写代码。工作始终从左向右推进，每一阶段通过门禁后才能进入下一阶段。产品经理随时都能问“现在在哪一阶段”，并得到真实答案。</p></div>
+      <figure class="diagram">
+        <svg viewBox="0 0 1120 190" role="img" aria-label="从请求到交接的七阶段交付闭环">
+          <title>DHF 交付闭环</title>
+          <g font-size="15" font-weight="700" text-anchor="middle">
+            <rect x="10" y="50" width="140" height="64" rx="12" fill="var(--blue-dim)" stroke="var(--blue)"/><rect x="170" y="50" width="140" height="64" rx="12" fill="var(--green-dim)" stroke="var(--green)"/><rect x="330" y="50" width="140" height="64" rx="12" fill="var(--green-dim)" stroke="var(--green)"/><rect x="490" y="50" width="140" height="64" rx="12" fill="var(--green-dim)" stroke="var(--green)"/><rect x="650" y="50" width="140" height="64" rx="12" fill="var(--amber-dim)" stroke="var(--amber)"/><rect x="810" y="50" width="140" height="64" rx="12" fill="var(--amber-dim)" stroke="var(--amber)"/><rect x="970" y="50" width="140" height="64" rx="12" fill="var(--rose-dim)" stroke="var(--rose)"/>
+            <text x="80" y="78" fill="var(--text)">接收请求</text><text x="80" y="98" font-size="12" font-weight="400" fill="var(--text-dim)">明确入口</text><text x="240" y="78" fill="var(--text)">恢复事实</text><text x="240" y="98" font-size="12" font-weight="400" fill="var(--text-dim)">事实与状态</text><text x="400" y="78" fill="var(--text)">明确要求</text><text x="400" y="98" font-size="12" font-weight="400" fill="var(--text-dim)">成功标准</text><text x="560" y="78" fill="var(--text)">制定计划</text><text x="560" y="98" font-size="12" font-weight="400" fill="var(--text-dim)">批次与门禁</text><text x="720" y="78" fill="var(--text)">构建</text><text x="720" y="98" font-size="12" font-weight="400" fill="var(--text-dim)">逐批推进</text><text x="880" y="78" fill="var(--text)">验证</text><text x="880" y="98" font-size="12" font-weight="400" fill="var(--text-dim)">新鲜证据</text><text x="1040" y="78" fill="var(--text)">交接</text><text x="1040" y="98" font-size="12" font-weight="400" fill="var(--text-dim)">下一安全任务</text>
+          </g>
+          <g stroke="var(--text-dim)" stroke-width="2" fill="var(--text-dim)"><line x1="150" y1="82" x2="166" y2="82"/><polygon points="170,82 162,78 162,86"/><line x1="310" y1="82" x2="326" y2="82"/><polygon points="330,82 322,78 322,86"/><line x1="470" y1="82" x2="486" y2="82"/><polygon points="490,82 482,78 482,86"/><line x1="630" y1="82" x2="646" y2="82"/><polygon points="650,82 642,78 642,86"/><line x1="790" y1="82" x2="806" y2="82"/><polygon points="810,82 802,78 802,86"/><line x1="950" y1="82" x2="966" y2="82"/><polygon points="970,82 962,78 962,86"/></g>
+          <path d="M 1040 120 Q 1040 165 560 165 Q 80 165 80 124" fill="none" stroke="var(--text-dim)" stroke-width="1.6" stroke-dasharray="5 5"/><text x="560" y="182" font-size="12" text-anchor="middle" fill="var(--text-dim)">交接会生成下一个请求——任何信息都不依赖某个人的记忆</text>
+        </svg>
+        <figcaption>门禁只允许向前推进。若某阶段无法通过，工作会停在那里并说明原因，而不是悄悄继续。</figcaption>
+      </figure>
+    </section>
+
+    <section class="section-block" aria-labelledby="receipt-heading">
+      <div class="section-heading"><div class="label">保证 2 · 不作无证据的结论</div><h2 id="receipt-heading">每个“完成”都带一份验证凭据</h2><p>每项完成结论都附带四部分受众可读的验证凭据。缺少任何部分，结论都视为尚未验证。产品经理可以核对状态报告，现场工程师也能按同样方式复核。</p></div>
+      <figure class="diagram">
+        <svg viewBox="0 0 1120 170" role="img" aria-label="包含四项必要信息的验证凭据">
+          <title>验证凭据的组成</title><rect x="10" y="14" width="1100" height="120" rx="14" fill="var(--surface2)" stroke="var(--border)"/><text x="34" y="44" font-size="16" font-weight="700" fill="var(--text)">验证凭据</text><text x="34" y="64" font-size="12.5" fill="var(--text-dim)">附在每一项完成结论之后</text>
+          <g font-size="14" font-weight="700" text-anchor="middle"><rect x="270" y="34" width="190" height="66" rx="10" fill="var(--green-dim)" stroke="var(--green)"/><rect x="480" y="34" width="190" height="66" rx="10" fill="var(--green-dim)" stroke="var(--green)"/><rect x="690" y="34" width="190" height="66" rx="10" fill="var(--green-dim)" stroke="var(--green)"/><rect x="900" y="34" width="190" height="66" rx="10" fill="var(--green-dim)" stroke="var(--green)"/><text x="365" y="62" fill="var(--text)">做了什么检查</text><text x="365" y="84" font-size="12" font-weight="400" fill="var(--text-dim)">可复核的检查内容</text><text x="575" y="62" fill="var(--text)">如何结束</text><text x="575" y="84" font-size="12" font-weight="400" fill="var(--text-dim)">清晰的结果状态</text><text x="785" y="62" fill="var(--text)">显示了什么</text><text x="785" y="84" font-size="12" font-weight="400" fill="var(--text-dim)">关键结果摘要</text><text x="995" y="62" fill="var(--text)">何时完成</text><text x="995" y="84" font-size="12" font-weight="400" fill="var(--text-dim)">证据的新鲜度</text></g><text x="560" y="158" font-size="12.5" text-anchor="middle" fill="var(--rose)">缺少任一项 → 结论尚未验证；历史上的成功结果不能证明今天的系统</text>
+        </svg>
+        <figcaption>一份凭据证明一项结论。昨天通过的检查不能认证今天的系统；变更后必须重新验证。</figcaption>
+      </figure>
+      <details class="evidence-example">
+        <summary>看一份真的</summary>
+        <div class="example-grid">
+          <div class="example-panel">
+            <h3>脱敏验证示例</h3>
+            <dl>
+              <dt>做了什么检查</dt><dd>公开导航、内容与响应式布局检查。</dd>
+              <dt>如何结束</dt><dd>顺利完成，没有失败项。</dd>
+              <dt>显示了什么</dt><dd>所有登记页面均可访问，移动布局没有超出视口。</dd>
+              <dt>何时完成</dt><dd>文档更新后立即执行。</dd>
+            </dl>
+          </div>
+          <div class="example-panel">
+            <h3>只读刷新报告形态</h3>
+            <pre>状态：需要关注
+观察：已部署版本与获准来源不同
+变更：无
+下一步：操作员核对版本方向与证据</pre>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <section class="section-block" aria-labelledby="lane-heading">
+      <div class="section-heading"><div class="label">保证 3 · 控制影响范围</div><h2 id="lane-heading">开始前先按工作环境分流</h2><p>第一个路由问题不是“做什么”，而是“允许触碰哪里”。客户数据、生产系统、发布动作和敏感信息都位于人工批准门之后，智能体不能自行放行。</p></div>
+      <figure class="diagram">
+        <svg viewBox="0 0 1120 250" role="img" aria-label="把工作分流到本地、演示或生产环境的门禁">
+          <title>工作环境门禁</title><rect x="20" y="90" width="190" height="70" rx="14" fill="var(--blue-dim)" stroke="var(--blue)"/><text x="115" y="120" font-size="15" font-weight="700" text-anchor="middle" fill="var(--text)">收到工作</text><text x="115" y="140" font-size="12" text-anchor="middle" fill="var(--text-dim)">任何请求</text><polygon points="300,125 370,70 440,125 370,180" fill="var(--amber-dim)" stroke="var(--amber)"/><text x="370" y="120" font-size="14" font-weight="700" text-anchor="middle" fill="var(--text)">环境</text><text x="370" y="138" font-size="14" font-weight="700" text-anchor="middle" fill="var(--text)">门禁</text>
+          <g stroke="var(--text-dim)" stroke-width="2" fill="var(--text-dim)"><line x1="210" y1="125" x2="296" y2="125"/><polygon points="300,125 292,121 292,129"/><line x1="415" y1="90" x2="520" y2="45"/><polygon points="524,43 515,43 519,51"/><line x1="440" y1="125" x2="520" y2="125"/><polygon points="524,125 516,121 516,129"/><line x1="415" y1="160" x2="520" y2="205"/><polygon points="524,207 519,199 515,207"/></g>
+          <g font-size="14" font-weight="700"><rect x="530" y="16" width="560" height="58" rx="12" fill="var(--green-dim)" stroke="var(--green)"/><rect x="530" y="96" width="560" height="58" rx="12" fill="var(--amber-dim)" stroke="var(--amber)"/><rect x="530" y="176" width="560" height="58" rx="12" fill="var(--rose-dim)" stroke="var(--rose)"/><text x="552" y="40" fill="var(--text)">本地开发</text><text x="552" y="60" font-size="12" font-weight="400" fill="var(--text-dim)">可自由迭代——不触碰外部系统和客户数据</text><text x="552" y="120" fill="var(--text)">操作员现场演示</text><text x="552" y="140" font-size="12" font-weight="400" fill="var(--text-dim)">操作员在场并批准后使用真实账户</text><text x="552" y="200" fill="var(--text)">客户 / 生产环境</text><text x="552" y="220" font-size="12" font-weight="400" fill="var(--text-dim)">发布、敏感信息和客户数据始终需要人工批准</text></g>
+        </svg>
+        <figcaption>现场工程师可以向客户承诺：没有明确、可追溯的人工批准，任何内容都不会进入生产环境。</figcaption>
+      </figure>
+    </section>
+
+    <section class="section-block" aria-labelledby="longrun-heading">
+      <div class="section-heading"><div class="label">保证 4 · 长周期工作可延续</div><h2 id="longrun-heading">跨日工作不依赖任何人的记忆</h2><p>AI 智能体的工作记忆有限。DHF 会持续把决策、进度和下一项安全任务写入持久记录；会话容量不足时，后继会话只接续一次，从上次停下的位置准确恢复，而不是猜测。</p></div>
+      <figure class="diagram">
+        <svg viewBox="0 0 1120 240" role="img" aria-label="会话容量上升、记录持久状态并由后继会话恢复">
+          <title>长周期工作如何延续</title><g font-size="14" font-weight="700" text-anchor="middle"><rect x="20" y="30" width="240" height="70" rx="12" fill="var(--green-dim)" stroke="var(--green)"/><rect x="320" y="30" width="240" height="70" rx="12" fill="var(--amber-dim)" stroke="var(--amber)"/><rect x="620" y="30" width="200" height="70" rx="12" fill="var(--amber-dim)" stroke="var(--amber)"/><rect x="880" y="30" width="220" height="70" rx="12" fill="var(--green-dim)" stroke="var(--green)"/><text x="140" y="60" fill="var(--text)">会话工作中</text><text x="140" y="80" font-size="12" font-weight="400" fill="var(--text-dim)">容量逐步上升</text><text x="440" y="60" fill="var(--text)">容量压力</text><text x="440" y="80" font-size="12" font-weight="400" fill="var(--text-dim)">由宿主观察，不靠自报</text><text x="720" y="60" fill="var(--text)">安全边界</text><text x="720" y="80" font-size="12" font-weight="400" fill="var(--text-dim)">完成当前步骤并验证</text><text x="990" y="60" fill="var(--text)">后继会话</text><text x="990" y="80" font-size="12" font-weight="400" fill="var(--text-dim)">从交接继续</text></g>
+          <g stroke="var(--text-dim)" stroke-width="2" fill="var(--text-dim)"><line x1="260" y1="65" x2="316" y2="65"/><polygon points="320,65 312,61 312,69"/><line x1="560" y1="65" x2="616" y2="65"/><polygon points="620,65 612,61 612,69"/><line x1="820" y1="65" x2="876" y2="65"/><polygon points="880,65 872,61 872,69"/></g><rect x="220" y="150" width="680" height="60" rx="12" fill="var(--blue-dim)" stroke="var(--blue)"/><text x="560" y="176" font-size="14" font-weight="700" text-anchor="middle" fill="var(--text)">持久状态：进度 · 决策 · 验证证据 · 一项下一安全任务</text><text x="560" y="196" font-size="12" text-anchor="middle" fill="var(--text-dim)">持续写入文件，任何会话都能据此还原</text><g stroke="var(--blue)" stroke-width="1.6" stroke-dasharray="4 4" fill="none"><line x1="140" y1="100" x2="300" y2="150"/><line x1="720" y1="100" x2="700" y2="150"/><line x1="990" y1="100" x2="840" y2="150"/></g><text x="560" y="232" font-size="12" text-anchor="middle" fill="var(--text-dim)">每个边界恰好一个后继——从结构上杜绝重复</text>
+        </svg>
+        <figcaption>对产品经理：两周项目会平稳交接而非重启。对现场工程师：事后可从持久记录审计任何会话。</figcaption>
+      </figure>
+    </section>
+
+    <section class="section-block" aria-labelledby="deploy-heading">
+      <div class="section-heading"><div class="label">保证 5 · 部署只向前推进</div><h2 id="deploy-heading">旧版本无法悄悄替换新版本</h2><p>每个已部署环境都记录自己运行的版本。覆盖前，框架会比较版本：新版本可前进，相同版本无需重复操作，旧版本则被拒绝；只有人工明确批准时才允许回退。定时自动化只报告，不自行修复。</p></div>
+      <figure class="diagram">
+        <svg viewBox="0 0 1120 240" role="img" aria-label="允许向前部署并阻止静默回退的版本守卫">
+          <title>部署方向守卫</title><rect x="20" y="80" width="230" height="80" rx="14" fill="var(--blue-dim)" stroke="var(--blue)"/><text x="135" y="112" font-size="15" font-weight="700" text-anchor="middle" fill="var(--text)">待部署版本</text><text x="135" y="132" font-size="12" text-anchor="middle" fill="var(--text-dim)">自带版本身份</text><polygon points="330,120 410,60 490,120 410,180" fill="var(--amber-dim)" stroke="var(--amber)"/><text x="410" y="112" font-size="14" font-weight="700" text-anchor="middle" fill="var(--text)">版本</text><text x="410" y="130" font-size="14" font-weight="700" text-anchor="middle" fill="var(--text)">比较</text>
+          <g stroke="var(--text-dim)" stroke-width="2" fill="var(--text-dim)"><line x1="250" y1="120" x2="326" y2="120"/><polygon points="330,120 322,116 322,124"/><line x1="462" y1="82" x2="570" y2="42"/><polygon points="574,40 565,40 569,48"/><line x1="490" y1="120" x2="570" y2="120"/><polygon points="574,120 566,116 566,124"/><line x1="462" y1="158" x2="570" y2="198"/><polygon points="574,200 569,192 565,200"/></g>
+          <g font-size="14" font-weight="700"><rect x="580" y="14" width="520" height="56" rx="12" fill="var(--green-dim)" stroke="var(--green)"/><rect x="580" y="92" width="520" height="56" rx="12" fill="var(--surface2)" stroke="var(--border)"/><rect x="580" y="170" width="520" height="56" rx="12" fill="var(--rose-dim)" stroke="var(--rose)"/><text x="602" y="37" fill="var(--green)">更新 → 部署</text><text x="602" y="57" font-size="12" font-weight="400" fill="var(--text-dim)">向前推进，落地后验证并记录版本</text><text x="602" y="115" fill="var(--text)">相同 → 无需动作</text><text x="602" y="135" font-size="12" font-weight="400" fill="var(--text-dim)">不重复覆盖，也不重复验证</text><text x="602" y="193" fill="var(--rose)">更旧 → 拒绝</text><text x="602" y="213" font-size="12" font-weight="400" fill="var(--text-dim)">关闭式失败；仅人工明确批准的回退可通过</text></g>
+        </svg>
+        <figcaption>这道守卫源自真实教训：一个过时的定时任务曾试图覆盖更新的运行时。如今，版本守卫从结构上检查部署方向。</figcaption>
+      </figure>
+    </section>
+
+    <section class="section-block" aria-labelledby="audience-heading">
+      <div class="section-heading"><div class="label">这对你意味着什么</div><h2 id="audience-heading">两类受众，两组收益</h2><p>同样的五项保证，在不同岗位上体现为不同价值。</p></div>
+      <div class="card-row"><div class="card"><h3>如果你负责产品</h3><ul><li>状态可核对：每个“完成”都有可打开的凭据，而不是模糊感受。</li><li>范围可见：工作被分批，每一批独立落地或失败。</li><li>风险有界：面向客户的环境需要人工批准。</li><li>长项目平稳延续：会话限制带来交接，而不是失忆。</li></ul></div><div class="card"><h3>如果你负责现场部署</h3><ul><li>环境可自描述：每个环境都记录自己运行的准确版本。</li><li>回退必须明确：未经你指名批准，不会发生降级。</li><li>自动化默认只读：定时任务报告差异，不自行“修复”。</li><li>事后可从持久记录和凭据审计全过程。</li></ul></div></div>
+      <div class="card-row"><a class="card" href="./delivery-harness-beginner-guide-cn.html"><div class="label">继续了解</div><h3>入门指南</h3><p>用易懂语言说明完成证据与交接基础，是本页之后最自然的阅读入口。</p></a><a class="card" href="./project-lifecycle-harness-flow-cn.html"><div class="label">继续了解</div><h3>生命周期流程图</h3><p>展开保证 1 背后的端到端流程，从接收请求直到验证并交接。</p></a></div>
+    </section>
+    <footer class="footer"><span>受众页面：<strong>docs/dhf-for-product-and-field-cn.html</strong></span><span><a href="./dhf-for-product-and-field-en.html" hreflang="en">English version</a> · 公开 DHF 参考</span></footer>
+    </div>
+</main>
+
+  <script>
+    (function () {
+      var links = Array.prototype.slice.call(document.querySelectorAll('.dhf-toc a'));
+      if (!links.length || !('IntersectionObserver' in window)) return;
+      var pairs = [];
+      links.forEach(function (link) {
+        var el = document.getElementById(link.getAttribute('href').slice(1));
+        if (el) pairs.push({ el: el, link: link });
+      });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          links.forEach(function (l) { l.classList.remove('is-active'); });
+          var match = pairs.filter(function (p) { return p.el === entry.target; })[0];
+          if (match) match.link.classList.add('is-active');
+        });
+      }, { rootMargin: '-14% 0px -74% 0px' });
+      pairs.forEach(function (p) { observer.observe(p.el); });
+    })();
+  </script>
+</body>
+</html>

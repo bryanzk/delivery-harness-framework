@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-dhf-palette="warm">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DHF 的上下文工程：建立一条可治理的上下文供应链</title>
+  <meta name="description" content="DHF 如何把可信来源、Session Bearing、权限守卫、执行证据和 checkpoint 组织成一条可治理的上下文供应链。">
+  <link rel="canonical" href="https://deliveryharness.com/dhf-context-engineering-cn.html">
+  <link rel="alternate" hreflang="en" href="https://deliveryharness.com/dhf-context-engineering-en.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://deliveryharness.com/dhf-context-engineering-cn.html">
+  <link rel="alternate" hreflang="x-default" href="https://deliveryharness.com/dhf-context-engineering-en.html">
+  <meta property="og:title" content="DHF 的上下文工程：建立一条可治理的上下文供应链">
+  <meta property="og:description" content="DHF 如何把可信来源、Session Bearing、权限守卫、执行证据和 checkpoint 组织成一条可治理的上下文供应链。">
+  <meta property="og:url" content="https://deliveryharness.com/dhf-context-engineering-cn.html">
+  <meta property="og:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <meta property="og:image:alt" content="Delivery Harness Framework — from ambiguous requests to verifiable delivery">
+  <meta property="og:locale" content="zh_CN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="DHF 的上下文工程：建立一条可治理的上下文供应链">
+  <meta name="twitter:description" content="DHF 如何把可信来源、Session Bearing、权限守卫、执行证据和 checkpoint 组织成一条可治理的上下文供应链。">
+  <meta name="twitter:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650;9..144,760&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --font-body: 'Atkinson Hyperlegible', Verdana, sans-serif; --font-display: 'Fraunces', Georgia, serif; --font-mono: 'IBM Plex Mono', monospace; --bg: #f7f4ec; --surface: #fffdf8; --surface2: #ebe6da; --border: rgba(51,42,33,.14); --text: #231f1a; --text-dim: #665f55; --green: #147a62; --green-dim: rgba(20,122,98,.11); --amber: #a15f22; --amber-dim: rgba(161,95,34,.12); --rose: #a9475b; --rose-dim: rgba(169,71,91,.10); --blue: #2f6f92; --blue-dim: rgba(47,111,146,.10); --shadow: 0 18px 44px rgba(51,42,33,.10), 0 2px 10px rgba(51,42,33,.06); }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: var(--text); font-family: var(--font-body); background: var(--bg); overflow-wrap: break-word; }
+    .wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 24px; }
+    .wrap > * { min-width: 0; }
+    .hero { min-height: 390px; display: grid; align-content: center; padding: clamp(28px,5vw,58px); background: color-mix(in srgb,var(--surface) 88%,var(--green) 12%); border: 1px solid color-mix(in srgb,var(--border) 70%,var(--green) 30%); border-radius: 22px; box-shadow: var(--shadow); }
+    .eyebrow,.label,.tag,.meta { font-family: var(--font-mono); letter-spacing: .1em; text-transform: uppercase; }
+    .eyebrow { margin-bottom: 18px; color: var(--green); font-size: 13px; font-weight: 600; }
+    h1 { max-width: 980px; margin: 0; font-family: var(--font-display); font-size: clamp(38px,5.4vw,70px); line-height: .98; }
+    .lead { max-width: 900px; margin: 24px 0 0; color: var(--text-dim); font-size: clamp(18px,2.2vw,24px); line-height: 1.55; }
+    .strip { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px; background: color-mix(in srgb,var(--surface) 76%,transparent); border: 1px solid var(--border); border-radius: 16px; }
+    .tag { display: inline-flex; align-items: center; min-height: 34px; padding: 7px 12px; color: var(--green); background: var(--green-dim); border: 1px solid color-mix(in srgb,var(--green) 24%,transparent); border-radius: 999px; font-size: 11px; text-decoration: none; }
+    .section-block { display: grid; gap: 16px; padding-top: 6px; }
+    .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+    .section-heading h2 { margin: 0; font-family: var(--font-display); font-size: clamp(30px,3.4vw,46px); line-height: 1; }
+    .section-heading p { max-width: 580px; margin: 0; color: var(--text-dim); line-height: 1.55; }
+    .label { margin-bottom: 10px; color: var(--amber); font-size: 11px; font-weight: 600; }
+    .card-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+    .card-grid.four { grid-template-columns: repeat(4,minmax(0,1fr)); }
+    .card { min-width: 0; padding: 22px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 8px 26px rgba(51,42,33,.06); }
+    .card h3 { margin: 0 0 10px; font-family: var(--font-display); font-size: 25px; line-height: 1.08; }
+    .card p,.card li { color: var(--text-dim); font-size: 15.5px; line-height: 1.58; }
+    .card p { margin: 0; }
+    .card ul { margin: 0; padding-left: 20px; }
+    .supply-chain { display: grid; grid-template-columns: repeat(7,minmax(120px,1fr)); gap: 10px; padding: 0; list-style: none; }
+    .supply-chain li { position: relative; min-width: 0; padding: 18px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+    .supply-chain li:not(:last-child)::after { content: "→"; position: absolute; right: -10px; top: 50%; z-index: 2; color: var(--green); font-weight: 700; transform: translate(50%,-50%); }
+    .supply-chain strong { display: block; margin-bottom: 8px; font-size: 15px; }
+    .supply-chain span { color: var(--text-dim); font-size: 13px; line-height: 1.4; }
+    .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; }
+    table { width: 100%; border-collapse: collapse; }
+    th,td { padding: 14px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); line-height: 1.5; }
+    th { color: var(--green); font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+    tr:last-child td { border-bottom: 0; }
+    .primitive-table { min-width: 760px; }
+    code { font-family: var(--font-mono); font-size: .9em; }
+    .callout { padding: 20px 24px; background: color-mix(in srgb,var(--surface) 78%,var(--blue) 22%); border: 1px solid color-mix(in srgb,var(--border) 65%,var(--blue) 35%); border-radius: 16px; line-height: 1.6; }
+    [data-capability-state] { border-width: 2px; }
+    [data-capability-state="current"] { border-color: color-mix(in srgb,var(--green) 55%,var(--border)); }
+    [data-capability-state="planned"] { border-style: dashed; border-color: color-mix(in srgb,var(--amber) 60%,var(--border)); }
+    .state { display: inline-block; margin-bottom: 12px; padding: 5px 8px; border-radius: 999px; font: 600 10px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+    .state.current { color: var(--green); background: var(--green-dim); }
+    .state.planned { color: var(--amber); background: var(--amber-dim); }
+    .footer { display: flex; justify-content: space-between; gap: 16px; padding-top: 18px; color: var(--text-dim); border-top: 1px solid var(--border); font: 12px/1.5 var(--font-mono); }
+    .footer a { color: var(--green); }
+    @media (max-width: 960px) { .supply-chain { grid-template-columns: 1fr; } .supply-chain li:not(:last-child)::after { content: "↓"; right: 50%; top: auto; bottom: -11px; transform: translate(50%,50%); } .card-grid.four { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+    @media (max-width: 760px) { .hero { min-height: 0; } .card-grid,.card-grid.four { grid-template-columns: 1fr; } .section-heading,.footer { align-items: start; flex-direction: column; } }
+  </style>
+  <link rel="stylesheet" href="./dhf-site-status.css?v=20261127a">
+</head>
+<body>
+  <a class="dhf-skip" href="#dhf-main">跳到正文</a>
+<nav class="dhf-nav" aria-label="站点导航">
+    <a class="dhf-nav-home" href="./index-zh.html">DHF</a>
+    <div class="dhf-nav-links">
+        <a href="./index-zh.html">首页</a>
+        <a href="./delivery-harness-beginner-guide-cn.html">新手指南</a>
+        <a href="./dhf-memory-map.html">记忆地图</a>
+        <a href="./dhf-context-engineering-cn.html" aria-current="page">上下文工程</a>
+        <a href="./project-lifecycle-harness-flow-cn.html">生命周期</a>
+        <a href="./dhf-governance-decision-flow-cn.html">治理判定</a>
+        <a href="./dhf-value-evidence-cn.html">证据</a><a href="./dhf-architecture-status-cn.html">架构状态</a>
+    </div>
+    <a class="dhf-nav-lang" href="./dhf-context-engineering-en.html" lang="en" hreflang="en">English</a>
+  </nav>
+  <main id="dhf-main" class="wrap dhf-has-toc">
+    <nav class="dhf-toc" aria-label="本页目录"><div class="dhf-toc-title">本页目录</div><a href="#finite-box">有限容器</a><a href="#inputs">三个输入</a><a href="#overview">供应链</a><a href="#primitives">原语选择</a><a href="#memory">记忆边界</a><a href="#boundaries">能力边界</a></nav>
+    <div class="dhf-col">
+      <aside class="dhf-status-bar" data-dhf-status="2026-12-03" aria-label="当前 DHF 状态"><strong>架构状态 · 2026-12-09</strong><span>本页解释设计；源码、运行时、公开页面和独立核心仍分别判定。</span><a href="./dhf-architecture-status-cn.html">查看当前状态</a></aside>
+      <section class="hero"><div class="eyebrow">DHF / Context Engineering</div><h1>建立一条可治理的<br>上下文供应链。</h1><p class="lead">智能体失败，很多时候不是模型能力不足，而是它在错误的时间使用了错误、过期或未经授权的上下文。DHF 不追求让智能体知道一切，而是让它只获得当前工作需要的可信事实，并说明这些事实允许它做什么。</p></section>
+      <nav class="strip" data-dhf-path-links aria-label="学习路径"><a class="tag" href="./dhf-memory-map.html">上一篇：记忆地图</a><a class="tag" href="./project-lifecycle-harness-flow-cn.html">下一篇：生命周期</a><a class="tag" href="./dhf-architecture-status-cn.html">当前状态</a><a class="tag" href="./dhf-context-engineering-en.html" hreflang="en">English</a></nav>
+
+      <section id="finite-box" class="section-block"><div class="section-heading"><div><div class="label">Chapter 1 · finite box</div><h2>上下文是有限的工作容器</h2></div><p>所有预先加载的说明都会占用任务本可用于推理、证据和决策的空间。</p></div>
+        <div class="card-grid"><div class="card"><h3>容量有限</h3><p>更长的 prompt 不会创造更大的工作空间；预置内容和当前任务共用同一个有限容器。</p></div><div class="card"><h3>相关性保护质量</h3><p>即使每条信息都正确，无关内容仍会降低检索和决策质量。</p></div></div>
+        <div class="callout"><strong>治理原则：</strong>当前任务不需要的信息，不应提前支付上下文成本。</div>
+      </section>
+
+      <section id="inputs" class="section-block"><div class="section-heading"><div><div class="label">Chapter 2 · required inputs</div><h2>三个输入让上下文真正可用</h2></div><p>有效上下文同时需要可达范围、组织专有知识，以及按需送达信息的机制。</p></div>
+        <div class="card-grid"><div class="card"><h3>Access</h3><p>智能体可以访问哪些仓库、系统、文件和服务，以及访问必须在哪里停止。</p></div><div class="card"><h3>Institutional Knowledge</h3><p>组织知道、模型却不会自然知道的术语、决策、所有权和运营约束。</p></div><div class="card"><h3>Tooling</h3><p>让正确的信息在正确事件或任务阶段进入，而不是常驻每一次 prompt。</p></div></div>
+      </section>
+
+      <section id="overview" class="section-block"><div class="section-heading"><div><div class="label">Chapter 3 · governed supply chain</div><h2>信息从事实进入行动，再回到事实</h2></div><p>选择可信事实、恢复位置、说明档位与阶段、观察压力、约束行动，并保留真实结果。</p></div>
+        <ol class="supply-chain" data-dhf-chain="canonical" aria-label="Canonical DHF context supply chain"><li data-dhf-chain-step><strong>Trusted Sources</strong><span>规则、索引、ADR、源码和状态</span></li><li data-dhf-chain-step><strong>Session Bearing</strong><span>恢复当前位置</span></li><li data-dhf-chain-step><strong>Prompt Shaping</strong><span>说明 owner 设定的档位和阶段</span></li><li data-dhf-chain-step><strong>Context Pressure</strong><span>观察 compaction；目前没有信号</span></li><li data-dhf-chain-step><strong>PreTool Guard</strong><span>检查目标、档位和阶段</span></li><li data-dhf-chain-step><strong>PostTool Evidence</strong><span>记录实际结果</span></li><li data-dhf-chain-step><strong>Checkpoint</strong><span>形成下一轮上下文</span></li></ol>
+        <div class="callout"><strong>核心原则：</strong>聊天历史提供线索，但不能单独构成事实；恢复出的历史状态也不能自动成为新的执行授权。</div>
+      </section>
+
+      <section id="primitives" class="section-block"><div class="section-heading"><div><div class="label">Chapter 4 · primitive selection</div><h2>选择按时送达上下文的最小原语</h2></div><p>按触发方式和上下文成本选择，不按新奇程度选择。</p></div>
+        <div class="table-wrap"><table class="primitive-table"><thead><tr><th>Primitive</th><th>Use when</th><th>Context cost</th><th>DHF role</th></tr></thead><tbody><tr><td><strong>Hook</strong></td><td>事件需要判断信息是否相关</td><td>只在相关时支付</td><td>Guard、Evidence、Bearing</td></tr><tr><td><strong>Skill</strong></td><td>当前任务需要完整专业指导</td><td>描述常驻，正文按需加载</td><td>专业工作流</td></tr><tr><td><strong>Sub-agent</strong></td><td>工作需要独立推理窗口</td><td>父 agent 只接收紧凑结果</td><td>隔离研究或评审</td></tr><tr><td><strong>MCP/Tool</strong></td><td>工作需要外部能力</td><td>名称和 schema 消耗上下文</td><td>受权限治理的执行</td></tr></tbody></table></div>
+        <div class="callout"><strong>推荐顺序：</strong>Existing CLI or script → Skill；event-driven feedback → Hook；independent reasoning → Sub-agent；cross-client external capability → MCP。</div>
+      </section>
+
+      <section id="memory" class="section-block"><div class="section-heading"><div><div class="label">Chapter 5 · memory boundary</div><h2>Memory 不是受治理的 Context</h2></div><p>历史线索只有经过来源、时机、新鲜度和权限选择，才能成为当前任务的有效上下文。</p></div>
+        <div class="card-grid"><div class="card"><h3>Memory</h3><p>模型整理的历史线索，可用于查找，但不是授权事实面。</p></div><div class="card"><h3>Context</h3><p>按来源、时机、新鲜度和权限为当前任务选择的信息。</p></div><div class="card"><h3>Checkpoint</h3><p>包含边界和下一安全动作的耐久、可恢复任务状态。</p></div><div class="card"><h3>Evidence</h3><p>实际执行结果的记录，提供足以核验声明的细节。</p></div></div>
+      </section>
+
+      <section id="sources" class="section-block"><div class="section-heading"><div><div class="label">01 · 建立可信输入</div><h2>先定义什么算上下文</h2></div><p>不同信息拥有不同稳定性、用途和可信度，不能堆进一个不断增长的 prompt。</p></div>
+        <div class="table-wrap"><table><thead><tr><th>上下文类型</th><th>主要载体</th><th>回答的问题</th></tr></thead><tbody><tr><td>稳定规则</td><td><code>AGENTS.md</code></td><td>智能体必须遵守什么</td></tr><tr><td>仓库地图</td><td><code>docs/repo-index.md</code></td><td>到哪里查找事实</td></tr><tr><td>业务语言</td><td><code>CONTEXT.md</code></td><td>术语应该如何理解</td></tr><tr><td>当前状态</td><td>Harness state</td><td>任务现在做到哪里</td></tr><tr><td>决策依据</td><td>Requirements、ADR、contracts</td><td>为什么选择这条路径</td></tr><tr><td>真实实现</td><td>Git、源码、测试</td><td>当前实现是什么</td></tr><tr><td>执行证据</td><td>本地 evidence</td><td>实际发生了什么</td></tr><tr><td>聊天历史</td><td>最低优先级提示</td><td>从哪里继续查找</td></tr></tbody></table></div>
+        <div class="card-grid"><div class="card"><h3>明确来源顺序</h3><p>仓库规则 → 低 token 索引 → 术语合同 → 当前状态 → 决策合同 → 源码与 Git → 本地 evidence → 聊天历史。</p></div><div class="card"><h3>保留冲突</h3><p>耐久来源冲突时，不选择“看起来合理”的一边。影响架构、数据、安全或发布的冲突必须进入 ADR 或 architecture checkpoint。</p></div></div>
+      </section>
+
+      <section id="bearing" class="section-block"><div class="section-heading"><div><div class="label">02 · 恢复当前位置</div><h2>Session Bearing 是业务导航卡</h2></div><p>中断后最危险的不是忘记一段文字，而是失去阶段、边界、所有权和下一步方位。</p></div>
+        <div class="card-grid four"><div class="card"><h3><code>phase</code></h3><p>研究、规划、开发、验证、发布或交接。</p></div><div class="card"><h3><code>next_safe_task</code></h3><p>不需要猜测即可执行的下一项动作。</p></div><div class="card"><h3><code>boundary_verdict</code></h3><p>当前状态和证据是否足以继续。</p></div><div class="card"><h3><code>dirty_status</code></h3><p>工作区是否有未归属或未验证的修改。</p></div></div>
+        <div class="callout"><strong>恢复事实不等于恢复权限。</strong>Recovery 可以说明上次做到哪里，但不能自动授权远端访问、生产修改、发布、受保护目录写入或失败外部动作的重试。</div>
+        <div class="card-grid"><div class="card"><h3>找不到就不猜</h3><p>状态缺失、格式损坏、验证时间不明或工作区不可判定时，返回 <code>unknown</code>；需要执行权限时，unknown 按不安全处理。</p></div><div class="card"><h3>少而可信</h3><p>只注入当前任务需要的阶段、已确认事实、阻塞项和下一安全动作，不复制完整聊天或状态日志。</p></div></div>
+      </section>
+
+      <section id="permission" class="section-block"><div class="section-heading"><div><div class="label">03 · 约束行动</div><h2>上下文不只是参考，也是控制输入</h2></div><p>有些上下文在工具调用之前由程序读取，有些只有模型在读。这个区别决定了哪些是强制，哪些只是建议。</p></div>
+        <div class="card-grid"><div class="card"><h3>Prompt Shaping</h3><p>提问前的 hook 读 owner 设定的档位（<code>light</code>、<code>standard</code>、<code>governed</code>），加上固定的句子：<code>governed</code> 说明档位和阶段，<code>standard</code> 只说明档位，<code>light</code> 什么都不加。它不选档位，不读提示词文本，也不强制任何事：拦截只在守卫里。在参考机器上，owner 已经把它关掉。</p></div><div class="card"><h3>Context Pressure</h3><p>设计目标是观察宿主报告的 compaction，token 数据拿不到时报告 unknown。在参考机器上，这个探针到目前为止没有一次得出结论，所以现在它不提供任何信号。</p></div><div class="card"><h3>PreTool Guard</h3><p>在结构化的文件调用之前，守卫读取目标路径，以及 owner 为工作区设定的档位。governed 档下还读取已声明的阶段和工作区根目录。它不读 lane、风险等级和授权记录。governed 档下，它检查命令文本里有没有受保护的路径；阶段不许写时，还拦截文字上看得出写文件的 shell 命令。写文件的工具调用还按目标文件所在的工作区判断。</p></div><div class="card"><h3>PostTool Evidence</h3><p>在执行后记录实际运行了什么。阻断会另外留一条带原因代码的记录。影响决策的 evidence 与普通 routine evidence 分开。</p></div></div>
+      </section>
+
+      <section id="continuity" class="section-block"><div class="section-heading"><div><div class="label">04 · 形成下一轮</div><h2>实际结果必须离开聊天</h2></div><p>经过验证的阶段、变更、阻塞和 next safe task 进入 checkpoint，下一次会话从耐久事实恢复。</p></div>
+        <div class="card-grid"><div class="card"><h3>Checkpoint</h3><p>保存任务阶段、验证证据、剩余风险和下一安全动作；它是恢复输入，不是 commit 的别名。</p></div><div class="card"><h3>多智能体隔离</h3><p>每个 agent 都需要明确 ownership、scope 和证据边界。共享仓库不等于共享写入权。</p></div><div class="card"><h3>Freshness</h3><p>新 commit、相关源码变化或新的外部状态会使旧证据失效。历史 green 不能支撑新的完成声明。</p></div><div class="card"><h3>闭环</h3><p>来源 → Bearing → Guard → 执行 → Evidence → Checkpoint → 新的 Bearing。</p></div></div>
+      </section>
+
+      <section id="boundaries" class="section-block"><div class="section-heading"><div><div class="label">Chapter 6 · capability boundary</div><h2>当前能力与路线图分开陈述</h2></div><p>本页解释设计，不替代当前源码、运行时或生产状态证明；实时状态以架构状态页和新鲜验证为准。</p></div>
+        <div class="card-grid"><div class="card" data-capability-state="current"><span class="state current">Current</span><h3>当前供应链</h3><ul><li>Source ordering</li><li>Session Bearing</li><li>Prompt Shaping</li><li>PreTool Guard</li><li>PostTool Evidence</li><li>Checkpoint / Recovery</li></ul><p class="meta">各宿主的状态见<a href="./dhf-architecture-status-cn.html#hosts">状态页</a>；在参考机器上，Prompt Shaping 是关闭的，Context Pressure 没有信号</p></div><div class="card" data-capability-state="planned"><span class="state planned">Planned</span><h3>下一阶段</h3><ul><li>Tighter immediate feedback loops</li><li>Context budgets</li><li>Access catalogs</li><li>Fleet and attention views</li></ul><p class="meta">路线图不是已实现声明</p></div></div>
+        <div class="callout"><strong>发布边界：</strong>公开文档可用不等于本机运行时已激活；源码已实现不等于生产已经强制；HTTP 200 也不等于客户采用或商业验证。</div>
+      </section>
+
+      <footer class="footer"><span>Context Engineering：<strong>docs/dhf-context-engineering-cn.html</strong></span><span><a href="./dhf-context-engineering-en.html" hreflang="en">English version</a> · <a href="./dhf-architecture-status-cn.html">当前架构状态</a></span></footer>
+    </div>
+  </main>
+</body>
+</html>

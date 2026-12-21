@@ -24,7 +24,6 @@ def write_site(root: Path, pages: dict[str, str], cname: str = "deliveryharness.
 
 
 class SiteCheckTest(unittest.TestCase):
-    @unittest.skipUnless((ROOT / "site").is_dir(), "site/ is not imported yet")
     def test_published_site_passes(self):
         """A failure names the page and the broken link or missing field: fix it in site/."""
         code, out, err = run([sys.executable, str(SCRIPTS / "check_site.py")])
@@ -88,6 +87,19 @@ class SiteImportTest(unittest.TestCase):
             self.assertIn(f'href="https://github.com/bryanzk/MyCodexEnv/blob/{commit}/docs/notes.md#top"',
                           files["index.html"].decode())
             self.assertIn('href="./a.html"', files["index.html"].decode())
+
+    def test_points_case_links_at_neutral_aliases_and_replaces_names(self):
+        q = "Ship" + "Q"
+        page = (f'<a href="./{q.lower()}-dhf-safe-controlled-recovery-en.html#step">r</a>'
+                f'<p>06 · {q} rollback</p><footer>Published by {"Ship" + "AI"}.ca</footer>')
+        out = import_site.neutralize("p.html", page)
+        self.assertIn(f'href="{import_site.CASES_BASE}case-controlled-recovery-en.html#step"', out)
+        self.assertIn("06 · Freight-quote rollback", out)
+        self.assertIn("Public DHF reference", out)
+
+    def test_stops_when_a_forbidden_name_is_left(self):
+        with self.assertRaises(import_site.ImportError_):
+            import_site.neutralize("p.html", "<p>" + "Ship" + "Q" + " is new</p>")
 
     def test_rejects_an_exclusion_that_names_no_file(self):
         with tempfile.TemporaryDirectory() as tmp:

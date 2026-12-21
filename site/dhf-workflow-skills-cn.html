@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-dhf-palette="warm">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DHF 工作流程 Skill 矩阵</title>
+  <meta name="description" content="本页把当前 DHF 工作流程拆成逐步矩阵：每一步使用哪些 Skill、这些 Skill 具体做什么，并附上对应的 GitHub 源码链接。">
+  <link rel="canonical" href="https://deliveryharness.com/dhf-workflow-skills-cn.html">
+  <link rel="alternate" hreflang="en" href="https://deliveryharness.com/dhf-workflow-skills-en.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://deliveryharness.com/dhf-workflow-skills-cn.html">
+  <link rel="alternate" hreflang="x-default" href="https://deliveryharness.com/dhf-workflow-skills-en.html">
+  <meta property="og:title" content="DHF 工作流程 Skill 矩阵">
+  <meta property="og:description" content="本页把当前 DHF 工作流程拆成逐步矩阵：每一步使用哪些 Skill、这些 Skill 具体做什么，并附上对应的 GitHub 源码链接。">
+  <meta property="og:url" content="https://deliveryharness.com/dhf-workflow-skills-cn.html">
+  <meta property="og:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <meta property="og:image:alt" content="Delivery Harness Framework — from ambiguous requests to verifiable delivery">
+  <meta property="og:locale" content="zh_CN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="DHF 工作流程 Skill 矩阵">
+  <meta name="twitter:description" content="本页把当前 DHF 工作流程拆成逐步矩阵：每一步使用哪些 Skill、这些 Skill 具体做什么，并附上对应的 GitHub 源码链接。">
+  <meta name="twitter:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650;9..144,760&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-body: 'Atkinson Hyperlegible', Verdana, sans-serif;
+      --font-display: 'Fraunces', Georgia, serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+      --bg: #fbf7ef;
+      --surface: #fffdf8;
+      --surface-strong: #efe6d9;
+      --border: rgba(67, 46, 31, 0.14);
+      --text: #251d18;
+      --dim: #6d5f55;
+      --green: #147a62;
+      --amber: #a35d22;
+      --blue: #2f6f92;
+      --rose: #b9475b;
+      --shadow: 0 18px 42px rgba(67, 46, 31, 0.10);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #15120f;
+        --surface: #211c18;
+        --surface-strong: #2d261f;
+        --border: rgba(255, 239, 218, 0.14);
+        --text: #f6eee3;
+        --dim: #b8aa9a;
+        --green: #5cd0b2;
+        --amber: #f3b36b;
+        --blue: #91c8e6;
+        --rose: #f095a5;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: var(--font-body);
+      background:
+        linear-gradient(135deg, transparent 0 26px, rgba(67, 46, 31, 0.08) 27px, transparent 28px),
+        radial-gradient(circle at 12% 10%, color-mix(in srgb, var(--green) 18%, transparent), transparent 36%),
+        radial-gradient(circle at 88% 24%, color-mix(in srgb, var(--amber) 16%, transparent), transparent 34%),
+        var(--bg);
+      background-size: 44px 44px, auto, auto, auto;
+      padding: 38px;
+      overflow-wrap: break-word;
+    }
+
+    a { color: inherit; }
+    .wrap { max-width: 1220px; margin: 0 auto; display: grid; gap: 24px; }
+    .hero, .panel, .stage { border: 1px solid var(--border); box-shadow: var(--shadow); }
+
+    .hero {
+      display: grid;
+      gap: 22px;
+      padding: clamp(30px, 5vw, 58px);
+      border-radius: 24px;
+      background: color-mix(in srgb, var(--surface) 88%, var(--green) 12%);
+    }
+
+    .eyebrow, .tag, .label, .source-link, .step-number {
+      font-family: var(--font-mono);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow { color: var(--green); font-size: 13px; font-weight: 600; }
+    h1, h2, h3 { font-family: var(--font-display); letter-spacing: 0; }
+    h1 { max-width: 920px; margin: 0; font-size: clamp(42px, 6vw, 82px); line-height: 0.95; }
+    .lead { max-width: 850px; margin: 0; color: var(--dim); font-size: clamp(18px, 2.1vw, 24px); line-height: 1.52; }
+
+    .links { display: flex; flex-wrap: wrap; gap: 10px; }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      color: var(--green);
+      background: color-mix(in srgb, var(--surface) 76%, var(--green) 12%);
+      border: 1px solid color-mix(in srgb, var(--green) 28%, transparent);
+      font-size: 11px;
+      text-decoration: none;
+    }
+
+    .panel {
+      display: grid;
+      gap: 12px;
+      padding: 22px;
+      border-radius: 18px;
+      background: color-mix(in srgb, var(--surface) 86%, transparent);
+    }
+
+    .panel h2 { margin: 0; font-size: clamp(28px, 3vw, 42px); line-height: 1; }
+    .panel p { margin: 0; color: var(--dim); line-height: 1.55; }
+
+    .stage-list { display: grid; gap: 16px; }
+    .stage {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 18px;
+      padding: 18px;
+      border-radius: 20px;
+      background: var(--surface);
+    }
+
+    .stage-head {
+      display: grid;
+      align-content: start;
+      gap: 10px;
+      padding: 18px;
+      border-radius: 14px;
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+    }
+
+    .step-number { color: var(--amber); font-size: 11px; font-weight: 700; }
+    .stage-head h3 { margin: 0; font-size: 26px; line-height: 1.02; overflow-wrap: anywhere; }
+    .stage-head p { margin: 0; color: var(--dim); line-height: 1.45; font-size: 14px; }
+
+    .skills {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .skill {
+      min-width: 0;
+      display: grid;
+      gap: 10px;
+      padding: 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--surface) 94%, var(--blue) 6%);
+    }
+
+    .skill strong { font-size: 18px; line-height: 1.2; }
+    .skill p { margin: 0; color: var(--dim); line-height: 1.5; }
+    .source-link { color: var(--blue); font-size: 11px; font-weight: 700; text-decoration: none; }
+    .source-link:hover { text-decoration: underline; }
+
+    .label { color: var(--rose); font-size: 11px; font-weight: 700; }
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      color: var(--dim);
+      border-top: 1px solid var(--border);
+      padding-top: 18px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 860px) {
+      body { padding: 18px; }
+      .stage { grid-template-columns: 1fr; }
+      .skills { grid-template-columns: 1fr; }
+      .footer { flex-direction: column; }
+    }
+  </style>
+  <link rel="stylesheet" href="./dhf-site-status.css?v=20261127a">
+</head>
+<body>
+  <a class="dhf-skip" href="#dhf-main">跳到正文</a>
+<nav class="dhf-nav" aria-label="站点导航">
+    <a class="dhf-nav-home" href="./index-zh.html">DHF</a>
+    <div class="dhf-nav-links">
+        <a href="./index-zh.html">首页</a>
+        <a href="./delivery-harness-beginner-guide-cn.html">新手指南</a>
+        <a href="./dhf-memory-map.html">记忆地图</a>
+        <a href="./dhf-context-engineering-cn.html">上下文工程</a>
+        <a href="./project-lifecycle-harness-flow-cn.html">生命周期</a>
+        <a href="./dhf-governance-decision-flow-cn.html">治理判定</a>
+        <a href="./dhf-value-evidence-cn.html">证据</a><a href="./dhf-architecture-status-cn.html">架构状态</a>
+    </div>
+    <a class="dhf-nav-lang" href="./dhf-workflow-skills-en.html" lang="en" hreflang="en">English</a>
+  </nav>
+  <main id="dhf-main" class="wrap dhf-has-toc">
+  <nav class="dhf-toc" aria-label="本页目录">
+    <div class="dhf-toc-title">本页目录</div>
+    <a href="#recover">恢复与路由</a>
+    <a href="#requirements">需求澄清</a>
+    <a href="#planning">计划锁定</a>
+    <a href="#development">开发实现</a>
+    <a href="#validation">验证证据</a>
+    <a href="#review">Review 与 QA</a>
+    <a href="#committee">委员会循环</a>
+    <a href="#ship">发布与部署</a>
+    <a href="#handoff">交接与学习</a>
+    <a href="#docs">文档发布</a>
+  </nav>
+  <div class="dhf-col">
+    <aside class="dhf-status-bar" data-dhf-status="2026-12-03" aria-label="DHF 当前状态">
+      <strong>架构状态 · 2026-12-09</strong>
+      <span>仓库源码、当前运行态、公开站点与独立核心分别判定。</span>
+      <a href="./dhf-architecture-status-cn.html">查看当前状态</a>
+    </aside>
+    <section class="hero">
+      <div class="eyebrow">Delivery Harness Framework / Skill Inventory</div>
+      <h1>DHF 每一步由哪些 Skill 接管。</h1>
+      <p class="lead">本页把当前 DHF 工作流程拆成逐步矩阵：每一步使用哪些 Skill、这些 Skill 具体做什么，并附上对应的 GitHub 源码链接。</p>
+      <nav class="links" aria-label="相关页面">
+        <a class="tag" href="./dhf-workflow-skills-en.html" hreflang="en">English version</a>
+        <a class="tag" href="./index-zh.html">中文入口</a>
+        <a class="dhf-xlang tag" href="./lifecycle-skill-routing-en.html" hreflang="en" data-lang="EN">文字路由规范</a>
+        <a class="tag" href="https://github.com/bryanzk/MyCodexEnv/tree/main/codex/skills">GitHub 全部 Skills</a>
+      </nav>
+    </section>
+
+    <section class="panel">
+      <div class="label">How to read this</div>
+      <h2>DHF 先路由，再委托给专用 Skill。</h2>
+      <p>生命周期路由器负责恢复持久状态、判断阶段和 execution lane、选择专用工作流。Helper scripts 负责验证 requirements、agent plan、evidence 和 checkpoint；本页聚焦 Skill，因为它们定义每个阶段中 agent 应该怎样行动。</p>
+    </section>
+
+    <section class="stage-list" aria-label="DHF 工作流程 Skill 矩阵">
+      <article class="stage">
+        <div class="stage-head">
+          <div class="step-number">Step 01</div>
+          <h3 id="recover">恢复与路由</h3>
+          <p>从 repo 持久状态启动或恢复复杂任务，然后选择下一步工作流。</p>
+        </div>
+        <div class="skills">
+          <div class="skill"><strong>delivery-harness-framework</strong><p>读取 repo 指南、恢复当前阶段、分类生命周期、选择下一步 skill/helper，并明确验证证据门槛。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/delivery-harness-framework/SKILL.md">GitHub 源码</a></div>
+          <div class="skill"><strong>project lifecycle harness</strong><p>repo-specific lifecycle adapter 示例。已知项目需要业务路径、本地命令、fixtures 或部署边界时，由它接管。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/tree/main/codex/skills">GitHub 源码</a></div>
+        </div>
+      </article>
+
+      <article class="stage">
+        <div class="stage-head">
+          <div class="step-number">Step 02</div>
+          <h3 id="requirements">需求澄清</h3>
+          <p>把模糊目标变成成功标准、范围、约束和可作为 source of truth 的材料。</p>
+        </div>
+        <div class="skills">
+          <div class="skill"><strong>planner</strong><p>分析复杂需求、架构上下文、任务拆解与风险，在改代码前把问题边界理清。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/planner/SKILL.md">GitHub 源码</a></div>
+          <div class="skill"><strong>req-to-dev</strong><p>把需求或原则文档转成可执行开发包，包括计划、安全网、契约、验收测试和 owner 分工。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/req-to-dev/SKILL.md">GitHub 源码</a></div>
+          <div class="skill"><strong>to-spec</strong><p>把当前对话整理成 spec 并发布到 issue tracker，同时保留 DHF 的 source-of-truth、lane 和验证边界。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/to-spec/SKILL.md">GitHub 源码</a></div>
+        </div>
+      </article>
+
+      <article class="stage">
+        <div class="stage-head">
+          <div class="step-number">Step 03</div>
+          <h3 id="planning">计划锁定</h3>
+          <p>在进入实现前锁定产品、工程、设计和执行顺序。</p>
+        </div>
+        <div class="skills">
+          <div class="skill"><strong>delivery-harness-framework</strong><p>当 durable sources 冲突时，DHF 拥有 architecture alignment checkpoint：先比较产品、流程、组件、数据归属、lane、安全、切片和 handoff state，再进入编辑。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/delivery-harness-framework/SKILL.md">GitHub 源码</a></div>
+          <div class="skill"><strong>codebase-design</strong><p>给深模块设计一套共同用语：接口要小，边界要清楚，行为放在该放的地方。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/codebase-design/SKILL.md">GitHub 源码</a></div>
+          <div class="skill"><strong>grilling</strong><p>追问一个计划、决定或产品想法，直到范围、用户价值和每个未决分支都说清楚。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/grilling/SKILL.md">GitHub 源码</a></div>
+          <div class="skill"><strong>critique</strong><p>从 UX 角度评估设计：视觉层级、信息架构和设计验收标准。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/critique/SKILL.md">GitHub 源码</a></div>
+          <div class="skill"><strong>task-flow-orchestrator</strong><p>为复杂任务安排执行顺序，把 Karpathy 思考、规划、TDD 和验证组合成可执行流程。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/task-flow-orchestrator/SKILL.md">GitHub 源码</a></div>
+          <div class="skill"><strong>planner / prototype route</strong><p>throwaway prototype 只用于回答一个明确的数据模型、状态机、模块接口或 UI 问题；结束后删除原型或把结论写入 durable decision。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/planner/SKILL.md">GitHub 源码</a></div>
+        </div>
+      </article>
+
+      <article class="stage">
+        <div class="stage-head">
+          <div class="step-number">Step 04</div>
+          <h3 id="development">开发实现</h3>
+          <p>在文件/模块范围明确后，按风险选择测试优先或验收优先的实现路径。</p>
+        </div>
+        <div class="skills">
+          <div class="skill"><strong>tdd-guide</strong><p>对功能、bug 修复、重构和核心业务逻辑执行 RED -> GREEN -> REFACTOR。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/tdd-guide/SKILL.md">GitHub 源码</a></div>
+          <div class="skill"><strong>atdd-guide</strong><p>从业务可读的验收场景开始，用可执行规格驱动实现和生产级验证。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/atdd-guide/SKILL.md">GitHub 源码</a></div>
+          <div class="skill"><strong>diagnosing-bugs</strong><p>遇到 bug、错误输出、断裂的 UI flow 或原因不明时，先建立可运行的 feedback loop，再动手修。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/diagnosing-bugs/SKILL.md">GitHub 源码</a></div>
+        </div>
+      </article>
+
+      <article class="stage">
+        <div class="stage-head">
+          <div class="step-number">Step 05</div>
+          <h3 id="validation">验证证据</h3>
+          <p>用 fresh command evidence 证明代码、文档或配置修改真的可用。</p>
+        </div>
+        <div class="skills">
+          <div class="skill"><strong>principle-prove-it-works</strong><p>宣布完成之前，检查真实的产物，不用替代品。来自 pstack（MIT），由用户运行。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/principle-prove-it-works/SKILL.md">GitHub 源码</a></div><div class="skill"><strong>create-verification-skill</strong><p>生成一个项目 skill，像用户那样操作应用并留下证据；maintain-verification-skill 让它跟上应用的变化。来自 pstack（MIT）。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/create-verification-skill/SKILL.md">GitHub 源码</a></div><div class="skill"><strong>create-formal-verification-skill</strong><p>对测试够不到的一个性质做形式化验证；maintain-formal-verification-skill 让它跟上代码。来自 pstack（MIT）。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/create-formal-verification-skill/SKILL.md">GitHub 源码</a></div>
+          <div class="skill"><strong>delivery-harness-framework</strong><p>完成结论必须带 command、exit code、key output、timestamp、匹配 task demand 的验证门、effective feedback check，以及本地 evidence 存在时的 conversion health。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/delivery-harness-framework/SKILL.md">GitHub 源码</a></div>
+        </div>
+      </article>
+
+      <article class="stage">
+        <div class="stage-head">
+          <div class="step-number">Step 06</div>
+          <h3 id="review">Review 与 QA</h3>
+          <p>在发布前发现回归、可见故障、安全风险和缺失测试。</p>
+        </div>
+        <div class="skills">
+          <div class="skill"><strong>code-review</strong><p>按仓库规范和 spec 审查某个固定点之后的全部改动。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/code-review/SKILL.md">GitHub 源码</a></div>
+          <div class="skill"><strong>review-swarm</strong><p>并行运行只读 review agents，覆盖行为、安全、性能、可靠性和测试覆盖风险。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/review-swarm/SKILL.md">GitHub 源码</a></div>
+          <div class="skill"><strong>security-reviewer</strong><p>检查输入校验、认证授权、密钥泄漏、注入和错误信息泄露风险。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/security-reviewer/SKILL.md">GitHub 源码</a></div>
+          <div class="skill"><strong>chrome-devtools-browser</strong><p>在真实 Chrome 里做页面验收、布局测量、console 和 network 排查，以及多步点击流程。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/chrome-devtools-browser/SKILL.md">GitHub 源码</a></div>
+          <div class="skill"><strong>playwright</strong><p>从终端驱动真实浏览器：导航、填表、快照和截图。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/playwright/SKILL.md">GitHub 源码</a></div>
+          <div class="skill"><strong>committee-review-loop</strong><p>只有明确要求 committee、expert panel、reviewer/worker、rating loop 或目标评分时才路由到这里；普通 review 保持专用 route。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/committee-review-loop/SKILL.md">GitHub 源码</a></div>
+        </div>
+      </article>
+
+      <article class="stage">
+        <div class="stage-head">
+          <div class="step-number">Step 07</div>
+          <h3 id="committee">委员会评分循环</h3>
+          <p>仅在用户明确要求 committee/subagent review 和目标评分时使用。</p>
+        </div>
+        <div class="skills">
+          <div class="skill"><strong>committee-review-loop</strong><p>组织三领域专家委员会评分并给出 findings，把 revision brief 交给 worker 修改，循环到目标分或遇到 blocker。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/committee-review-loop/SKILL.md">GitHub 源码</a></div>
+        </div>
+      </article>
+
+      <article class="stage">
+        <div class="stage-head">
+          <div class="step-number">Step 08</div>
+          <h3 id="ship">发布与部署</h3>
+          <p>用户明确要求发布时，才进入 commit、PR、merge、deploy 和生产监控。</p>
+        </div>
+        <div class="skills">
+          <div class="skill"><strong>pr</strong><p>写 PR 正文。发布动作走仓库自己的流程，只在明确要求时执行。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/pr/SKILL.md">GitHub 源码</a></div>
+        </div>
+      </article>
+
+      <article class="stage">
+        <div class="stage-head">
+          <div class="step-number">Step 09</div>
+          <h3 id="handoff">交接与学习</h3>
+          <p>跨 session 工作需要留下可恢复状态，并沉淀可复用经验。</p>
+        </div>
+        <div class="skills">
+          <div class="skill"><strong>codex-retrospective</strong><p>回看最近的 Codex 历史，提出最小、有证据支持的改进。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/codex-retrospective/SKILL.md">GitHub 源码</a></div>
+          <div class="skill"><strong>handoff</strong><p>把当前会话压缩成一份交接文档，让下一个 agent 接着做。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/handoff/SKILL.md">GitHub 源码</a></div>
+        </div>
+      </article>
+
+      <article class="stage">
+        <div class="stage-head">
+          <div class="step-number">Step 10</div>
+          <h3 id="docs">文档发布</h3>
+          <p>让 public docs、README、路由规范和 release notes 与已交付行为一致。</p>
+        </div>
+        <div class="skills">
+          <div class="skill"><strong>doc-updater</strong><p>在功能、API 或架构变更后更新 docs、codemaps、README、指南、路径和示例。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/doc-updater/SKILL.md">GitHub 源码</a></div>
+          <div class="skill"><strong>skill-evaluator</strong><p>评估一个 skill 是否应该存在、如何路由、需要哪些 eval，以及是否相对 baseline 有真实提升。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/skill-evaluator/SKILL.md">GitHub 源码</a></div>
+          <div class="skill"><strong>visual-explainer</strong><p>生成自包含 HTML 图、流程图、架构视图和技术概念可视化说明。</p><a class="source-link" href="https://github.com/bryanzk/MyCodexEnv/blob/main/codex/skills/visual-explainer/SKILL.md">GitHub 源码</a></div>
+        </div>
+      </article>
+    </section>
+
+    <footer class="footer">
+      <span>源码链接指向 <strong>github.com/bryanzk/MyCodexEnv</strong></span>
+      <span>Public docs entry: <strong>docs/dhf-workflow-skills-cn.html</strong></span>
+    </footer>
+    </div>
+</main>
+
+  <script>
+    (function () {
+      var links = Array.prototype.slice.call(document.querySelectorAll('.dhf-toc a'));
+      if (!links.length || !('IntersectionObserver' in window)) return;
+      var pairs = [];
+      links.forEach(function (link) {
+        var el = document.getElementById(link.getAttribute('href').slice(1));
+        if (el) pairs.push({ el: el, link: link });
+      });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          links.forEach(function (l) { l.classList.remove('is-active'); });
+          var match = pairs.filter(function (p) { return p.el === entry.target; })[0];
+          if (match) match.link.classList.add('is-active');
+        });
+      }, { rootMargin: '-14% 0px -74% 0px' });
+      pairs.forEach(function (p) { observer.observe(p.el); });
+    })();
+  </script>
+</body>
+</html>

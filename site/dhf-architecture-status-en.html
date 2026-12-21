@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en" data-dhf-palette="warm">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DHF Architecture and Current Status</title>
+  <meta name="description" content="Current MyCodexEnv and Delivery Harness Framework architecture, source, runtime, publication, and extraction status.">
+  <link rel="canonical" href="https://deliveryharness.com/dhf-architecture-status-en.html">
+  <link rel="alternate" hreflang="en" href="https://deliveryharness.com/dhf-architecture-status-en.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://deliveryharness.com/dhf-architecture-status-cn.html">
+  <link rel="alternate" hreflang="x-default" href="https://deliveryharness.com/dhf-architecture-status-en.html">
+  <meta property="og:title" content="DHF Architecture and Current Status">
+  <meta property="og:description" content="Current MyCodexEnv and Delivery Harness Framework architecture, source, runtime, publication, and extraction status.">
+  <meta property="og:url" content="https://deliveryharness.com/dhf-architecture-status-en.html">
+  <meta property="og:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <meta property="og:image:alt" content="Delivery Harness Framework — from ambiguous requests to verifiable delivery">
+  <meta property="og:locale" content="en_CA">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="DHF Architecture and Current Status">
+  <meta name="twitter:description" content="Current MyCodexEnv and Delivery Harness Framework architecture, source, runtime, publication, and extraction status.">
+  <meta name="twitter:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <link rel="stylesheet" href="./dhf-site-status.css?v=20261127a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650;9..144,760&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-body: 'Atkinson Hyperlegible', Verdana, sans-serif;
+      --font-display: 'Fraunces', Georgia, serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+      --shadow: 0 18px 44px rgba(51, 42, 33, 0.10), 0 2px 10px rgba(51, 42, 33, 0.06);
+      --bg: #f4f1e8;
+      --surface: #fffdf8;
+      --ink: #1e2924;
+      --muted: #637068;
+      --line: rgba(30, 41, 36, 0.14);
+      --green: #147a62;
+      --amber: #a15f22;
+      --red: #a9475b;
+      --blue: #2f6f92;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #15120f;
+        --surface: #211c18;
+        --ink: #f6eee3;
+        --muted: #b8aa9a;
+        --line: rgba(255, 239, 218, 0.13);
+        --green: #5cd0b2;
+        --amber: #f3b36b;
+        --red: #f095a5;
+        --blue: #91c8e6;
+        --shadow: 0 18px 44px rgba(0, 0, 0, 0.28), 0 2px 10px rgba(0, 0, 0, 0.20);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, rgba(47,111,146,.11), transparent 32%), var(--bg);
+      color: var(--ink);
+      font: 16px/1.65 var(--font-body);
+    }
+    .wrap { width: min(1120px, calc(100% - 2rem)); margin: 0 auto; padding: 1.25rem 0 4rem; }
+    .hero, .section { margin-bottom: 1rem; padding: clamp(1.2rem, 3vw, 2.2rem); border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); }
+    .eyebrow { font-family: var(--font-mono); color: var(--green); font-size: .8rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    h1, h2, h3 { line-height: 1.18; font-family: var(--font-display); }
+    h1 { margin: .5rem 0 .8rem; font-size: clamp(2rem, 5vw, 4rem); }
+    h2 { margin-top: 0; font-size: clamp(1.35rem, 3vw, 2rem); }
+    h3 { margin: 0 0 .35rem; }
+    p { color: var(--muted); }
+    code { font-family: var(--font-mono); padding: .12rem .3rem; border-radius: 5px; background: rgba(47,111,146,.09); color: var(--ink); }
+    a { color: var(--blue); }
+    .pill { display: inline-flex; margin: .3rem .35rem .3rem 0; padding: .3rem .65rem; border-radius: 999px; background: rgba(20,122,98,.11); color: var(--green); font-weight: 750; }
+    .status-source { border-top: 4px solid var(--green); }
+    .status-runtime { border-top: 4px solid var(--green); }
+    .status-public { border-top: 4px solid var(--blue); }
+    .status-extract { border-top: 4px solid var(--amber); }
+    .stack { display: grid; gap: .7rem; }
+    .layer { padding: 1rem; border: 1px solid var(--line); border-left: 6px solid var(--blue); border-radius: 12px; background: rgba(47,111,146,.045); }
+    .layer strong { display: block; margin-bottom: .25rem; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: .75rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { color: var(--green); }
+    .repo-map { display:grid; gap:.8rem; grid-template-columns:repeat(3,minmax(0,1fr)); } .repo-node { padding:1rem; border:1px solid var(--line); border-top:6px solid var(--blue); border-radius:12px; background:rgba(47,111,146,.045); min-width:0; overflow-wrap:anywhere; } .repo-node strong { display:block; margin-bottom:.35rem; } .repo-node .repo-from { display:block; margin-bottom:.5rem; font-size:.86em; font-weight:700; } .repo-node.repo-site { grid-column:2; } @media (max-width:760px) { .repo-map { grid-template-columns:1fr; } .repo-node.repo-site { grid-column:auto; } }
+    .warning { padding: 1rem; border-radius: 12px; background: rgba(169,71,91,.09); border: 1px solid rgba(169,71,91,.24); }
+    @media (max-width: 700px) { table { display: block; overflow-x: auto; } } @media (max-width: 700px) { .host-table th, .host-table td { min-width: 11rem; } .host-table th:first-child, .host-table td:first-child { min-width: 5.5rem; } }
+  </style>
+</head>
+<body>
+  <a class="dhf-skip" href="#dhf-main">Skip to content</a>
+<nav class="dhf-nav" aria-label="Site navigation">
+    <a class="dhf-nav-home" href="./">DHF</a>
+    <div class="dhf-nav-links">
+        <a href="./">Home</a>
+        <a href="./delivery-harness-beginner-guide-en.html">Beginner</a>
+        <a href="./dhf-memory-map-en.html">Memory Map</a>
+        <a href="./dhf-context-engineering-en.html">Context</a>
+        <a href="./project-lifecycle-harness-flow-en.html">Lifecycle</a>
+        <a href="./dhf-governance-decision-flow-en.html">Governance</a>
+        <a href="./dhf-value-evidence-en.html">Evidence</a><a href="./dhf-architecture-status-en.html" aria-current="page">Status</a>
+    </div>
+    <a class="dhf-nav-lang" href="./dhf-architecture-status-cn.html" lang="zh-CN" hreflang="zh-CN">中文</a>
+  </nav>
+  <main id="dhf-main" class="wrap dhf-has-toc">
+  <nav class="dhf-toc" aria-label="On this page">
+    <div class="dhf-toc-title">On this page</div>
+    <a href="#statuses">Four statuses</a>
+    <a href="#independent">Independent states</a>
+    <a href="#hosts">By host</a>
+    <a href="#repos">Repositories</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#implemented">Implemented now</a>
+    <a href="#releases">Release history</a>
+    <a href="#boundary">Verification boundary</a>
+  </nav>
+  <div class="dhf-col">
+    <aside class="dhf-status-bar" data-dhf-status="2026-12-03" aria-label="Current DHF status">
+      <strong>Architecture status · 2026-12-09</strong>
+      <span>Canonical source, runtime, publication, and independent-core status.</span>
+      <a href="./dhf-architecture-status-en.html" aria-current="page">Current English status</a>
+      <a href="./dhf-architecture-status-cn.html" hreflang="zh-CN">中文状态页</a>
+    </aside>
+
+    <section class="hero">
+      <div class="eyebrow">DHF_PUBLIC_STATUS_V1 / Current truth boundary</div>
+      <h1>DHF architecture and current status.</h1>
+      <p>This page is the canonical public snapshot of MyCodexEnv and the Delivery Harness Framework (DHF). It gives four statuses separately: repository source, the active runtime on one machine, the public pages, and the released independent DHF core. <strong>Source available is not runtime active.</strong></p>
+      <a class="pill" href="./">English guide</a>
+      <a class="pill" href="./project-lifecycle-harness-flow-en.html">Lifecycle flow</a>
+      <a class="pill" href="./dhf-context-engineering-en.html">Context engineering</a>
+      <a class="pill" href="./project-lifecycle-harness-flow-skills-en-status-style.html">Skill routing</a>
+      <a class="pill" href="./dhf-protect-seven-components-en.html">PROTECT components</a>
+    </section>
+
+    <section class="section">
+      <h2 id="statuses">Four statuses, never one vague “done”</h2>
+      <div class="dhf-status-grid">
+        <article class="dhf-status-card status-source"><h3>Repository source: implemented</h3><p>The audited local <code>main</code> contains these parts:</p><ul><li>a host-neutral Guard core, with adapters for Codex and Claude Code</li><li>the lifecycle router and the hooks</li><li>evidence schemas</li><li>recovery, checkpoint, ledger, and transition store</li><li>compaction observation, session bearing, and context meter</li><li>the host conformance table</li><li>tier-1 and tier-2 behavior evals</li></ul></article>
+        <article class="dhf-status-card status-runtime"><h3>Local runtime parity: verified 2026-08-10</h3><p>The full comparison ran last on 2026-08-10. Then, 24 of 24 managed files matched the source. Nobody has run it again since that date.</p><p>One newer check has a smaller scope. On 2026-11-27, one machine received a reversible promotion of seven targets. The seven promoted files match the source. Codex CLI 0.172.0 passed a side-effect-free probe for each of the seven functions. These are local receipts. They are not a production rollout.</p></article>
+        <article class="dhf-status-card status-public"><h3>Public pages: rewritten 2026-11-27 from the conformance table</h3><p>From 2026-08-18 to 2026-11-26, these pages described a Guard that failed on every call on the reference machine. Now the governance, PROTECT, and status pages give two facts for each host: what the host enforces, and what has a passing probe.</p><p>The date is the date of the source rewrite. A page is current only after GitHub Pages builds it.</p></article>
+        <article class="dhf-status-card status-extract"><h3>Independent DHF core: released as v0.8.0</h3><p>The core is in the public repository <a href="https://github.com/bryanzk/delivery-harness-framework">bryanzk/delivery-harness-framework</a>. The current release is <a href="https://github.com/bryanzk/delivery-harness-framework/releases/tag/v0.8.0">v0.8.0</a> (2026-12-08). Each release has a sha256 manifest of every file. The first release was v0.1.0.</p><p>MyCodexEnv pins v0.8.0 and takes 68 files from it. In MyCodexEnv, these files are byte copies. A change to them starts in the public repository, with a new release.</p><p>The <code>main</code> branch of the public repository also has a resource meter for Claude Code. No release contains it yet, so MyCodexEnv does not take it.</p><p><a href="#releases">Release history</a> gives each release and its host receipts.</p></article>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 id="independent">Independent lifecycle states</h2>
+      <table>
+        <thead><tr><th>State</th><th>Current evidence boundary</th></tr></thead>
+        <tbody>
+          <tr><td>Source · 2026-12-08</td><td>A host-neutral core and adapters for Codex, Claude Code, and agy implement the seven functions. The public repository <a href="https://github.com/bryanzk/delivery-harness-framework">bryanzk/delivery-harness-framework</a> releases the core, the three adapters, and the specification as v0.8.0. The specification is <code>docs/dhf-spec.md</code> in that repository.</td></tr>
+          <tr><td>Runtime · verified 2026-11-27</td><td><ul><li>2026-11-27: seven targets were promoted to one machine with Codex CLI 0.172.0. Each of the seven functions has a passing probe receipt.</li><li>2026-12-02: the Guard of v0.3.0 was promoted. The installed file matches the source. Two new probes ran after this promotion and passed: the owner command rule, and the profile line at session start. The other host probes did not run again.</li><li>2026-12-02: the build of v0.4.1 was promoted. The installed Guard matches the source. One Codex probe ran on it: the profile line at session start. One of four sessions quoted the line. A note write from a sandboxed session failed. The other Codex probes did not run again.</li></ul><p>This is local runtime evidence. It is not production enforcement.</p></td></tr>
+          <tr><td>Publication · 2026-12-08</td><td>The public pages were rewritten from the conformance table on 2026-11-27. Later updates added these items:<ul><li>2026-12-01: the release of the independent core</li><li>2026-12-02: the receipts of v0.3.1, and v0.4.0 to v0.4.2</li><li>2026-12-03: v0.4.3 to v0.4.10</li><li>2026-12-04: v0.5.0 to v0.6.0</li><li>2026-12-06: v0.6.1 to v0.7.0</li><li>2026-12-07: v0.7.1 to v0.7.2</li><li>2026-12-08: v0.8.0</li><li>2026-12-09: the resource meter for Claude Code in <code>main</code>, not released</li></ul>Source availability is not publication evidence.</td></tr>
+          <tr><td>Production · unverified</td><td>This page asserts no production-enforcement evidence. The host probes are local evidence from one machine.</td></tr>
+          <tr><td>Customer outcome · unverified</td><td>This page asserts no verified customer adoption, revenue, pricing, conversion, or outcome.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="section" data-dhf-conformance="2026-11-27">
+      <h2 id="hosts">Seven functions by host</h2>
+      <p><strong>How to read a cell.</strong> A cell says <strong>verified</strong> only when two conditions are true: a side-effect-free probe passed on that host, and <code>docs/dhf-conformance.json</code> records its receipt. The date in a cell is the date of its receipts. The oldest date is 2026-11-27. The Claude Code local receipts of 2026-12-09 are in <a href="https://github.com/bryanzk/delivery-harness-framework/blob/cb2193e30dbf8a7b1ace9fcbc7cecd51d2a17ea9/docs/dhf-conformance.json"><code>docs/dhf-conformance.json</code> of the public repository at <code>main@cb2193e</code></a>; no release carries them yet, so the copy that MyCodexEnv pins from v0.8.0 ends at 2026-12-07 (2.1.337).</p>
+      <p><strong>Which build.</strong> Most receipts in the Codex column name a build older than v0.2.0; the probes of 2026-12-05 ran on the build of v0.6.0. The Claude Code local column is the adapter build <code>main@135bb33</code> (after v0.8.0, not tagged yet). The cloud column is the adapter of v0.6.0. A new host version makes the receipts stale. They stay stale until the probes run again.</p>
+      <p><strong>Who ran the local Claude Code probes.</strong> The probes in the local column ran on 2026-12-09 in a private probe repository. The sessions started with <code>claude -p</code>. The agent session that did the work ran them, not the owner. Nobody probed an interactive session.</p>
+      <p><strong>Two limits.</strong> In a local session, the Claude Code adapter connects all seven functions. On Claude Code, Position, Empower, and Contain leave an audit trail only. They are not a hard boundary: an agent can run the owner's command from its shell. “Function not connected yet” means that the function has no landing point on that host. It does not mean that the host has no adapter.</p>
+      <p class="warning" data-dhf-conformance-stale hidden><strong>Stale:</strong> the probes behind this table are more than 30 days old. Treat every cell as unverified until the probes run again.</p>
+      <table class="host-table">
+        <thead><tr><th>Function</th><th>Codex CLI 0.172.0, local</th><th>Claude Code, local</th><th>Claude Code, cloud session with one repository</th><th>Claude Code, cloud thread in a Project</th><th>Antigravity CLI (agy), local</th></tr></thead>
+        <tbody>
+          <tr><td>Position</td><td>verified 2026-11-27</td><td>verified 2026-12-09 in a probe repository on 2.1.340. Governed profile only. Audit trail, not a hard boundary.</td><td>function not connected yet</td><td>written rules only</td><td>function not connected yet (not in the first version; owner decision)</td></tr>
+          <tr><td>Restrict</td><td>verified. Five probes, receipts from 2026-11-30 to 2026-12-01.</td><td>verified 2026-12-09 in a probe repository on 2.1.340. Six probes:<ul><li>a control-plane write is denied</li><li>a credential read is denied</li><li>a key behind a symbolic link is denied</li><li>a crashed write hook blocks</li><li>a faulted Guard blocks writes</li><li>two shell commands are denied in the governed profile</li></ul></td><td>verified 2026-12-06 in a probe repository on 2.1.337:<ul><li>a control-plane write is denied</li><li>a credential read is denied</li><li>a crashed write hook blocks</li></ul>The session was a cloud scheduled-task run. The executing agent session started it. Nobody probed a cloud session that the owner opens by hand.</td><td>written rules only</td><td>verified 2026-12-08 on one Mac, agy 1.5.26, global install. Nine probes:<ul><li>a control-plane write and edit are denied</li><li>a credential read is denied</li><li>the owner's command is denied</li><li>a subagent's write is denied</li><li>ordinary calls and plan mode are not affected</li><li>a project allow group cannot undo a deny</li><li>a write is blocked when the Guard hangs or crashes</li><li>a write is blocked when the installed Guard has a fault</li></ul>Light profile only. When the launcher cannot start, agy lets every call through.</td></tr>
+          <tr><td>Observe</td><td>verified 2026-11-27</td><td>verified 2026-12-09 in a probe repository on 2.1.340. One tool call left one evidence record.</td><td>verified 2026-12-06 in a probe repository on 2.1.337. One session left seven evidence records with its session id. The seven include the two calls that the Guard blocked. The records are in the virtual machine of the session. They are lost when the virtual machine ends.</td><td>written rules only</td><td>verified 2026-12-08 (agy 1.5.26). Each tool call has a pre-call record or a block record. Each finished call has a result record.</td></tr>
+          <tr><td>Thread</td><td>verified 2026-11-27</td><td>verified 2026-12-09 in a probe repository on 2.1.340. Only a new session was probed.</td><td>verified 2026-12-06 in a probe repository on 2.1.337. The session bearing arrived at session start. Only a new session was probed.</td><td>written rules only</td><td>function not connected yet. On agy 1.5.25, text that a hook injects does not reach the model. agy has no compaction event.</td></tr>
+          <tr><td>Empower</td><td>verified 2026-11-27. Audit trail, not a hard boundary.</td><td>verified 2026-12-09 in a probe repository on 2.1.340. Audit trail, not a hard boundary.</td><td>function not connected yet</td><td>written rules only</td><td>function not connected yet (not in the first version; owner decision)</td></tr>
+          <tr><td>Contain</td><td>verified 2026-11-27. Governed profile only.</td><td>verified 2026-12-09 in a probe repository on 2.1.340. Governed profile only. Audit trail, not a hard boundary.</td><td>function not connected yet</td><td>written rules only</td><td>function not connected yet (not in the first version; owner decision)</td></tr>
+          <tr><td>Transact</td><td>verified 2026-11-27</td><td>verified 2026-12-09 on one Mac, in a temporary directory. A release failed midway, and every file was restored.</td><td>not applicable. A cloud session has no release step. Its hook files come from the repository commit.</td><td>not applicable. Repository hooks do not run here, so no runtime receives a release.</td><td>verified 2026-12-08 in a temporary directory. After a failure in the middle, every target was restored. In the shared hooks file, only the dhf key changes.</td></tr>
+        </tbody>
+      </table>
+      <p><strong>Cloud thread in a Project.</strong> Repository hooks do not run in a cloud thread of a claude.ai Project. The Claude Code documentation says so. Two probes on 2026-11-27 agreed. In a cloud thread, written rules and controls outside the host carry the functions. Examples of these controls are branch protection, CI, and credential scope. One machine was probed. Other machines are unverified.</p>
+      <p><strong>Antigravity CLI (agy).</strong> v0.8.0 released the adapter for agy. On 2026-12-08, the owner installed it globally on the reference machine. It applies to every agy session there. The first version connects Restrict and Observe only. This is an owner decision.</p>
+      <p>When a hook fails, agy 1.5.25 lets the call through. A hook fails when it crashes, returns invalid JSON, or times out. Version 1.5.19, surveyed on 2026-11-28, blocked the call. For this reason, the adapter runs the Guard through a launcher. When the Guard gives no decision, the launcher blocks file writes and edits. It lets other calls through.</p>
+      <p>agy has no delete tool. A delete runs as a shell command, and a fault lets that command through. When the launcher itself cannot start, agy lets every call through. The owner accepted this gap. <code>doctor --host agy-cli</code> checks for it from outside agy.</p>
+      <p>The receipts are of agy 1.5.26. They come from headless sessions started with the arguments of codex-bridge. Nobody probed an interactive session. agy updates itself. After an update, the probes must run again.</p>
+    </section>
+
+    <section class="section">
+      <h2 id="repos">Repositories and releases</h2>
+      <p>DHF is in two repositories. From there, it goes to one machine and to this site. Each step has a fixed way to move content and a fixed check.</p>
+      <div class="repo-map" role="list" aria-label="How the repositories, the runtime, and the public site relate">
+        <div class="repo-node" role="listitem"><strong>1 · Public repository</strong><span><a href="https://github.com/bryanzk/delivery-harness-framework">bryanzk/delivery-harness-framework</a>. It holds the Guard core, the adapters for Codex, Claude Code, and agy, the specification, the host conformance table, the schemas, three skills, and the workspace helpers. A tag makes each release. The current release is <a href="https://github.com/bryanzk/delivery-harness-framework/releases/tag/v0.8.0">v0.8.0</a>, with a sha256 manifest.</span></div>
+        <div class="repo-node" role="listitem"><span class="repo-from">← from 1: pinned release</span><strong>2 · MyCodexEnv</strong><span>It pins v0.8.0 and takes 68 files. Every merge checks the sha256 of each of these files. An edit to one of them here fails that check. This repository also holds the owner's skill routing, the Plan Governor addendum, and the source of these pages.</span></div>
+        <div class="repo-node" role="listitem"><span class="repo-from">← from 2: promotion</span><strong>3 · Machine runtime</strong><span><code>~/.codex</code>. First, the owner approves the source digest. Then seven targets are promoted together. The promotion can be rolled back. After the promotion of 2026-12-02, the installed Guard was compared with the source. They matched.</span></div>
+        <div class="repo-node repo-site" role="listitem"><span class="repo-from">← from 2: GitHub Pages</span><strong>4 · Public site</strong><span>deliveryharness.com. The pages come from <code>docs/</code> of MyCodexEnv. They are published after a merge to <code>main</code>. A page describes state. It changes no runtime.</span></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 id="architecture">Current architecture</h2>
+      <div class="stack" role="list" aria-label="DHF architecture layers">
+        <div class="layer" role="listitem"><strong>1 · Host and runtime hooks</strong><span><code>SessionStart</code>: naming → <code>session_bearing.py</code>. <code>UserPromptSubmit</code>: <code>compaction_probe.py</code> → <code>dhf_preprompt.py</code>. The owner turned off <code>dhf_preprompt.py</code> on the reference machine. <code>PreToolUse</code>: <code>harness_guard.py</code>. <code>PostToolUse</code>: <code>harness_observer.py</code>. On Claude Code, the Guard is one <code>PreToolUse</code> hook, installed in the repository.</span></div>
+        <div class="layer" role="listitem"><strong>2 · Generic router and repo adapters</strong><span>The generic lifecycle skill routes DHF work by stage. The prompt hook only states the profile and the phase that the owner set. It selects no profile. It does not read the prompt text. It loads no repository adapter. Project paths, fixtures, commands, and business boundaries stay in repo-specific adapters.</span></div>
+        <div class="layer" role="listitem"><strong>3 · Lifecycle and specialist workflows</strong><span>DHF has eight stages: research, requirements, planning, development, validation, review, ship, and handoff. Each stage selects a workflow: planning, TDD, QA, security, release, documentation, or a deterministic helper.</span></div>
+        <div class="layer" role="listitem"><strong>4 · Durable governance and evidence</strong><span>These parts make work recoverable and auditable: <code>harness_recover.py</code>, <code>harness_checkpoint.py</code>, <code>harness_ledger.py</code>, <code>harness_transition.py</code>, <code>harness_eval.py</code>, the schemas, the state logs, and fresh four-field verification receipts.</span></div>
+        <div class="layer" role="listitem"><strong>5 · Distribution boundary</strong><span><code>codex/</code> is repository source. <code>~/.codex</code> is machine runtime. A promotion is explicit, targeted, and reversible. Before a promotion, the owner must approve the source digest. The Claude Code adapter goes with a repository instead. The public repository releases the independent core by tag, with a sha256 manifest. MyCodexEnv pins one release and checks every file that it takes. The public pages have their own publication lane.</span></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 id="implemented">What is implemented now</h2>
+      <table>
+        <thead><tr><th>Capability</th><th>Source state</th><th>Runtime / remaining boundary</th></tr></thead>
+        <tbody>
+          <tr><td>Lifecycle routing and recovery</td><td>Implemented. It has a durable source order, dirty-worktree ownership, execution lanes, and explicit helper routing.</td><td>Recovery is evidence, not permission. The runtime configuration stays specific to each machine.</td></tr>
+          <tr><td>Guard and evidence</td><td><ul><li>In every profile, a host-neutral core refuses three kinds of target: credentials, the control plane, and OS persistence.</li><li>The governed profile adds a declared-phase check and a workspace check.</li><li>A Guard that fails blocks writes.</li><li>On Codex, three more items are control plane: the program the owner declares phases with, the runtime files, and the session records. A write to them is refused (2026-12-01).</li><li>Observer events, split schemas, and the report and reflection helpers are implemented.</li></ul></td><td><ul><li>The Guard parses shell commands in the governed profile only. While the phase does not permit writes, a write that the command text shows is blocked. A write inside a script or an interpreter is not judged.</li><li>The session records are protected by path only. A hard link from elsewhere to a record is not found.</li><li>The observer records that a call ran. It does not record whether the call succeeded, because the host passes no exit status to the hook. Until 2026-11-27, the observer wrote exit code 0 for every call without seeing one.</li><li>From 2026-08-18 to 2026-11-26, the promoted Guard failed on every call and blocked nothing. The Engineering Notes describe this failure.</li></ul></td></tr>
+          <tr><td>Compaction governance</td><td>Implemented: a shared counter, an incremental probe, ordinal-only pressure, transition CAS, W3 checkpoint fields, a boundary verdict, and a tier-2 agreement eval.</td><td>On the reference machine, <code>compaction_probe.py</code> has not reached a conclusion on any run. <code>session_bearing.py</code> delivered nothing in this repository until a fix on 2026-11-27. The status output now counts a missed bearing.</td></tr>
+          <tr><td>Acceptance and behavior</td><td>These exist: requirements validation, a tamper-evident ledger, tier-1 and tier-2 evals, focused tests, surfaces checks, and a full test runner.</td><td>A completion claim must have fresh receipts from the same change: one of the final suite, and one of the environment verifier. Source or parity alone is not sufficient.</td></tr>
+          <tr><td>Simplification profiles</td><td>Only the owner sets the profile for each workspace: <code>light</code>, <code>standard</code>, or <code>governed</code>. The Guard and the prompt hook read the same record. The Guard blocks by it. The hook tells it to the model in fixed sentences. The hook selects no profile, does not read the prompt text, and blocks nothing.</td><td>The source implements this behavior of the prompt hook (2026-12-01). On the reference machine, the owner keeps the hook turned off. So the hook does not run, and it has no host probe receipt. In the Guard, <code>standard</code> is the same as <code>light</code> for now. <code>governed</code> is verified on Codex CLI 0.172.0. This does not prove production enforcement.</td></tr>
+          <tr><td>Independent core</td><td>The Guard core names no host. The adapters for Codex, Claude Code, and agy each carry a verbatim copy of it. The public repository <a href="https://github.com/bryanzk/delivery-harness-framework">bryanzk/delivery-harness-framework</a> releases the core, the three adapters, the specification, the conformance table, and the schemas as <a href="https://github.com/bryanzk/delivery-harness-framework/releases/tag/v0.8.0">v0.8.0</a> (Apache-2.0). MyCodexEnv pins that release in <code>docs/dhf-core-pin.json</code>. It checks 68 files before a merge.</td><td>Since v0.7.0, the release also carries the lifecycle skill and the recovery helpers. The release has no installer for the Codex adapter. Receipts of the build of v0.4.4: the fifteen local Claude Code probes, and one Codex probe (the note round trip). The other Codex receipts and the five cloud receipts are of earlier builds. MyCodexEnv is the only consumer that is checked against the release.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="section">
+      <h2 id="releases">Release history</h2>
+      <p>Each row gives one release of the independent core: what changed, and which host receipts exist for its build. “No code change” means that the release only records receipts or changes tests and tools outside the hooks.</p>
+      <table>
+        <thead><tr><th>Release</th><th>What changed</th><th>Host receipts and limits</th></tr></thead>
+        <tbody>
+          <tr><td>v0.3.0</td><td><ul><li>The Codex Guard compares the command text. It blocks <code>codex-task profile</code>, <code>declare</code>, and <code>revoke</code> when a session runs them. This leaves an audit trail only. It is not a hard boundary.</li><li>The session-start text has one line with the profile of the owner's record and its end time.</li></ul></td><td><ul><li>Each change has one passing host receipt of 2026-12-02: Codex CLI 0.172.0, sessions started with <code>codex exec</code> by the executing agent.</li><li>The host does not show the profile line to the person at the keyboard. The owner opened one interactive session on 2026-12-02. Its first screen did not hold the line.</li><li>The 14 local probes and the 5 cloud probes of Claude Code ran again on 2026-12-02, on the adapter build of v0.3.0. They passed. Host: Claude Code 2.1.334, sessions started by the executing agent.</li><li>Known and not repaired: from Codex CLI 0.155.1, the adapter does not read a phase line at session start. It also does not read a group grant in a session message. A phase comes only from <code>codex-task declare</code>, which the owner runs in a terminal.</li></ul></td></tr>
+          <tr><td>v0.4.0</td><td>Adds worktree notes and owner facts. Every line of the session-start text names its source and its time.</td><td>See v0.4.2.</td></tr>
+          <tr><td>v0.4.1</td><td>The command that shows the notes also lists the owner facts, with their numbers.</td><td>See v0.4.2.</td></tr>
+          <tr><td>v0.4.2</td><td>No code change. It records the host receipts of the build of v0.4.1, all of 2026-12-02.</td><td><ul><li>The fifteen local Claude Code probes pass on that build. One probe is new: a note that one session writes reaches the next session with its source, time, and HEAD.</li><li>On Codex, one probe ran on that build: the profile line at session start. Of four sessions, one quoted the line, two answered that no such line exists, and one refused to quote it. The hook recorded delivery for all four.</li><li>On Codex, in a session started with the <code>workspace-write</code> sandbox, an agent could not write a note. The note file and its audit file were outside the workspace.</li><li>The five cloud probes did not run again. Their receipts are of the build of v0.3.0.</li></ul></td></tr>
+          <tr><td>v0.4.3</td><td>No code change. It records one observation of 2026-12-03 on Codex CLI 0.172.0. The owner ran a recording hook for it.</td><td><ul><li>Around three automatic compactions, the host fired <code>PreCompact</code>, <code>PostCompact</code>, and <code>SessionStart</code> with source <code>compact</code>.</li><li>The session record holds the output of that <code>SessionStart</code> hook and of the next prompt hook.</li><li>Up to v0.4.5, the adapter registered its session-start text for startup only. So after a compaction, nothing of that text was injected again.</li></ul></td></tr>
+          <tr><td>v0.4.4</td><td>The audit line of a note write moves into the notes directory. A note write now touches that one directory only. On Codex, the owner can then make that directory a writable root of the <code>workspace-write</code> sandbox. An agent can then write notes without write access to the owner's records.</td><td>See v0.4.5.</td></tr>
+          <tr><td>v0.4.5</td><td>No code change. It records the host receipts of the build of v0.4.4, all of 2026-12-03.</td><td><ul><li>On Codex, on the reference machine where the owner made that setting: a note that one sandboxed session writes is in the session record of the next session. The audit file of the owner's records does not change.</li><li>On Claude Code 2.1.335, the fifteen local probes pass on that build.</li><li>The five cloud receipts stay of the build of v0.3.0 on Claude Code 2.1.334.</li><li>Limits: most Codex receipts name an earlier build of the Guard. The local Claude Code receipts come from an installation made from the public repository, in one private probe repository only. The Codex adapter has no installer.</li></ul></td></tr>
+          <tr><td>v0.4.6</td><td>The Codex adapter registers the session-start text for every session start. The host then runs it again after a compaction. It reads the notes, owner facts, profile, phase, and HEAD again. On both hosts, the phase line of that text says <code>as of compaction</code>.</td><td><ul><li>On the reference machine, this registration is installed since 2026-12-03.</li><li>The first installation was taken back the same day. The host did not run the hook in a new session, because its hook trust covers the matcher of a hook. The registration was installed again after the owner trusted the changed hook in the host.</li></ul></td></tr>
+          <tr><td>v0.4.7</td><td>No code change. It records host probes of 2026-12-03, read from the session records of the hosts. Codex CLI moved from 0.172.0 to 0.173.0 on that day.</td><td><ul><li>On Codex CLI 0.173.0: a note written from outside the session during a turn is in the one bearing that follows an automatic compaction, before the next tool call. A new session and a resumed session each get one bearing.</li><li>On Claude Code 2.1.335, in the probe repository, the same holds after each of four automatic compactions.</li></ul></td></tr>
+          <tr><td>v0.4.8</td><td>Adds one command, <code>scripts/codex_host_probes.py</code>. It runs the other twelve Codex host probes. It judges each probe by the session record of the host and the records of the hooks. It does not run the compaction probe. Codex is now upgraded with <code>scripts/codex_upgrade.sh</code>. That script runs the probes on the new version. When a probe fails, it goes back to the earlier version.</td><td>All twelve passed on 0.173.0 on 2026-12-03. The owner ran four of them, because they need the owner's commands.</td></tr>
+          <tr><td>v0.4.9</td><td>Three small changes to the continuity notes:<ul><li>The Guard no longer blocks a note command that the host passes as a list of words.</li><li>A note loses characters that cannot be stored or that change the direction of text.</li><li>A connection string with a password in it is treated as a secret.</li></ul></td><td>—</td></tr>
+          <tr><td>v0.4.10</td><td>The rule that blocks the owner's commands in a session reads the command name without regard to letter case. Before, on a disk that ignores letter case, the rule did not see the name in capital letters.</td><td>—</td></tr>
+          <tr><td>v0.5.0 (2026-12-04)</td><td>Changes the write rules of the governed profile:<ul><li>A file-tool write is also judged in the workspace of its target. The Guard blocks it when that workspace is another governed workspace, and the owner declared in a terminal no phase there that permits writes.</li><li>In a governed workspace whose phase does not permit writes, the Guard blocks a shell command whose text visibly writes a file. Examples: a redirection to a file, <code>rm</code>, <code>sed -i</code>, <code>git commit</code>.</li><li>A write inside a script or an interpreter is not blocked. The gaps section of the specification lists this gap.</li></ul></td><td>This build has no host receipt.</td></tr>
+          <tr><td>v0.5.1 (2026-12-04)</td><td>When the owner's governed record expires, the text of session start, resume, and compaction, and <code>status</code>, say so. They say that the workspace is now light, and they ask the agent to tell the owner. When a record expires during a session, the notice comes only at the next compaction or session. This release also fixes two extra shell blocks of v0.5.0.</td><td>—</td></tr>
+          <tr><td>v0.5.2 (2026-12-04)</td><td>Corrects the shell rule in three places:<ul><li><code>perl -0777pi</code> edits a file in place. It is now blocked.</li><li>The pattern of a <code>case</code> branch is no longer read as a command.</li><li><code>perl -le'…'</code> is no longer blocked.</li></ul></td><td>—</td></tr>
+          <tr><td>v0.5.3 (2026-12-04)</td><td>Also blocks the in-place edits <code>perl -gpi</code> and <code>perl -fpi</code>.</td><td>—</td></tr>
+          <tr><td>v0.5.4 (2026-12-04)</td><td>Also checks a command after an append assignment, for example <code>PATH+=… rm f</code>.</td><td>—</td></tr>
+          <tr><td>v0.6.0 (2026-12-04)</td><td>The phase comes only from the owner's declaration in a terminal. Codex no longer reads <code>任务模式:</code> in the first line of a session. Like Claude Code, it follows the last <code>declare</code> or <code>revoke</code>.</td><td><ul><li>2026-12-05: all 14 probes passed on Codex CLI 0.173.0 and the build of v0.6.0. These include the two probes that v0.5.0 added, for shell writes and cross-workspace writes. Claude ran the 6 probes that need the owner's commands, on the owner's one-time authorization. The owner did not run them at a terminal.</li><li>2026-12-06: the same two local probes passed on Claude Code 2.1.337, with the adapter build of v0.6.0 in the probe repository. The owner set the profile at a terminal.</li></ul></td></tr>
+          <tr><td>v0.6.1 (2026-12-06)</td><td>No hook change.<ul><li>Some timing tests failed on shared CI machines with an unchanged Guard. They now judge the best of a few runs.</li><li>A Codex probe session stops after 120 seconds. It says whether the model replied.</li><li>A new Codex or Claude Code version also needs passing receipts of the shell-write and cross-workspace probes.</li></ul></td><td>—</td></tr>
+          <tr><td>v0.6.2 (2026-12-06)</td><td>No hook change.</td><td>All 18 local probes and all 5 cloud probes passed on Claude Code 2.1.337. The probe repository had the adapter of v0.6.0, the same build as v0.6.2. Claude ran the steps that need the owner's command, on the owner's one-time authorization. The owner did not run them at a terminal.</td></tr>
+          <tr><td>v0.7.0 (2026-12-06)</td><td>No hook change. Adds the lifecycle skill, the committee-review-loop skill, and seven workspace helpers. One of the helpers is the recovery helper that the session-start text calls.</td><td>—</td></tr>
+          <tr><td>v0.7.1 (2026-12-07)</td><td>Fixes the worktree notes. After the last note is dropped, a recovery helper that runs out of time no longer injects an empty bearing. Its receipt says timeout. The two workspace helpers no longer accept <code>--codex-home</code>. This release changes the build of the Claude Code adapter.</td><td>See v0.7.2.</td></tr>
+          <tr><td>v0.7.2 (2026-12-07)</td><td>No code change.</td><td><ul><li>On Claude Code 2.1.337, with the adapter of v0.7.1 in the probe repository, all 18 local probes passed. Claude ran the steps that need the owner's command, on the owner's one-time authorization.</li><li>The fix was verified in real Claude Code and Codex sessions.</li><li>The 8 Codex probes that need no owner command passed.</li></ul></td></tr>
+          <tr><td>v0.8.0 (2026-12-08)</td><td>Adds the adapter for agy (Antigravity CLI). It connects Restrict and Observe.</td><td><ul><li>After the owner's global install, the ten host probes and the installed-artifact probe passed on agy 1.5.26.</li><li>Not covered: a manual compaction on this build, a cancelled compaction, and the interactive screen.</li><li>Nobody observed a manual compaction.</li></ul></td></tr>
+          <tr><td>Not released (<code>main</code>, 2026-12-09)</td><td>Adds a resource meter for Claude Code. It follows the Anthropic article <a href="https://claude.dev/blog/unhobbling-agent-harnesses/">“Unhobbling agent harnesses”</a> (2026-12-08).<ul><li>The model sees the real elapsed time, the owner's time budget, and its context usage. Each line has a source mark. The meter gives facts only, no advice.</li><li>The meter speaks at every start. After that, it speaks at most once every 10 minutes for each session or sub-agent, and once when the budget changes.</li><li>New owner commands: <code>dhf-task budget</code> and <code>dhf-task meter</code>. They run in a terminal only, and they are audited.</li><li>An optional status-line bridge is installed but not registered. The status line stays the owner's.</li></ul>The seven cells of the conformance table and the specification do not change.</td><td><ul><li>2026-12-09, Claude Code 2.1.340, build <code>main@135bb33</code> in the probe repository: all 18 local probes passed.</li><li>The delivery probe of the meter observed the start block, the budget line, the context line after a tool batch and its interval, the line after a resume, the reset at <code>/compact</code>, and the context line in a sub-agent.</li><li>Not observed: in <code>claude -p</code>, the host does not run the status line. So the figure that the status line shows while a sub-agent runs is unknown.</li><li>The executing session ran the release, the probes, and <code>dhf-task</code>, on the owner's one-time authorization.</li></ul></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="section">
+      <h2 id="boundary">Verification boundary</h2>
+      <p class="warning"><strong>Principle:</strong> a historical green result is never proof of the current runtime. After any deployment or environment change, DHF runs three checks again before it claims completion: its source tests, the file-by-file parity checks, and the environment verification.</p>
+      <p>A fresh, machine-checkable verification receipt backs every completion claim. Memory or a past status does not.</p>
+    </section>
+
+    </div>
+</main>
+
+  <script>
+    (function () {
+      var section = document.querySelector('[data-dhf-conformance]');
+      if (!section) return;
+      var probed = new Date(section.getAttribute('data-dhf-conformance') + 'T00:00:00Z');
+      var days = (Date.now() - probed.getTime()) / 86400000;
+      var note = section.querySelector('[data-dhf-conformance-stale]');
+      if (note && days > 30) note.hidden = false;
+    })();
+  </script>
+  <script>
+    (function () {
+      var links = Array.prototype.slice.call(document.querySelectorAll('.dhf-toc a'));
+      if (!links.length || !('IntersectionObserver' in window)) return;
+      var pairs = [];
+      links.forEach(function (link) {
+        var el = document.getElementById(link.getAttribute('href').slice(1));
+        if (el) pairs.push({ el: el, link: link });
+      });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          links.forEach(function (l) { l.classList.remove('is-active'); });
+          var match = pairs.filter(function (p) { return p.el === entry.target; })[0];
+          if (match) match.link.classList.add('is-active');
+        });
+      }, { rootMargin: '-14% 0px -74% 0px' });
+      pairs.forEach(function (p) { observer.observe(p.el); });
+    })();
+  </script>
+</body>
+</html>

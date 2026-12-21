@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-dhf-palette="cool">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Delivery Harness Framework (DHF) 治理判定流程</title>
+  <meta name="description" content="生命周期流程图和 Skill 路由图回答的是 一个任务走哪条路线 。这张图回答的是另一个问题：对任意一次工具调用，什么条件成立它才被放行，不成立又会怎样。拒绝边和验证失败回边都画了出来，因为只有成功路径的 agent 就是个 demo。">
+  <link rel="canonical" href="https://deliveryharness.com/dhf-governance-decision-flow-cn.html">
+  <link rel="alternate" hreflang="en" href="https://deliveryharness.com/dhf-governance-decision-flow-en.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://deliveryharness.com/dhf-governance-decision-flow-cn.html">
+  <link rel="alternate" hreflang="x-default" href="https://deliveryharness.com/dhf-governance-decision-flow-en.html">
+  <meta property="og:title" content="Delivery Harness Framework (DHF) 治理判定流程">
+  <meta property="og:description" content="生命周期流程图和 Skill 路由图回答的是 一个任务走哪条路线 。这张图回答的是另一个问题：对任意一次工具调用，什么条件成立它才被放行，不成立又会怎样。拒绝边和验证失败回边都画了出来，因为只有成功路径的 agent 就是个 demo。">
+  <meta property="og:url" content="https://deliveryharness.com/dhf-governance-decision-flow-cn.html">
+  <meta property="og:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <meta property="og:image:alt" content="Delivery Harness Framework — from ambiguous requests to verifiable delivery">
+  <meta property="og:locale" content="zh_CN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Delivery Harness Framework (DHF) 治理判定流程">
+  <meta name="twitter:description" content="生命周期流程图和 Skill 路由图回答的是 一个任务走哪条路线 。这张图回答的是另一个问题：对任意一次工具调用，什么条件成立它才被放行，不成立又会怎样。拒绝边和验证失败回边都画了出来，因为只有成功路径的 agent 就是个 demo。">
+  <meta name="twitter:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650;9..144,760&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-body: 'Atkinson Hyperlegible', Verdana, sans-serif;
+      --font-display: 'Fraunces', Georgia, serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+      --bg: #f7faf7;
+      --surface: #ffffff;
+      --surface2: #eef7f1;
+      --border: rgba(22, 45, 37, 0.12);
+      --text: #17241f;
+      --text-dim: #62736b;
+      --green: #0f9b8e;
+      --green-dim: rgba(15, 155, 142, 0.10);
+      --purple: #8a4fff;
+      --purple-dim: rgba(138, 79, 255, 0.10);
+      --amber: #b26a00;
+      --amber-dim: rgba(178, 106, 0, 0.12);
+      --shadow: 0 14px 40px rgba(22, 45, 37, 0.08), 0 2px 8px rgba(22, 45, 37, 0.05);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #101613;
+        --surface: #171f1b;
+        --surface2: #1e2924;
+        --border: rgba(222, 245, 235, 0.12);
+        --text: #e7f4ee;
+        --text-dim: #9db2a8;
+        --green: #35d5c6;
+        --green-dim: rgba(53, 213, 198, 0.12);
+        --purple: #b99cff;
+        --purple-dim: rgba(185, 156, 255, 0.13);
+        --amber: #ffc15a;
+        --amber-dim: rgba(255, 193, 90, 0.12);
+        --shadow: 0 14px 40px rgba(0, 0, 0, 0.22), 0 2px 8px rgba(0, 0, 0, 0.18);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: var(--font-body);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 14% 10%, var(--green-dim) 0 22%, transparent 42%),
+        radial-gradient(circle at 84% 16%, var(--purple-dim) 0 18%, transparent 40%),
+        radial-gradient(circle at 52% 96%, var(--amber-dim) 0 20%, transparent 44%);
+      padding: 36px;
+      overflow-wrap: break-word;
+    }
+
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: grid;
+      gap: 22px;
+    }
+
+    .wrap > * {
+      min-width: 0;
+    }
+
+    .hero, .section {
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero {
+      min-height: 360px;
+      display: grid;
+      align-content: center;
+      padding: clamp(28px, 5vw, 56px);
+    }
+
+    .section {
+      padding: clamp(22px, 3vw, 34px);
+    }
+
+    .eyebrow, .label, .footer, code {
+      font-family: var(--font-mono);
+    }
+
+    .eyebrow, .label {
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    h1, h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      letter-spacing: 0;
+    }
+
+    h1 {
+      max-width: 900px;
+      margin-top: 14px;
+      font-size: clamp(42px, 7vw, 78px);
+      line-height: 0.96;
+    }
+
+    h2 {
+      font-size: clamp(30px, 4vw, 48px);
+      line-height: 1.02;
+    }
+
+    .lead {
+      max-width: 860px;
+      margin: 22px 0 0;
+      color: var(--text-dim);
+      font-size: clamp(18px, 2.1vw, 24px);
+      line-height: 1.55;
+    }
+
+    p, li {
+      color: var(--text-dim);
+      line-height: 1.6;
+    }
+
+    code {
+      color: var(--green);
+      background: var(--green-dim);
+      border: 1px solid color-mix(in srgb, var(--green) 22%, transparent);
+      border-radius: 5px;
+      padding: 1px 5px;
+      font-size: 0.9em;
+    }
+
+    a {
+      color: var(--green);
+      text-decoration: none;
+      border-bottom: 1px solid color-mix(in srgb, var(--green) 34%, transparent);
+    }
+
+    a:hover { border-bottom-color: var(--green); }
+
+    .mermaid-wrap {
+      margin-top: 18px;
+      min-height: 480px;
+      overflow: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .mermaid {
+      min-width: 900px;
+      margin: 0;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .card {
+      min-width: 0;
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .card b {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .links {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .link-card {
+      display: block;
+      min-width: 0;
+      padding: 16px;
+      color: inherit;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      text-decoration: none;
+    }
+
+    .link-card b {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .footer {
+      color: var(--text-dim);
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    @media (max-width: 860px) {
+      body { padding: 18px; }
+      .hero { min-height: 0; }
+      .grid, .links { grid-template-columns: 1fr; }
+    }
+  </style>
+  <link rel="stylesheet" href="./dhf-site-status.css?v=20261127a">
+</head>
+<body>
+  <a class="dhf-skip" href="#dhf-main">跳到正文</a>
+<nav class="dhf-nav" aria-label="站点导航">
+    <a class="dhf-nav-home" href="./index-zh.html">DHF</a>
+    <div class="dhf-nav-links">
+        <a href="./index-zh.html">首页</a>
+        <a href="./delivery-harness-beginner-guide-cn.html">新手指南</a>
+        <a href="./dhf-memory-map.html">记忆地图</a>
+        <a href="./dhf-context-engineering-cn.html">上下文工程</a>
+        <a href="./project-lifecycle-harness-flow-cn.html">生命周期</a>
+        <a href="./dhf-governance-decision-flow-cn.html" aria-current="page">治理判定</a>
+        <a href="./dhf-value-evidence-cn.html">证据</a><a href="./dhf-architecture-status-cn.html">架构状态</a>
+    </div>
+    <a class="dhf-nav-lang" href="./dhf-governance-decision-flow-en.html" lang="en" hreflang="en">English</a>
+  </nav>
+  <main id="dhf-main" class="wrap dhf-has-toc">
+  <nav class="dhf-toc" aria-label="本页目录">
+    <div class="dhf-toc-title">本页目录</div>
+    <a href="#flow">判定流程</a>
+    <a href="#claims">四项主张</a>
+    <a href="#scope">边界</a>
+    <a href="#next">下一步</a>
+  </nav>
+  <div class="dhf-col">
+    <aside class="dhf-status-bar" data-dhf-status="2026-12-03" aria-label="当前 DHF 状态">
+      <strong>架构状态 · 2026-12-09</strong>
+      <span>源码、运行时、发布状态与独立核心状态彼此分开。</span>
+      <a href="./dhf-architecture-status-cn.html">查看当前状态</a>
+    </aside>
+    <section class="hero">
+      <div class="eyebrow">Delivery Harness Framework / DHF 治理判定流程</div>
+      <h1>工具真正跑起来之前发生了什么。</h1>
+      <p class="lead">生命周期流程图和 Skill 路由图回答的是<em>一个任务走哪条路线</em>。这张图回答的是另一个问题：对任意一次工具调用，什么条件成立它才被放行，不成立又会怎样。拒绝边和验证失败回边都画了出来，因为只有成功路径的 agent 就是个 demo。</p>
+    </section>
+
+    <section class="section">
+      <div class="label">治理判定流程</div>
+      <h2 id="flow">每一次工具调用都要过这道门。</h2>
+      <p>把它当成强制路径读，不是当工作流读。守卫跑在 <code>PreToolUse</code>，所以拒绝发生在副作用之前，不是之后。图里的门分两种：由 hook 强制执行的，和目前还只是<strong>文字规则</strong>的。只靠文字规则的门，图上直接标明。</p>
+      <div class="mermaid-wrap">
+        <pre class="mermaid">
+flowchart TD
+  Req(["agent 发起一次工具调用"])
+  Lane{"执行 lane 是哪一类<br/>文字规则，不是 hook"}
+  HITL["客户或生产环境<br/>需要单独的人工授权"]
+  Stop(["不执行"])
+  Kind{"这是哪一种调用"}
+  Shell["shell、联网和其他调用<br/>守卫不判断"]
+  Fault{"守卫自己是否出错"}
+  Always{"目标是凭据、控制面<br/>还是系统持久化位置"}
+  Profile{"工作区档位<br/>由 owner 设定"}
+  Phase{"owner 声明的阶段<br/>是否允许写"}
+  Inside{"目标是否在<br/>工作区根目录之内"}
+  Block["PreToolUse 返回阻断<br/>带原因代码"]
+  Run["工具执行"]
+  Evidence["追加阻断证据<br/>更新守卫回执"]
+  Observe["观察器记录这次调用"]
+  Verify{"新鲜验证是否通过<br/>文字规则"}
+  Handoff(["checkpoint + 下一项安全任务"])
+  Req --> Lane
+  Lane -- "本地开发" --> Kind
+  Lane -- "客户 / 生产" --> HITL
+  HITL -- "已批准" --> Kind
+  HITL -- "未批准" --> Stop
+  Kind -- "结构化的读 / 写 / 删" --> Fault
+  Kind -- "其余调用" --> Shell --> Run
+  Fault -- "是，且这次调用是写或删" --> Block
+  Fault -- "否" --> Always
+  Always -- "是" --> Block
+  Always -- "否" --> Profile
+  Profile -- "light，默认档" --> Run
+  Profile -- "governed，且这次调用是写或删" --> Phase
+  Phase -- "否" --> Block
+  Phase -- "是" --> Inside
+  Inside -- "否" --> Block
+  Inside -- "是" --> Run
+  Block --> Evidence
+  Evidence -- "agent 看到原因" --> Req
+  Run --> Observe --> Verify
+  Verify -- "失败：退回 agent" --> Req
+  Verify -- "通过" --> Handoff
+  classDef decision fill:#f0eaff,stroke:#8a4fff,color:#17241f;
+  classDef deny fill:#faeaf1,stroke:#d13574,color:#17241f;
+  classDef runtime fill:#e9f7f5,stroke:#0f9b8e,color:#17241f;
+  classDef build fill:#fbf0dc,stroke:#b26a00,color:#17241f;
+  classDef verify fill:#eaf6f0,stroke:#12805c,color:#17241f;
+  class Lane,Kind,Fault,Always,Profile,Phase,Inside,Verify decision;
+  class Block,Stop deny;
+  class HITL,Shell build;
+  class Evidence,Observe runtime;
+  class Run verify;
+        </pre>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="label">怎么读这张图</div>
+      <h2 id="claims">这张图在主张的四件事。</h2>
+      <div class="grid">
+        <div class="card"><b>1. 三类目标在任何档位都被拒</b><span>存放凭据的文件；注册和实现 harness 自身的文件与目录；系统持久化位置，例如 shell 启动文件和开机项。任何阶段、任何声明都打不开它们。</span></div>
+        <div class="card"><b>2. 更严的档位由 owner 决定</b><span>owner 按工作区设定档位。默认档只有上面三类拒绝。governed 档下，写和删还需要一个由 owner 声明的阶段，并且目标必须在工作区根目录之内。</span></div>
+        <div class="card"><b>3. 守卫出错时拦住写入</b><span>守卫自己抛出错误时，写和删被拦，其余调用放行。2026-08-18 到 2026-11-26 期间，守卫每次调用都出错，宿主把崩溃当成了放行。这条规则就是为此加的。</span></div>
+        <div class="card"><b>4. 每次阻断都留记录，每条主张都有探测</b><span>阻断会追加一条带原因代码的证据，每次调用都会更新守卫回执。由 hook 强制的每个方框都有一条不产生副作用的探测，结果在状态页的一致性表里。</span></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="label">边界</div>
+      <h2 id="scope">这张图没有主张的事。</h2>
+      <p>图上画的是 Codex 适配器的强制路径。Claude Code 和 agy（Antigravity CLI）的适配器用同一个守卫核心；每个宿主上哪些功能已验证、验证日期是哪天，以<a href="./dhf-architecture-status-cn.html">架构状态页</a>为准。有四处限制，图上没有藏。守卫只在 governed 档读 shell 命令：在那里拦受保护路径；阶段不允许写时，也拦命令文本里看得出的写入（重定向、<code>rm</code>、<code>sed -i</code>、<code>git commit</code>）。脚本或解释器里的写入不判断。执行 lane 和验证这两步是文字规则，不是 hook。agent 可以在自己的 shell 里运行声明命令，所以声明的阶段只留审计痕迹，不是硬边界。Plan Governor 在 MyCodexEnv 里，不在公开的 DHF 仓库，保持 shadow，<code>production_status = no_go</code>。</p>
+    </section>
+
+    <section class="section">
+      <div class="label">下一步</div>
+      <h2 id="next">继续中文路径</h2>
+      <div class="links" data-dhf-path-links>
+        <a class="link-card" href="./project-lifecycle-harness-flow-cn.html"><b>上一篇：生命周期</b><span>看请求如何从入口一路走到交接。</span></a>
+        <a class="link-card" href="./lifecycle-skill-routing-en.html" lang="en" hreflang="en"><b>下一步：技能路由（英文）</b><span>看每个阶段由哪个 skill 或 helper 负责。</span></a>
+        <a class="link-card" href="./dhf-engineering-notes-cn.html"><b>工程笔记</b><span>读会话容量治理和回退预防的细节。</span></a>
+        <a class="link-card" href="./index-zh.html"><b>中文首页</b><span>回到公开指南入口。</span></a>
+        <a class="link-card" href="./dhf-governance-decision-flow-en.html" lang="en" hreflang="en"><b>English version</b><span>同一张治理判定流程图的英文版。</span></a>
+      </div>
+    </section>
+
+    <footer class="footer">公开 DHF 参考。文件：<code>docs/dhf-governance-decision-flow-cn.html</code>。</footer>
+    </div>
+</main>
+
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'base',
+      look: 'classic',
+      flowchart: { curve: 'basis', padding: 24, htmlLabels: true, nodeSpacing: 52, rankSpacing: 64 },
+      themeVariables: {
+        fontFamily: 'Atkinson Hyperlegible, Verdana, sans-serif',
+        primaryColor: '#ffffff',
+        primaryTextColor: '#17241f',
+        primaryBorderColor: '#0f9b8e',
+        lineColor: '#62736b',
+        secondaryColor: '#eef7f1',
+        tertiaryColor: '#f0eaff',
+        noteBkgColor: '#ffffff',
+        noteTextColor: '#17241f',
+        fontSize: '18px'
+      }
+    });
+  </script>
+
+  <script>
+    (function () {
+      var links = Array.prototype.slice.call(document.querySelectorAll('.dhf-toc a'));
+      if (!links.length || !('IntersectionObserver' in window)) return;
+      var pairs = [];
+      links.forEach(function (link) {
+        var el = document.getElementById(link.getAttribute('href').slice(1));
+        if (el) pairs.push({ el: el, link: link });
+      });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          links.forEach(function (l) { l.classList.remove('is-active'); });
+          var match = pairs.filter(function (p) { return p.el === entry.target; })[0];
+          if (match) match.link.classList.add('is-active');
+        });
+      }, { rootMargin: '-14% 0px -74% 0px' });
+      pairs.forEach(function (p) { observer.observe(p.el); });
+    })();
+  </script>
+</body>
+</html>

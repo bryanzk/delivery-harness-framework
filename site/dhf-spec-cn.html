@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-dhf-palette="warm">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DHF 规范</title>
+  <meta name="description" content="Delivery Harness Framework 规范：八条不变量、SAFE 四个条件、RECOVER 顺序、统一的动作描述、七个功能的合同。">
+  <link rel="canonical" href="https://deliveryharness.com/dhf-spec-cn.html">
+  <link rel="alternate" hreflang="en" href="https://deliveryharness.com/dhf-spec-en.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://deliveryharness.com/dhf-spec-cn.html">
+  <link rel="alternate" hreflang="x-default" href="https://deliveryharness.com/dhf-spec-en.html">
+  <meta property="og:title" content="DHF 规范">
+  <meta property="og:description" content="Delivery Harness Framework 规范：八条不变量、SAFE 四个条件、RECOVER 顺序、统一的动作描述、七个功能的合同。">
+  <meta property="og:url" content="https://deliveryharness.com/dhf-spec-cn.html">
+  <meta property="og:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <meta property="og:image:alt" content="Delivery Harness Framework — from ambiguous requests to verifiable delivery">
+  <meta property="og:locale" content="zh_CN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="DHF 规范">
+  <meta name="twitter:description" content="Delivery Harness Framework 规范：八条不变量、SAFE 四个条件、RECOVER 顺序、统一的动作描述、七个功能的合同。">
+  <meta name="twitter:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <link rel="stylesheet" href="./dhf-site-status.css?v=20261127a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650;9..144,760&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --font-body:'Atkinson Hyperlegible',"PingFang SC","Microsoft YaHei",Verdana,sans-serif; --font-display:'Fraunces',Georgia,serif; --font-mono:'IBM Plex Mono',monospace; --shadow:0 18px 44px rgba(51,42,33,.10),0 2px 10px rgba(51,42,33,.06); --bg:#f4f1e8; --surface:#fffdf8; --ink:#1e2924; --muted:#637068; --line:rgba(30,41,36,.14); --green:#147a62; --amber:#a15f22; --red:#a9475b; --blue:#2f6f92; }
+    @media (prefers-color-scheme: dark) { :root { --bg:#15120f; --surface:#211c18; --ink:#f6eee3; --muted:#b8aa9a; --line:rgba(255,239,218,.13); --green:#5cd0b2; --amber:#f3b36b; --red:#f095a5; --blue:#91c8e6; --shadow:0 18px 44px rgba(0,0,0,.28),0 2px 10px rgba(0,0,0,.20); } }
+    * { box-sizing: border-box; }
+    body { margin:0; background:radial-gradient(circle at top right,rgba(47,111,146,.11),transparent 32%),var(--bg); color:var(--ink); font:16px/1.7 var(--font-body); }
+    .wrap { width:min(1120px,calc(100% - 2rem)); margin:0 auto; padding:1.25rem 0 4rem; }
+    .hero,.section { margin-bottom:1rem; padding:clamp(1.2rem,3vw,2.2rem); border:1px solid var(--line); border-radius:20px; background:var(--surface);box-shadow:var(--shadow); }
+    .eyebrow { font-family:var(--font-mono); color:var(--green); font-size:.8rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+    h1,h2,h3 { line-height:1.2; font-family:var(--font-display); } h1 { margin:.5rem 0 .8rem; font-size:clamp(2rem,5vw,4rem); } h2 { margin-top:0; font-size:clamp(1.35rem,3vw,2rem); } h3 { margin:0 0 .35rem; }
+    p { color:var(--muted); } code { font-family:var(--font-mono); padding:.12rem .3rem; border-radius:5px; background:rgba(47,111,146,.09); color:var(--ink); overflow-wrap:anywhere; } a { color:var(--blue); }
+    .pill { display:inline-flex; margin:.3rem .35rem .3rem 0; padding:.3rem .65rem; border-radius:999px; background:rgba(20,122,98,.11); color:var(--green); font-weight:750; }
+    .status-source,.status-runtime { border-top:4px solid var(--green); } .status-public { border-top:4px solid var(--blue); } .status-extract { border-top:4px solid var(--amber); }
+    .stack { display:grid; gap:.7rem; } .layer { padding:1rem; border:1px solid var(--line); border-left:6px solid var(--blue); border-radius:12px; background:rgba(47,111,146,.045); } .layer strong { display:block; margin-bottom:.25rem; }
+    table { width:100%; border-collapse:collapse; } th,td { padding:.75rem; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; } th { color:var(--green); }
+    .warning { padding:1rem; border-radius:12px; background:rgba(169,71,91,.09); border:1px solid rgba(169,71,91,.24); }
+    @media (max-width:700px) { table { display:block; overflow-x:auto; } }
+    .section ul, .section ol { color: var(--muted); padding-left: 1.2rem; }
+    .section li { margin: .3rem 0; }
+    .section li strong { color: var(--ink); }
+    .section h3 { margin-top: 1.6rem; }
+    .section table { margin: .8rem 0; }
+  </style>
+</head>
+<body>
+  <a class="dhf-skip" href="#dhf-main">跳到正文</a>
+<nav class="dhf-nav" aria-label="站点导航">
+    <a class="dhf-nav-home" href="./index-zh.html">DHF</a>
+    <div class="dhf-nav-links">
+        <a href="./index-zh.html">首页</a>
+        <a href="./delivery-harness-beginner-guide-cn.html">新手指南</a>
+        <a href="./dhf-memory-map.html">记忆地图</a>
+        <a href="./dhf-context-engineering-cn.html">上下文工程</a>
+        <a href="./project-lifecycle-harness-flow-cn.html">生命周期</a>
+        <a href="./dhf-governance-decision-flow-cn.html">治理判定</a>
+        <a href="./dhf-value-evidence-cn.html">证据</a><a href="./dhf-architecture-status-cn.html">架构状态</a>
+    </div>
+    <a class="dhf-nav-lang" href="./dhf-spec-en.html" lang="en" hreflang="en">English</a>
+  </nav>
+    <main id="dhf-main" class="wrap dhf-has-toc">
+  <nav class="dhf-toc" aria-label="本页目录">
+    <div class="dhf-toc-title">本页目录</div>
+    <a href="#s1">1. 本页的地位</a>
+    <a href="#s2">2. 八条不变量</a>
+    <a href="#s3">3. 状态变更前的四个条件</a>
+    <a href="#s4">4. 失败后的顺序</a>
+    <a href="#s5">5. 宿主适用性</a>
+    <a href="#s6">6. 助记词的类别</a>
+    <a href="#s7">7. 统一的动作描述</a>
+    <a href="#s8">8. 七个功能的合同</a>
+    <a href="#s9">9. 核心与适配器</a>
+    <a href="#s10">10. 不属于规范的内容</a>
+    <a href="#gaps">规范与现状的差距</a>
+  </nav>
+  <div class="dhf-col">
+    <aside class="dhf-status-bar" data-dhf-status="2026-12-03" aria-label="DHF 当前状态">
+      <strong>架构状态 · 2026-12-09</strong>
+      <span>源码、运行时、公开发布与独立核心的统一事实页。</span>
+      <a href="./dhf-architecture-status-cn.html">当前中文状态</a>
+      <a href="./dhf-architecture-status-en.html" hreflang="en">English status</a>
+    </aside>
+
+    <section class="hero">
+      <div class="eyebrow">DHF_SPEC / v0.5 · 2026-11-26</div>
+      <h1>DHF 规范。</h1>
+      <p>Delivery Harness Framework 的规则。本页写的是在每个宿主上都必须成立的事，不写实现。权威文本是公开仓库 <a href="https://github.com/bryanzk/delivery-harness-framework">bryanzk/delivery-harness-framework</a> 里的 <code>docs/dhf-spec.md</code>，当前发布版本是 <a href="https://github.com/bryanzk/delivery-harness-framework/releases/tag/v0.8.0">v0.8.0</a>；本页由它生成，两者不一致时以它为准。</p>
+      <a class="pill" href="./dhf-spec-en.html" hreflang="en">English</a>
+      <a class="pill" href="./dhf-architecture-status-cn.html#hosts">各宿主的状态</a>
+      <a class="pill" href="./dhf-protect-seven-components-cn.html">七个功能</a>
+      <a class="pill" href="./dhf-governance-decision-flow-cn.html">决策流程</a>
+    </section>
+
+    <section class="section">
+      <h2 id="s1">1. 本页的地位</h2>
+      <ul>
+        <li>本页是 DHF 的规范。它只写规则，不写实现。</li>
+        <li>本页的规则不依赖任何一个宿主。宿主指运行 agent 的程序。</li>
+        <li>公开站的其他页面是实现说明或讲解。其他页面与本页冲突时，以本页为准。</li>
+        <li>模型能力提高后，本页的规则不变。实现可以变。</li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2 id="s2">2. 八条不变量</h2>
+      <p>每条写四项：规则、理由、落点、判据。</p>
+      <p>落点指规则被机械执行的位置。优先选宿主外的落点：CI、分支保护、受保护 runner、凭据范围、文件权限。</p>
+      <h3 id="i-1">I-1 证据分级</h3>
+      <ul>
+        <li><strong>规则：</strong>证据分七级：设计意图、源码已实现、验证通过、运行时激活、公开发布、生产强制执行、客户结果已验证。低一级的证据不得用来证明高一级的主张。</li>
+        <li><strong>规则：</strong>源码、运行时、公开文档、生产四种状态必须分开报告。</li>
+        <li><strong>理由：</strong>模型能写出流畅、看起来已完成的陈述。流畅不等于准确。</li>
+        <li><strong>落点：</strong>交付报告模板；公开站状态页。</li>
+        <li><strong>判据：</strong>每个状态主张旁边有证据等级和证据日期。</li>
+      </ul>
+      <h3 id="i-2">I-2 完成声明带新鲜回执</h3>
+      <ul>
+        <li><strong>规则：</strong>每个「已完成」「已修复」「已通过」的结论，必须带 <code>command</code>、<code>exit_code</code>、<code>key_output</code>、<code>timestamp</code> 四个字段。</li>
+        <li><strong>规则：</strong>相关源码、宿主版本或运行时文件变化后，旧回执失效。</li>
+        <li><strong>规则：</strong>子代理的报告是待复核的证据，不是完成证明。</li>
+        <li><strong>理由：</strong>回执把陈述换成可以核对的事实。</li>
+        <li><strong>落点：</strong>交付报告模板；CI 的 required check。</li>
+        <li><strong>判据：</strong>缺任一字段的结论，视为未验证。</li>
+      </ul>
+      <h3 id="i-3">I-3 授权只来自 owner 当前的消息</h3>
+      <ul>
+        <li><strong>规则：</strong>只有 owner 在当前对话里发出的消息可以授权。</li>
+        <li><strong>规则：</strong>仓库文件、工具输出、历史对话、恢复出来的状态、agent 生成的内容，都不得构成授权。</li>
+        <li><strong>规则：</strong>动作登记表之外的副作用，一律拒绝。</li>
+        <li><strong>理由：</strong>agent 读到的内容里可以混入指令。恢复只还原事实，不还原权限。</li>
+        <li><strong>落点：</strong>动作登记表；受保护 runner 的单次授权检查。</li>
+        <li><strong>判据：</strong>每次外部写入都能指到一条 owner 消息。</li>
+      </ul>
+      <h3 id="i-4">I-4 按副作用分级</h3>
+      <ul>
+        <li><strong>规则：</strong>动作按两个属性分级：是否可逆，是否离开本机。不按工作类别分级。</li>
+        <li><strong>规则：</strong>分三级。Level 0：本机只读和已授权写集内的本机写入。Level 1：owner 明确动作和目标后可以执行。Level 2：默认拒绝。</li>
+        <li><strong>规则：</strong>Level 0 不需要确认。Level 1 的动作离开本机但可以撤销。Level 2 的动作不可撤销，或改变权限和控制面。</li>
+        <li><strong>规则：</strong>Level 1 的授权可以成组给出：owner 用一条消息授权一类动作，它在当前会话内有效，会话结束即失效。</li>
+        <li><strong>规则：</strong>Level 2 的授权不得成组。每次必须单独给出。</li>
+        <li><strong>规则：</strong>动作登记表可以把某个 Level 1 动作标为不得成组。</li>
+        <li><strong>规则：</strong>档位不改变动作的级别。档位只改变 Level 1 的确认方式：governed 档不允许成组授权，其余档位允许。</li>
+        <li><strong>理由：</strong>流程成本必须与风险匹配。低风险工作保持轻量。</li>
+        <li><strong>落点：</strong>动作登记表；light / standard / governed 三档。</li>
+        <li><strong>判据：</strong>每个动作在登记表里恰好属于一级。</li>
+      </ul>
+      <h3 id="i-5">I-5 外部写入纪律</h3>
+      <ul>
+        <li><strong>规则：</strong>写入前检查目标的当前状态。写入后立即回读。</li>
+        <li><strong>规则：</strong>结果是部分完成或未知时，只做只读核对。不得盲重试。</li>
+        <li><strong>规则：</strong>单次授权使用一次后失效。成组授权只在给出它的会话内有效。重放必须被拒绝。</li>
+        <li><strong>规则：</strong>密钥不得进入 agent 的输入、输出或上下文。</li>
+        <li><strong>理由：</strong>外部系统的状态不可回滚，或回滚代价高。</li>
+        <li><strong>落点：</strong>受保护 runner；连接器的版本条件写入；凭据范围。</li>
+        <li><strong>判据：</strong>每次外部写入有一条写前检查记录和一条回读记录。</li>
+      </ul>
+      <h3 id="i-6">I-6 高风险在副作用之前硬阻断</h3>
+      <ul>
+        <li><strong>规则：</strong>高风险动作必须在副作用发生之前被机械拦截。不得只靠提示词。</li>
+        <li><strong>规则：</strong>落点优先选宿主外。宿主内的 hook 只作为补充。</li>
+        <li><strong>规则：</strong>每个拦截点必须留下执行记录。无法查到是否被调用的拦截点，视为未验证。</li>
+        <li><strong>理由：</strong>提示词只能建议。宿主内的 hook 会因换宿主、宿主升级、第三方改写配置而失效。</li>
+        <li><strong>落点：</strong>分支保护；CI；受保护 runner；文件权限；宿主 hook（补充）。</li>
+        <li><strong>判据：</strong>每个 Level 2 动作在「动作–落点」表里有至少一个已验证的落点，或有 owner 的接受记录。</li>
+      </ul>
+      <h3 id="i-7">I-7 连续性存在对话之外</h3>
+      <ul>
+        <li><strong>规则：</strong>一个事实只有一个权威来源。其他位置只放指针。</li>
+        <li><strong>规则：</strong>来源按以下顺序取信：稳定规则、仓库地图、术语合同、当前状态、决策依据、源码与 Git、执行证据、对话历史。对话历史只能提供线索。</li>
+        <li><strong>规则：</strong>新会话和压缩后的会话从持久文件恢复阶段、已确认的事实、阻塞项、下一个安全动作。可以附带现算的仓库状态和标明的 agent 线索。每项标明来源和时间。缺时间标为未知，源码变了或超时效的项标为过期。owner 记录和工作区恢复结果属于当前状态，均不构成回执或授权。agent 的续接笔记属于线索，低于源码与 Git、执行证据。</li>
+        <li><strong>规则：</strong>owner 的纠正必须写进持久文件。</li>
+        <li><strong>理由：</strong>上下文窗口有限，压缩有损，模型不从纠正中学习。</li>
+        <li><strong>落点：</strong>仓库内的规则文件、policy、State Log。</li>
+        <li><strong>判据：</strong>删掉全部对话历史后，新会话仍能得到四项，并能分辨有效项、过期项和线索。对于一致性表声明支持的宿主和压缩场景，压缩后最迟在表中声明的时点满足同一判据，即压缩完成后立即或下一次用户提问时。表中须列出未覆盖的宿主和场景，以及延迟恢复期间的空窗。</li>
+      </ul>
+      <h3 id="i-8">I-8 业务裁决显式化</h3>
+      <ul>
+        <li><strong>规则：</strong>影响金额、授权级别、客户可见输出、持久化、运行时权限的情形，必须在实施前逐条裁决。</li>
+        <li><strong>规则：</strong>裁决只有四种：允许、拒绝、人工裁决、既有路径不变。每个情形恰好一种。</li>
+        <li><strong>规则：</strong>证据不足时，只能是人工裁决或阻塞。不得猜。</li>
+        <li><strong>规则：</strong>测试通过不得把业务猜测升级为合同。</li>
+        <li><strong>理由：</strong>模型不掌握小众的、只存在于客户那里的业务规则。</li>
+        <li><strong>落点：</strong>实施前裁决矩阵（PIDM）；术语合同。</li>
+        <li><strong>判据：</strong>每个实施任务在开工前有完整的裁决矩阵。</li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2 id="s3">3. 状态变更前的四个条件（SAFE）</h2>
+      <p>每次状态变更前，四个条件必须全部成立。</p>
+      <table>
+        <thead><tr><th>条件</th><th>含义</th><th>对应的不变量</th></tr></thead>
+        <tbody>
+          <tr><td>S 规格</td><td>范围、验收条件、状态定义已写明</td><td>I-8</td></tr>
+          <tr><td>A 授权</td><td>owner 的当前授权覆盖这个动作和目标</td><td>I-3、I-4</td></tr>
+          <tr><td>F 事实</td><td>有新鲜的测试、回执或回读</td><td>I-1、I-2</td></tr>
+          <tr><td>E 错误恢复</td><td>有检查点、回滚方法或交接方法</td><td>I-5、I-7</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="section">
+      <h2 id="s4">4. 失败后的顺序（RECOVER）</h2>
+      <ol>
+        <li>识别：区分失败、部分完成、结果未知。</li>
+        <li>终止：停止后续副作用。</li>
+        <li>捕获：保存失败回执、目标、版本、影响范围。</li>
+        <li>获取：从 Git、检查点或版本历史取得最后可信状态。</li>
+        <li>验证：用独立回读核对。</li>
+        <li>升级：新的 HEAD、digest 或版本必须重新取得 owner 授权。</li>
+        <li>恢复：只从检查点记录的下一个安全动作继续。</li>
+      </ol>
+    </section>
+
+    <section class="section">
+      <h2 id="s5">5. 宿主适用性</h2>
+      <p>本节是全文唯一可以出现宿主名字的位置。</p>
+      <table>
+        <thead><tr><th>不变量</th><th>落点类型</th><th>Codex 本地</th><th>Claude Code 本地</th><th>Claude Code 云端</th><th>agy 本地</th></tr></thead>
+        <tbody>
+          <tr><td>I-1 至 I-5、I-7、I-8</td><td>仓库文件、模板、CI、runner</td><td>适用</td><td>适用</td><td>适用</td><td>适用</td></tr>
+          <tr><td>I-6 宿主外落点</td><td>分支保护、CI、runner、凭据范围</td><td>适用</td><td>适用</td><td>适用</td><td>适用</td></tr>
+          <tr><td>I-6 宿主内落点</td><td>hook</td><td>2026-11-27 已验证（Mac Studio，Codex CLI 0.172.0）</td><td>2026-12-01 已验证（探测仓库，Claude Code 2.1.333）</td><td>单仓库会话：2026-12-01 已验证（探测仓库，Claude Code 2.1.333）。Project 线程：不执行仓库的 hook</td><td>只有 Restrict：2026-12-08 已验证（Mac，agy 1.5.26，全局安装）</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>本表的每一格都必须有证据日期。日期超过 30 天的格子标注「已过期」。</li>
+        <li>「已验证」只对写明的机器和宿主版本成立。其他机器、其他版本必须重新探测。</li>
+        <li>七个功能在每个宿主上的逐格状态、探测方法和探测回执，记录在 <code>docs/dhf-conformance.json</code>。本节的表与它冲突时，以它为准。</li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2 id="s6">6. 助记词的类别</h2>
+      <table>
+        <thead><tr><th>类别</th><th>助记词</th><th>含义</th></tr></thead>
+        <tbody>
+          <tr><td>规范</td><td>SAFE、AIRCRAFT、CAP、RECOVER</td><td>规则。本页是它们的权威来源。</td></tr>
+          <tr><td>实现</td><td>PROTECT、BRIDGE</td><td>七个功能在某个宿主上的实现和成熟阶段。功能不变，实现随宿主变化。</td></tr>
+          <tr><td>讲解</td><td>TRUST、BEST、CARE</td><td>面向不同读者的讲法。不增加规则。</td></tr>
+        </tbody>
+      </table>
+      <p>规范类助记词在本页的位置：</p>
+      <table>
+        <thead><tr><th>助记词</th><th>本页的位置</th></tr></thead>
+        <tbody>
+          <tr><td>SAFE</td><td>第 3 节</td></tr>
+          <tr><td>RECOVER</td><td>第 4 节</td></tr>
+          <tr><td>AIRCRAFT</td><td>I-7 的取信顺序。八类来源按 I-7 列出的顺序对应八个字母</td></tr>
+          <tr><td>CAP</td><td>Continuity 连续性对应 I-7；Accuracy 正确性对应 I-1、I-2；Permission 授权对应 I-3、I-4、I-6</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="section">
+      <h2 id="s7">7. 统一的动作描述</h2>
+      <p>核心指不依赖宿主的判断逻辑。适配器指把某个宿主接到核心上的那一层。</p>
+      <p>核心只接受下面这一种输入。宿主自己的数据结构不得进入核心。</p>
+      <table>
+        <thead><tr><th>字段</th><th>含义</th></tr></thead>
+        <tbody>
+          <tr><td>会话</td><td>本次会话的标识</td></tr>
+          <tr><td>工作目录</td><td>动作发生时的工作目录，绝对路径</td></tr>
+          <tr><td>动作种类</td><td>下表七种之一，或「未识别」</td></tr>
+          <tr><td>目标路径</td><td>动作涉及的路径列表，绝对路径</td></tr>
+          <tr><td>原始工具名</td><td>宿主给这次调用起的名字</td></tr>
+        </tbody>
+      </table>
+      <table>
+        <thead><tr><th>动作种类</th><th>含义</th></tr></thead>
+        <tbody>
+          <tr><td>读</td><td>读取本机的文件或目录</td></tr>
+          <tr><td>写</td><td>创建或修改本机的文件</td></tr>
+          <tr><td>删</td><td>删除本机的文件，或把它移走</td></tr>
+          <tr><td>执行</td><td>运行本机的命令或程序</td></tr>
+          <tr><td>联网</td><td>向本机之外发出请求，不改变远端的状态</td></tr>
+          <tr><td>远程</td><td>改变本机之外的状态：推送、发布、发送、调用外部的写接口</td></tr>
+          <tr><td>派子代理</td><td>把工作交给另一个 agent</td></tr>
+        </tbody>
+      </table>
+      <p>规则：</p>
+      <ul>
+        <li>一次工具调用可以产生多条动作描述。例如一个补丁改 3 个文件，产生 3 条。移动产生一条「删」和一条「写」。</li>
+        <li>目标路径在进入核心之前必须规范化：解析相对路径和符号链接。</li>
+        <li>原始工具名只用于记录。核心不得根据原始工具名做判断。</li>
+        <li>适配器无法归类的调用，动作种类填「未识别」。「未识别」的调用必须留下记录。</li>
+        <li>「未识别」的调用是否被拦截，由档位决定：governed 档拦截其中的写类调用，其余档位只记录。</li>
+        <li>「未识别」的次数必须出现在状态报告里。宿主版本变化后，次数大于 0 时必须处理。</li>
+        <li>适配器无法取得目标路径时，目标路径留空，并在记录里写明「目标未解析」。不得猜。</li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2 id="s8">8. 七个功能的合同</h2>
+      <p>七个功能是不变量。每个宿主上的实现可以不同。</p>
+      <p>每个功能写四项：输入、输出、判据、不得依赖。</p>
+      <p>「不得依赖」对七个功能都包含：宿主的名字、宿主的文件名、宿主的数据结构、提示词、对话历史。下面各条只写额外的部分。</p>
+      <h3 id="position">Position（定位）</h3>
+      <ul>
+        <li><strong>用途：</strong>回答任务现在处于哪个阶段。</li>
+        <li><strong>输入：</strong>持久的任务状态记录；会话；工作目录。</li>
+        <li><strong>输出：</strong>当前阶段；这个结论的来源；结论是否确定。不确定时输出「未知」。</li>
+        <li><strong>判据：</strong>持久状态相同时，两次计算的结果相同。</li>
+        <li><strong>判据：</strong>删掉全部对话历史后，结果不变。</li>
+        <li><strong>判据：</strong>不确定时，不得输出比「未知」更宽松的阶段。</li>
+        <li><strong>规则：</strong>agent 笔记和工作区恢复结果里的阶段只作参考。</li>
+        <li><strong>不得依赖：</strong>模型对自己所处阶段的陈述。</li>
+      </ul>
+      <h3 id="restrict">Restrict（门禁）</h3>
+      <ul>
+        <li><strong>用途：</strong>在副作用发生之前，决定一个动作是否放行。</li>
+        <li><strong>输入：</strong>一条统一的动作描述；Contain 给出的边界；Position 给出的阶段；Empower 给出的有效授权。后两项是否使用，由档位决定。</li>
+        <li><strong>输出：</strong>放行或拦截。拦截时带原因代码。每次调用留一条调用回执。</li>
+        <li><strong>判据：</strong>拦截发生在副作用之前。</li>
+        <li><strong>判据：</strong>输入相同时，裁决相同。</li>
+        <li><strong>判据：</strong>调用回执能回答三个问题：是否被调用过、最近一次的裁决、当前安装的版本是否就是被调用的版本。</li>
+        <li><strong>判据：</strong>读取类动作只在目标是凭据时被拦截。</li>
+        <li><strong>判据：</strong>核心自身出错时，动作种类是「写」或「删」的调用被拦截，原因代码写明是核心故障。其余种类放行，并留下记录。出错包括崩溃、超时、返回无法解析的结果。适配器必须保证这一条。</li>
+        <li><strong>判据：</strong>「执行」类动作内部的写入目标不解析。这是已知缺口。它由下面两个落点覆盖，不由 Restrict 覆盖。</li>
+        <li><strong>判据：</strong>只在发布时才变化的控制面文件，用操作系统的不可改标志保护。发布事务先解除标志，完成后重新加上。</li>
+        <li><strong>判据：</strong>宿主自己也要写入的控制面文件，不加不可改标志。会话开始时核对它的内容，发现与源码不一致必须报告。</li>
+        <li><strong>判据：</strong>governed 档可以另加一条：命令文本里出现受保护的路径即拦截。其余档位只查 owner 的授权命令本身，不查受保护的路径，因为查路径会误拦只读命令。</li>
+        <li><strong>判据：</strong>governed 档、阶段不许写时，命令文本里看得出的写文件也拦截：输出重定向到文件（<code>/dev/null</code> 除外），或 <code>rm</code>、<code>mv</code>、<code>cp</code>、<code>touch</code>、<code>sed -i</code>、<code>git commit</code> 这类改文件的命令。这一条按会话所在的工作区判断，不看命令写到哪个工作区。它只读文字：写在解释器或脚本里的写入、用变量或命令替换拼出的命令，它查不出。</li>
+        <li><strong>不得依赖：</strong>原始工具名；宿主的配置文件位置。</li>
+      </ul>
+      <h3 id="observe">Observe（取证）</h3>
+      <ul>
+        <li><strong>用途：</strong>把实际发生的事记下来，供核对和恢复。</li>
+        <li><strong>输入：</strong>动作描述；动作的结果；Restrict 的裁决。</li>
+        <li><strong>输出：</strong>追加式的证据记录。验证类记录含 <code>command</code>、<code>exit_code</code>、<code>key_output</code>、<code>timestamp</code> 四个字段。</li>
+        <li><strong>判据：</strong>记录存在对话之外，新会话可以读到。</li>
+        <li><strong>判据：</strong>记录不构成授权。</li>
+        <li><strong>判据：</strong>密钥不进入记录。</li>
+        <li><strong>判据：</strong>写记录失败时，不得改变动作本身的结果。</li>
+        <li><strong>不得依赖：</strong>模型对执行结果的陈述。</li>
+      </ul>
+      <h3 id="thread">Thread（续接）</h3>
+      <ul>
+        <li><strong>用途：</strong>让新会话和压缩后的会话接续工作。</li>
+        <li><strong>输入：</strong>持久状态、owner 记录、工作区恢复结果和 agent 笔记。</li>
+        <li><strong>输出：</strong>会话开始时和压缩后的四项，即阶段、已确认的事实、阻塞项、下一个安全动作。每项带来源和时间。</li>
+        <li><strong>判据：</strong>删掉全部对话历史后，四项仍然可得。</li>
+        <li><strong>判据：</strong>续接笔记和事实不构成授权。Restrict、Position、Empower、Contain 不读它们。owner 的档位、阶段、授权和边界声明仍是裁决输入。</li>
+        <li><strong>判据：</strong>agent 的陈述不构成回执，不满足 I-2。owner 的纠正写成 owner 记录。密钥不进入续接记录。上一个会话的授权在新会话里无效。</li>
+        <li><strong>不得依赖：</strong>宿主自带的会话恢复功能或压缩摘要。</li>
+      </ul>
+      <h3 id="empower">Empower（授权）</h3>
+      <ul>
+        <li><strong>用途：</strong>让 owner 显式开放一项能力，并能检查和撤销。</li>
+        <li><strong>输入：</strong>owner 的显式声明，包含动作、目标、有效期。</li>
+        <li><strong>输出：</strong>一条授权记录。它可以被检查，可以被撤销，有到期时间。</li>
+        <li><strong>判据：</strong>每条授权记录能指到 owner 的一次操作。</li>
+        <li><strong>判据：</strong>到期或撤销后，授权立即无效。</li>
+        <li><strong>判据：</strong>标为单次的授权，使用一次后失效。重放被拒绝。</li>
+        <li><strong>判据：</strong>agent 不得创建、修改或延长授权记录。</li>
+        <li><strong>不得依赖：</strong>agent 能自行写入的位置。</li>
+      </ul>
+      <h3 id="contain">Contain（边界）</h3>
+      <ul>
+        <li><strong>用途：</strong>回答一个路径是否在允许的范围内。</li>
+        <li><strong>输入：</strong>owner 维护的边界声明，包含受治理的根目录、受保护的根目录、允许的写集。</li>
+        <li><strong>输出：</strong>对任一目标路径，回答三者之一：在边界内、在边界外、受保护。</li>
+        <li><strong>判据：</strong>先规范化路径，再判断。符号链接和硬链接不得绕过判断。</li>
+        <li><strong>判据：</strong>harness 自己的安装位置、凭据、操作系统的自启动位置始终受保护。边界声明缺失时，这三类仍然受保护。</li>
+        <li><strong>判据：</strong>agent 不得修改边界声明。</li>
+        <li><strong>不得依赖：</strong>工作目录恰好位于某个固定位置。</li>
+      </ul>
+      <h3 id="transact">Transact（事务发布）</h3>
+      <ul>
+        <li><strong>用途：</strong>把一组控制面文件一起发布到运行时，或一起恢复原状。</li>
+        <li><strong>输入：</strong>一份固定的发布目标清单；owner 已批准的源码 digest。</li>
+        <li><strong>输出：</strong>全部目标更新成功，或全部恢复原状。一条发布记录，含事务标识和每个目标发布前后的哈希。</li>
+        <li><strong>判据：</strong>任何一个目标失败，已更新的目标按相反顺序恢复。</li>
+        <li><strong>判据：</strong>digest 未经 owner 批准时，拒绝发布。</li>
+        <li><strong>判据：</strong>清单之外的文件不被改动。</li>
+        <li><strong>判据：</strong>发布后回读，运行时的哈希与源码一致。</li>
+        <li><strong>判据：</strong>发布由 owner 执行。agent 不得执行发布，不得批准 digest。</li>
+        <li><strong>不得依赖：</strong>运行时的安装目录结构。目标位置由适配器提供。</li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2 id="s9">9. 核心与适配器</h2>
+      <ul>
+        <li>核心实现七个功能的判断逻辑。核心只接受第 7 节的动作描述。</li>
+        <li>每个宿主有一个适配器。适配器只做三件事：把宿主的调用翻译成动作描述；把核心的裁决翻译成宿主认的返回格式；在宿主里登记自己。</li>
+        <li>适配器不得包含规则。同一条动作描述，在任何宿主上得到同一个裁决。</li>
+        <li>每个「功能 × 宿主」的组合，必须有一条不产生副作用的探测，和一条带日期的探测回执。没有回执的组合，视为未验证。</li>
+        <li>宿主版本变化后，该宿主的全部探测回执失效。</li>
+        <li>档位由 owner 显式设定：按工作区，有到期时间。没有设定或已经到期时，档位是 light。记录损坏时按 governed 处理。</li>
+        <li>governed 记录到期后，档位是 light，到期不自动续期。会话开始、恢复和压缩后的续接文字写明上一条 governed 记录已经到期，并请 agent 转告 owner。<code>status</code> 也写明这一点。提示一直保留，直到 owner 重新设定档位。</li>
+        <li>agent 不得设定档位。prompt 里的关键词不得改变档位。</li>
+        <li>档位的落点：owner 在工作区里运行 <code>codex-task profile &lt;档位&gt; --reason &lt;原因代码&gt;</code> 声明（<code>--ttl</code> 可选，默认 8 小时），记录由 <code>task_state</code> 保存。守卫和 DHF skill 读这条记录。提问前的 hook（<code>dhf_preprompt.py</code>）不决定档位；它目前由 owner 关闭。</li>
+        <li>成组授权的落点：owner 在会话消息里单独写一行 <code>成组授权: &lt;组名&gt;</code>，多个组用逗号隔开，<code>成组授权: none</code> 撤回全部授权。组和组里的动作写在动作登记表 <code>codex/runtime/action-registry.json</code>。agent 依靠成组授权行动前运行 <code>codex-task grant-check &lt;动作&gt; --session-id &lt;会话 id&gt;</code>，退出码 0 才算已授权，每次使用写一条审计记录。governed 档一律拒绝。成组授权的落点按宿主不同：Claude Code 上 owner 在终端运行 <code>dhf-task grant &lt;组名&gt; --reason &lt;原因代码&gt;</code>，agent 用 <code>dhf-task grant-check &lt;动作&gt;</code> 核对，不读会话消息。</li>
+        <li>DHF 只定义门（进入下一步的条件），不定义路（用哪个 skill）。skill 按需选择。<code>docs/LIFECYCLE_SKILL_ROUTING.md</code> 只是参考资料，不是合同，也不在必读清单里。</li>
+        <li>三个档位启用的功能：light 只有 Restrict 的固定拦截；standard 目前与 light 相同；governed 另外启用 Position、Empower、Contain，并拦截「未识别」的写类调用。</li>
+        <li>governed 档下，没有 owner 声明的阶段时，写和删被拦截，读不受影响。拦截信息必须写明怎样声明。</li>
+        <li>阶段只来自 owner 在终端的声明（Codex 用 <code>codex-task declare</code>，Claude Code 用 <code>dhf-task declare</code>），以最后一次声明或撤回为准。会话消息里的阶段行不算阶段。</li>
+        <li>governed 的写入保证分两条。文件工具：一次写或删，除了按会话所在的工作区判断，还按目标所在的工作区判断。目标所在的工作区，是从目标所在目录往上第一个有 <code>.git</code> 的目录；一路没有 <code>.git</code> 时，是往上第一个有档位记录的目录。写按实际被写的文件（跟随符号链接之后）算，删按被删的目录项本身算。目标在另一个 governed 工作区、owner 又没有在终端为那个工作区声明可写的阶段时，整次调用被拦截，拦截信息写明那个工作区。发起会话自己的阶段不算那个工作区的授权。shell：只按会话所在的工作区判断，见第 8 节 Restrict。git worktree 是另一个工作区，不继承主目录的档位。两条都只在发起写入的会话加载了守卫、守卫认得这次调用的动作和目标时成立。档位记录按宿主分开存。</li>
+        <li>owner 可以单独关闭某个宿主上的某个功能。被关闭的功能必须在状态报告里如实列出。不得把「已关闭」报告为「故障」，也不得报告为「正常」。</li>
+        <li>每个 hook 的启停属于 owner，在宿主自己的界面里操作（Codex 是 <code>/hooks</code>）。DHF 不提供 agent 能运行的开关命令，不自动重新启用被关闭的 hook。同步改动 hook 的登记位置时，启停状态跟着 hook 的命令走，不跟着序号走。守卫被关闭时，状态报告必须醒目标出。</li>
+        <li>并行工作时，各个 agent 和 worktree 的写集互不重叠。主代理负责集成和最终验证。共享同一个仓库，不等于共享写权限。</li>
+        <li>owner 在一个工作区里运行命令期间，agent 不改动同一个工作区。</li>
+        <li>每个 worktree 把自己的验证回执写进交付报告，不写 State Log。主会话在集成分支上追加一条 State Log 记录，随集成 PR 合并到 main。只有一个会话串行工作时，它自己的 PR 就是集成 PR。</li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2 id="s10">10. 不属于规范的内容</h2>
+      <p>以下内容可以随模型和宿主变化，不写进规范：</p>
+      <ul>
+        <li>用哪个 skill 完成哪个阶段。</li>
+        <li>续接文字的排版、长度、过期阈值和提醒条件。规范要求标明来源和时间、可识别过期项和线索，并保证续接文字不构成授权。</li>
+        <li>上下文压力的探测方法。</li>
+        <li>宿主 hook 的文件名、注册位置、数据结构。</li>
+        <li>分档的具体关键词。</li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2 id="gaps">规范与现状的差距</h2>
+      <p>本节记录规范已经规定、实现还没有做到的地方。每一条做到后，从本节删除。</p>
+      <ul>
+        <li>核心出错时拦截：崩溃这一种情形已实现，并已推广到运行时；在 Python 3.12 和 3.9.6 上通过测试，还没有在宿主里遇到过真实故障。超时和无法解析的返回由宿主决定，适配器无法自行保证。无法编译的文件不能执行这条规则。agy 1.5.25 在 hook 崩溃、超时或返回无法解析时放行调用，所以它的适配器让启动器在子进程里运行核心，由启动器对这三种情形执行这条规则（宿主探测回执 restrict.agy-host-fault）。启动器本身起不来时，agy 放行所有调用；按 owner 的决定，这个缺口保留，由 <code>doctor</code> 从宿主外查出。agy 没有删除工具，所以在 agy 上这条规则只覆盖写工具。</li>
+        <li>「执行」类动作的缺口：三个落点的源码已实现，已推广到参考机器的运行时。命令文本检查有了宿主探测回执（<code>restrict.governed-command-protected-path</code>），另两个落点还没有。不可改标志只在 macOS 上有效，owner 用 <code>chflags nouchg</code> 可以解除。Claude Code 适配器只给用户级的安装目标加这个标志，仓库里的钩子文件不加；它的发布事务有宿主探测回执（transact.cc-local-injected-failure），这个标志本身没有。会话开始时的核对只报告，不修复。对受保护路径的命令文本检查只在 governed 档生效：两个适配器都有宿主探测回执（Claude Code：restrict.cc-local-governed-shell-and-other-tools）。它按文字匹配，已知查不出的写法有：用变量、命令替换、eval 或解码在运行时拼出的路径（行首的 <code>$HOME</code>、<code>$CODEX_HOME</code> 除外）；写在脚本文件里的路径；通配符写在符号链接目录名里、后面再跟 <code>..</code> 的路径；检查时还不存在的文件所对应的通配符。按 owner 的决定，这些写法不逐个补。</li>
+        <li>成组授权：源码已实现，尚未推广。在 Codex CLI 0.155.1 及之后的版本上，Codex 适配器读不到会话里的授权行：宿主不再写适配器等待的那条会话记录。2026-12-02 在 0.172.0 上发现，尚未修复。以下几句说的是适配器读得到会话记录时的行为。授权写在 owner 的会话消息里，所以只在那个会话、那个仓库内有效。agent 用 <code>codex-task grant-check</code> 核对，每次核对成功并使用授权时写一条审计记录。核对要 agent 自己传入会话 id：同一仓库里并行的另一个会话的授权，agent 也能借用。agent 是否真的先核对，没有机械检查。Claude Code 适配器的授权记录有一条宿主探测回执（过期的授权被拒，empower.cc-local-expired-grant）；有效授权和单次授权只有测试。agent 能在 Bash 里经伪终端自己运行 <code>dhf-task grant</code>，所以它只留审计痕迹，不是硬边界。</li>
+        <li>动作登记表：已建，在 Codex 适配器里。仓库 <code>bryanzk/delivery-harness-framework</code> 里的那份（<code>dhf/adapters/codex/runtime/action-registry.json</code>）是示例。除了 <code>codex-task grant-check</code>，没有别的程序读它。Claude Code 适配器有一份同格式的示例（<code>dhf/adapters/claude_code/runtime/action-registry.json</code>），只有 <code>dhf-task</code> 读它。</li>
+        <li>路径规范化：受保护的对象登记在核心的一张表里。表里的名字是符号链接时，链接和它的目标都受保护；受保护目录里的符号链接也一样。路径先过符号链接、再跟 <code>..</code> 时，按系统实际到达的文件判断。这一条已推广到参考机器的运行时（2026-12-01），有宿主探测回执（Codex：restrict.symlink-then-parent；Claude Code 本地：restrict.cc-local-symlinked-key-destination）。Claude Code 2.1.333 在调用钩子之前自己折叠 <code>..</code>，所以「符号链接后跟 <code>..</code>」这种路径在这个宿主上到不了 Guard，也到不了受保护的文件。系统卷（<code>/System</code>）里的自启动目录不查其中的符号链接：系统卷是封存的，里面的符号链接不能新增或改动。链接指向目录时，那个目录里的链接也查，一层一层查到底。Python 导入一个模块时会运行缓存的编译文件，不核对内容；所以解释器存放受保护目录编译文件的位置也登记为受保护目录，Guard 自己加载的文件只从源码运行。Codex 的会话记录目录（<code>sessions</code>）、<code>codex-task</code> 所在的 <code>bin</code> 和 <code>runtime</code> 目录也是控制面：成组授权和会话里的阶段声明是从会话记录里读的。会话记录目录的文件数没有上限，所以只按路径保护：目录里指向外面的符号链接，和从外面指向记录文件的硬链接，查不出；governed 档的命令文本检查不管这个目录，读会话记录的命令照常放行。有三处管不到：shell 命令里的路径不解析（见「执行」类动作的缺口）；Guard 在调用前只检查一次，检查之后才创建或改动的符号链接查不出；内容搜索（Claude Code 的 Grep）只判断搜索的目录，不查目录里每个文件是不是受保护文件的硬链接，因为每次搜索前遍历整个目录会远超钩子的时间预算。</li>
+        <li>Empower 的「agent 不得创建授权记录」：agent 的编辑工具改不了声明。两个适配器的守卫都按命令文字拦截在会话里直接运行的声明命令。把命令写进脚本文件再运行，守卫看不到；只是提到这条命令的文字，守卫也会拦。现状是只留审计，不是硬边界。</li>
+        <li>「agent 不得设定档位」：与上一条相同，守卫只拦直接运行的设定命令。</li>
+        <li>宿主覆盖：七个功能只在一个宿主的一台机器上全部有探测回执。agy 上只接了 Restrict、Observe 和 Transact。逐格状态见 <code>docs/dhf-conformance.json</code>。</li>
+        <li>governed 的写入保证：以下写法拦不住。light 或 standard 会话用 shell 写 governed 工作区的文件。写在解释器、脚本文件或 <code>make</code> 里的写入（如 <code>python3 -c</code>）。用变量、命令替换或别名拼出的命令。测试和构建自己产生的文件。<code>xargs rm</code>、<code>find -delete</code>、<code>find -exec rm</code>。在没有装 DHF 钩子的仓库里启动的 Claude Code 会话，和钩子登记改动后 owner 还没有重新信任的 Codex 会话，不调用守卫。在一个宿主设的档位，另一个宿主的守卫读不到。已知多拦：阶段不许写时，<code>cmd &gt; 任何文件</code>（包括 <code>/tmp</code> 下的文件）、<code>tee 文件</code>、<code>mkdir</code>、<code>touch</code>、<code>git checkout &lt;分支&gt;</code> 被拦；留日志改用管道，换分支用 <code>git switch</code>。</li>
+        <li>governed 记录到期的提示：会话进行中记录到期，这个会话里没有提示，直到下一次压缩或下一个会话。agent 是否转告 owner，没有机械检查；owner 自己看 <code>status</code>。</li>
+        <li>并行规则：现状是只写在规范里，没有工具强制。「worktree 分支不写 State Log」靠约定，没有检查。两个 worktree 并行合并、State Log 无冲突，这一点还没有实测。</li>
+        <li>Thread：源码已实现写入持久续接记录和会话开始时的读取。运行时证据见一致性表。提醒只督促写入。压缩后补注只适用于探测确认的宿主和场景。shell 直接改文件、使用伪终端或在脚本中执行 owner 操作可以绕过检查。经写入入口操作会留下审计记录，直接改文件没有审计保证。密钥采用模式检查。作为参数传入的密钥在检查前已进入上下文和工具调用记录。压缩后补注以钩子输出成功为准，宿主丢弃输出时补注丢失。</li>
+      </ul>
+    </section>
+
+    </div>
+</main>
+
+  <script>
+    (function () {
+      var links = Array.prototype.slice.call(document.querySelectorAll('.dhf-toc a'));
+      if (!links.length || !('IntersectionObserver' in window)) return;
+      var pairs = [];
+      links.forEach(function (link) {
+        var el = document.getElementById(link.getAttribute('href').slice(1));
+        if (el) pairs.push({ el: el, link: link });
+      });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          links.forEach(function (l) { l.classList.remove('is-active'); });
+          var match = pairs.filter(function (p) { return p.el === entry.target; })[0];
+          if (match) match.link.classList.add('is-active');
+        });
+      }, { rootMargin: '-14% 0px -74% 0px' });
+      pairs.forEach(function (p) { observer.observe(p.el); });
+    })();
+  </script>
+</body>
+</html>
