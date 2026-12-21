@@ -74,6 +74,8 @@ python3 scripts/dhf_conformance.py doctor --host claude-code-local --host-versio
 | `scripts/hook_registration.py` | 检查 Codex 的 `config.toml` 里的 hook 登记 |
 | `scripts/validate_dhf_packet.py` | 校验 DHF packet |
 | `scripts/build_release_manifest.py` | 生成和核对发布版本的 sha256 清单 |
+| `site/` | 公开网站 deliveryharness.com 的源码（框架页；案例页留在 MyCodexEnv） |
+| `scripts/import_site.py`、`scripts/check_site.py` | 从 MyCodexEnv 导入网站页面；检查网站链接 |
 | `tests/` | 测试 |
 
 ## 使用

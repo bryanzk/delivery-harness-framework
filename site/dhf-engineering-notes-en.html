@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en" data-dhf-palette="warm">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DHF Engineering Notes: Governing Compaction &amp; Deployment</title>
+  <meta name="description" content="A first-principles account of how durable state, fail-closed transitions, version direction, and executable documentation keep long-running agentic systems recoverable.">
+  <link rel="canonical" href="https://deliveryharness.com/dhf-engineering-notes-en.html">
+  <link rel="alternate" hreflang="en" href="https://deliveryharness.com/dhf-engineering-notes-en.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://deliveryharness.com/dhf-engineering-notes-cn.html">
+  <link rel="alternate" hreflang="x-default" href="https://deliveryharness.com/dhf-engineering-notes-en.html">
+  <meta property="og:title" content="DHF Engineering Notes: Governing Compaction &amp; Deployment">
+  <meta property="og:description" content="A first-principles account of how durable state, fail-closed transitions, version direction, and executable documentation keep long-running agentic systems recoverable.">
+  <meta property="og:url" content="https://deliveryharness.com/dhf-engineering-notes-en.html">
+  <meta property="og:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <meta property="og:image:alt" content="Delivery Harness Framework — from ambiguous requests to verifiable delivery">
+  <meta property="og:locale" content="en_CA">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="DHF Engineering Notes: Governing Compaction &amp; Deployment">
+  <meta name="twitter:description" content="A first-principles account of how durable state, fail-closed transitions, version direction, and executable documentation keep long-running agentic systems recoverable.">
+  <meta name="twitter:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650;9..144,760&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-body: 'Atkinson Hyperlegible', Verdana, sans-serif; --font-display: 'Fraunces', Georgia, serif; --font-mono: 'IBM Plex Mono', monospace;
+      --bg: #f7f4ec; --surface: #fffdf8; --surface2: #ebe6da; --border: rgba(51, 42, 33, 0.14); --text: #231f1a; --text-dim: #665f55;
+      --green: #147a62; --green-dim: rgba(20, 122, 98, 0.11); --amber: #a15f22; --amber-dim: rgba(161, 95, 34, 0.12); --rose: #a9475b; --rose-dim: rgba(169, 71, 91, 0.10); --blue: #2f6f92; --blue-dim: rgba(47, 111, 146, 0.10); --shadow: 0 18px 44px rgba(51, 42, 33, 0.10), 0 2px 10px rgba(51, 42, 33, 0.06);
+    }
+    @media (prefers-color-scheme: dark) { :root { --bg: #15120f; --surface: #211c18; --surface2: #2b251f; --border: rgba(255, 239, 218, 0.13); --text: #f6eee3; --text-dim: #b8aa9a; --green: #5cd0b2; --green-dim: rgba(92, 208, 178, 0.13); --amber: #f3b36b; --amber-dim: rgba(243, 179, 107, 0.13); --rose: #f095a5; --rose-dim: rgba(240, 149, 165, 0.12); --blue: #91c8e6; --blue-dim: rgba(145, 200, 230, 0.12); } }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: var(--text); font-family: var(--font-body); background-color: var(--bg); background-image: radial-gradient(circle at 12% 8%, var(--green-dim) 0 18%, transparent 38%), radial-gradient(circle at 90% 18%, var(--amber-dim) 0 18%, transparent 36%), radial-gradient(circle at 48% 100%, var(--rose-dim) 0 22%, transparent 46%), linear-gradient(135deg, transparent 0 28px, var(--border) 29px, transparent 30px); background-size: auto, auto, auto, 42px 42px; padding: 38px; overflow-wrap: break-word; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    .wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 24px; }
+    .wrap > * { min-width: 0; }
+    .hero, .card, .strip, .section-block { animation: fadeUp 0.42s ease-out both; animation-delay: calc(var(--i, 0) * 0.05s); }
+    .hero { min-height: 390px; display: grid; align-content: center; background: color-mix(in srgb, var(--surface) 88%, var(--green) 12%); border: 1px solid color-mix(in srgb, var(--border) 70%, var(--green) 30%); border-radius: 22px; padding: clamp(28px, 5vw, 58px); box-shadow: var(--shadow); }
+    .eyebrow, .label, .meta, .tag { font-family: var(--font-mono); letter-spacing: 0.11em; text-transform: uppercase; }
+    .eyebrow { color: var(--green); font-size: 13px; font-weight: 600; margin-bottom: 18px; }
+    h1 { margin: 0; max-width: 980px; font-family: var(--font-display); font-size: clamp(38px, 5.4vw, 70px); line-height: 0.98; }
+    .lead { max-width: 860px; margin: 24px 0 0; color: var(--text-dim); font-size: clamp(18px, 2.2vw, 24px); line-height: 1.5; }
+    .strip { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px; background: color-mix(in srgb, var(--surface) 76%, transparent); border: 1px solid var(--border); border-radius: 16px; }
+    .tag { display: inline-flex; align-items: center; min-height: 34px; padding: 7px 12px; color: var(--green); background: var(--green-dim); border: 1px solid color-mix(in srgb, var(--green) 24%, transparent); border-radius: 999px; font-size: 11px; text-decoration: none; }
+    .section-block { display: grid; gap: 14px; padding-top: 6px; }
+    .section-heading { display: flex; justify-content: space-between; gap: 20px; align-items: end; border-top: 1px solid var(--border); padding-top: 20px; }
+    .section-heading h2 { margin: 0; font-family: var(--font-display); font-size: clamp(28px, 3vw, 42px); line-height: 1; }
+    .section-heading p { max-width: 560px; margin: 0; color: var(--text-dim); line-height: 1.5; }
+    .label { color: var(--amber); font-size: 11px; font-weight: 600; margin-bottom: 12px; }
+    .card-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .card-row.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .card { min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 24px; color: inherit; text-decoration: none; box-shadow: 0 8px 26px rgba(51, 42, 33, 0.07); }
+    .card h3 { margin: 0 0 10px; font-family: var(--font-display); font-size: 25px; line-height: 1.05; }
+    .card p, .card li { color: var(--text-dim); line-height: 1.55; font-size: 15.5px; }
+    .card p { margin: 0; } .card ol, .card ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+    .meta { margin-top: 18px; color: var(--text-dim); font-size: 11px; }
+    .diagram { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; overflow-x: auto; }
+    .diagram svg { display: block; width: 100%; height: auto; font-family: var(--font-body); }
+    .diagram figcaption { margin-top: 10px; color: var(--text-dim); font-size: 13.5px; line-height: 1.5; font-family: var(--font-mono); }
+    figure { margin: 0; }
+    .callout { padding: 20px 24px; background: color-mix(in srgb, var(--surface) 78%, var(--blue) 22%); border: 1px solid color-mix(in srgb, var(--border) 65%, var(--blue) 35%); border-radius: 16px; line-height: 1.55; }
+    .footer { display: flex; justify-content: space-between; gap: 16px; color: var(--text-dim); border-top: 1px solid var(--border); padding-top: 18px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; }
+    .footer a { color: var(--green); }
+    @media (max-width: 860px) { body { padding: 18px; } .hero { min-height: 0; } .card-row, .card-row.four { grid-template-columns: 1fr; } .section-heading { align-items: start; flex-direction: column; } .footer { flex-direction: column; } }
+  </style>
+  <link rel="stylesheet" href="./dhf-site-status.css?v=20261127a">
+</head>
+<body>
+  <a class="dhf-skip" href="#dhf-main">Skip to content</a>
+<nav class="dhf-nav" aria-label="Site navigation">
+    <a class="dhf-nav-home" href="./">DHF</a>
+    <div class="dhf-nav-links">
+        <a href="./">Home</a>
+        <a href="./delivery-harness-beginner-guide-en.html">Beginner</a>
+        <a href="./dhf-memory-map-en.html">Memory Map</a>
+        <a href="./dhf-context-engineering-en.html">Context</a>
+        <a href="./project-lifecycle-harness-flow-en.html">Lifecycle</a>
+        <a href="./dhf-governance-decision-flow-en.html">Governance</a>
+        <a href="./dhf-value-evidence-en.html">Evidence</a><a href="./dhf-architecture-status-en.html">Status</a>
+    </div>
+    <a class="dhf-nav-repo" href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener" aria-label="DHF source repository on GitHub" title="DHF source repository on GitHub"><svg class="dhf-gh-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+    <a class="dhf-nav-lang" href="./dhf-engineering-notes-cn.html" lang="zh-CN" hreflang="zh-CN">中文</a>
+  </nav>
+  <main id="dhf-main" class="wrap dhf-has-toc">
+  <nav class="dhf-toc" aria-label="On this page">
+    <div class="dhf-toc-title">On this page</div>
+    <a href="#derive-heading">Compaction</a>
+    <a href="#matrix-heading">Six verdicts</a>
+    <a href="#incident-heading">Rollback incident</a>
+    <a href="#guard-heading">Guard outage</a>
+    <a href="#contract-heading">Contract tests</a>
+  </nav>
+  <div class="dhf-col">
+    <aside class="dhf-status-bar" data-dhf-status="2026-12-03" aria-label="Current DHF status"><strong>Architecture status · 2026-12-09</strong><span>Source, runtime, publication, and independent-core status are separate.</span><a href="./dhf-architecture-status-en.html">Open current status</a></aside>
+    <section class="hero" style="--i:0"><div class="eyebrow">DHF Engineering Notes</div><h1>Governing compaction &amp; deployment.</h1><p class="lead">A first-principles account of how durable state, fail-closed transitions, version direction, and executable documentation keep long-running agentic systems recoverable.</p></section>
+    <nav class="strip" aria-label="Quick links" style="--i:1"><a class="tag" href="./">English landing</a><a class="tag" href="./dhf-context-engineering-en.html">Context Engineering</a><a class="tag" href="./dhf-for-product-and-field-en.html">For PM &amp; FDE</a><a class="tag" href="./dhf-architecture-status-en.html">Current status</a><a class="tag" href="./dhf-engineering-notes-cn.html" hreflang="zh-CN">中文版</a></nav>
+
+    <section class="section-block" aria-labelledby="derive-heading" style="--i:2">
+      <div class="section-heading"><div><div class="label">First principles</div><h2 id="derive-heading">Why compaction becomes control flow</h2></div><p>The policy follows from four axioms. It does not assume that an agent can reliably judge its own remaining context or reconstruct detail after it has been compressed.</p></div>
+      <div class="card-row four">
+        <div class="card"><h3>1 · Context is finite</h3><p>Long-running work eventually exceeds the active reasoning window, even when the task itself is healthy.</p></div>
+        <div class="card"><h3>2 · Compression is lossy</h3><p>A summary can preserve intent while dropping exact constraints, provenance, or the state of an in-flight step.</p></div>
+        <div class="card"><h3>3 · The host observes the boundary</h3><p>The environment, not the agent's confidence, is the authoritative observer of a confirmed compaction event.</p></div>
+        <div class="card"><h3>4 · Continuity must be durable</h3><p>Anchors, evidence, and the next safe task must survive outside conversational memory, with one successor per boundary.</p></div>
+      </div>
+      <div class="callout"><strong>Derived rule:</strong> after a second confirmed boundary, succession is mandatory. A session may finish only its current in-flight step when a fidelity gate proves five prerequisites: the repository and work mode are exact and still match; the active step is reconstructible; its constraints are durable; its verification evidence is recoverable; and the boundary count is trustworthy. Any unknown fails closed. A third confirmed boundary forces immediate succession.</div>
+    </section>
+
+    <section class="section-block" aria-labelledby="matrix-heading" style="--i:3">
+      <div class="section-heading"><div><div class="label">Transition matrix</div><h2 id="matrix-heading">Six verdicts, one direction</h2></div><p>Every deployment compares the running version, the requested version, and the freshly observed published tip. The result is a finite verdict, never a best guess.</p></div>
+      <figure class="diagram">
+        <svg viewBox="0 0 1120 430" role="img" aria-label="Six deployment transition verdicts">
+          <title>Deployment transition matrix</title>
+          <g font-size="14" font-weight="700">
+            <rect x="20" y="20" width="330" height="104" rx="14" fill="var(--green-dim)" stroke="var(--green)"/><text x="42" y="50" fill="var(--green)">SAME + CURRENT</text><text x="42" y="77" fill="var(--text)">No-op</text><text x="42" y="101" font-size="12" font-weight="400" fill="var(--text-dim)">Nothing is rewritten.</text>
+            <rect x="395" y="20" width="330" height="104" rx="14" fill="var(--amber-dim)" stroke="var(--amber)"/><text x="417" y="50" fill="var(--amber)">SAME + PUBLISHED TIP MOVED</text><text x="417" y="77" fill="var(--text)">Stop as stale</text><text x="417" y="101" font-size="12" font-weight="400" fill="var(--text-dim)">A lagging view is not a no-op.</text>
+            <rect x="770" y="20" width="330" height="104" rx="14" fill="var(--green-dim)" stroke="var(--green)"/><text x="792" y="50" fill="var(--green)">NEWER + PUBLISHED</text><text x="792" y="77" fill="var(--text)">Move forward</text><text x="792" y="101" font-size="12" font-weight="400" fill="var(--text-dim)">Deploy, verify, then record.</text>
+            <rect x="20" y="164" width="330" height="104" rx="14" fill="var(--blue-dim)" stroke="var(--blue)"/><text x="42" y="194" fill="var(--blue)">OLDER + EXPLICIT APPROVAL</text><text x="42" y="221" fill="var(--text)">Named rollback</text><text x="42" y="245" font-size="12" font-weight="400" fill="var(--text-dim)">Only a present operator may approve it.</text>
+            <rect x="395" y="164" width="330" height="104" rx="14" fill="var(--amber-dim)" stroke="var(--amber)"/><text x="417" y="194" fill="var(--amber)">PUBLISHED TIP CHANGES MID-CHECK</text><text x="417" y="221" fill="var(--text)">Stop or reconcile</text><text x="417" y="245" font-size="12" font-weight="400" fill="var(--text-dim)">Never publish from an unstable read.</text>
+            <rect x="770" y="164" width="330" height="104" rx="14" fill="var(--rose-dim)" stroke="var(--rose)"/><text x="792" y="194" fill="var(--rose)">MISSING / DIVERGED / UNKNOWN</text><text x="792" y="221" fill="var(--text)">Fail closed</text><text x="792" y="245" font-size="12" font-weight="400" fill="var(--text-dim)">There is no normal or forced fallback.</text>
+          </g>
+          <path d="M185 302 H935" stroke="var(--text-dim)" stroke-width="2" stroke-dasharray="6 6"/><polygon points="945,302 931,295 931,309" fill="var(--text-dim)"/>
+          <text x="185" y="340" font-size="15" font-weight="700" fill="var(--rose)">older / uncertain</text><text x="935" y="340" font-size="15" font-weight="700" text-anchor="end" fill="var(--green)">newer / verified</text><text x="560" y="392" font-size="13" text-anchor="middle" fill="var(--text-dim)">The default path advances only toward a freshly observed, published version.</text>
+        </svg>
+        <figcaption>Direction is a property of the deployment relationship, not an operator's intention. Unknown ancestry or unstable observations stop the transition.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section-block" aria-labelledby="incident-heading" style="--i:4">
+      <div class="section-heading"><div><div class="label">Sanitized incident review</div><h2 id="incident-heading">How an outdated scheduled task overwrote a newer runtime</h2></div><p>The lesson was not “be more careful.” It was to remove the unsafe transition from the system and make unattended automation read-only.</p></div>
+      <figure class="diagram">
+        <svg viewBox="0 0 1120 250" role="img" aria-label="Incident and remediation timeline within twenty-four hours">
+          <title>Incident remediation timeline</title><line x1="95" y1="118" x2="1025" y2="118" stroke="var(--text-dim)" stroke-width="3"/><g text-anchor="middle"><circle cx="120" cy="118" r="15" fill="var(--rose)"/><circle cx="410" cy="118" r="15" fill="var(--amber)"/><circle cx="700" cy="118" r="15" fill="var(--blue)"/><circle cx="1000" cy="118" r="15" fill="var(--green)"/><text x="120" y="54" font-size="14" font-weight="700" fill="var(--text)">New runtime active</text><text x="120" y="78" font-size="12" fill="var(--text-dim)">improvement not yet published</text><text x="410" y="160" font-size="14" font-weight="700" fill="var(--text)">Scheduled overwrite</text><text x="410" y="184" font-size="12" fill="var(--text-dim)">old source copied without comparison</text><text x="700" y="54" font-size="14" font-weight="700" fill="var(--text)">Drift detected</text><text x="700" y="78" font-size="12" fill="var(--text-dim)">runtime restored and automation stopped</text><text x="1000" y="160" font-size="14" font-weight="700" fill="var(--text)">Within 24 hours</text><text x="1000" y="184" font-size="12" fill="var(--text-dim)">structural safeguards in place</text></g></svg>
+        <figcaption>Root cause had two halves: the newer change had not reached the published source, and unattended synchronization copied without checking version direction.</figcaption>
+      </figure>
+      <div class="card-row">
+        <div class="card"><h3>Layer 1 · Version guard</h3><p>Every transition compares versions and accepts only a current no-op, a verified forward move, or a separately approved rollback.</p></div>
+        <div class="card"><h3>Layer 2 · Recoverable backups</h3><p>Files displaced by a deployment are retained, so recovery does not depend on recreating the previous runtime from memory.</p></div>
+        <div class="card"><h3>Layer 3 · Report-only automation</h3><p>Scheduled checks may observe and report drift. They cannot repair, synchronize, publish, or change the live environment.</p></div>
+        <div class="card"><h3>Operational boundary</h3><p>A human remains responsible for publishing, approving a rollback, restoring state, and accepting post-deployment evidence.</p></div>
+      </div>
+    </section>
+
+    <section class="section-block" aria-labelledby="guard-heading" style="--i:5">
+      <div class="section-heading"><div><div class="label">Incident review</div><h2 id="guard-heading">The Guard failed on every call for 100 days</h2></div><p>From 2026-08-18 to 2026-11-26 the write Guard on the reference machine blocked nothing. Every test was green and every public page said it was enforcing.</p></div>
+      <div class="card-row">
+        <div class="card"><h3>What happened</h3><p>On 2026-08-17 the Guard was simplified from 798 lines to 348. The change dropped one line, <code>from __future__ import annotations</code>. The hook was registered to run under the system Python, version 3.9.6, which cannot read the newer type syntax without that line. From the promotion on 2026-08-18 the Guard raised an error while loading, on every call. The host treats a hook that crashes as a hook that allows.</p></div>
+        <div class="card"><h3>Why the tests missed it</h3><p>The test suite ran the hook under Python 3.12, where the file loads. No test used the interpreter the host was registered to use. The 18/18 host probes dated from 2026-08-10, before the simplification, and were not repeated. When a new host version was accepted in October, only the version allowlist changed.</p></div>
+        <div class="card"><h3>Why nobody noticed</h3><p>A Guard that allows and a Guard that never ran look the same from outside: the tool call succeeds. The Guard wrote no record of being called. The status command read a hook file that by then belonged to another application and reported the Guard as present. It was found on 2026-11-25, when an agent session created a file inside the harness installation and nothing stopped it.</p></div>
+        <div class="card"><h3>What changed</h3><p>The Guard now writes a receipt on every call, with its own file hash and counts of calls and blocks. A test runs each hook under the registered interpreter. A Guard that raises now blocks writes and deletes. Each function has a side-effect-free probe per host, recorded in a conformance table, and a new host version makes the receipts stale.</p></div>
+      </div>
+      <div class="callout">The same shape appeared a second time: the session-start hook ran for months and delivered nothing, because it took about five seconds against a budget of 0.18. A hook that is registered and runs has still proved nothing. Limits that remain: the block-on-fault rule has passed tests on two Python versions but has not met a live fault in the host; a file that does not compile, and a hook the host times out, are outside it.</div>
+    </section>
+
+    <section class="section-block" aria-labelledby="contract-heading" style="--i:6">
+      <div class="section-heading"><div><div class="label">Documentation as code</div><h2 id="contract-heading">Policy text is protected by contract tests</h2></div><p>When prose governs behavior, wording, links, and cross-language alignment become interfaces. A casual edit can be a policy regression even when the page still looks correct.</p></div>
+      <div class="card-row">
+        <div class="card"><h3>Lock the public contract</h3><ul><li>Required status markers and truth-boundary phrases remain literal.</li><li>Canonical links stay language-specific and reachable.</li><li>Paired pages keep the same structural coverage.</li><li>A rendered specification retains the source document's heading set.</li></ul></div>
+        <div class="card"><h3>Test behavior, not decoration</h3><p>Contract tests protect the policy surface that readers and automation rely on. Visual checks separately cover dark mode, mobile layout, and diagram overflow. Together they make documentation executable without turning prose into an implementation detail.</p><div class="meta">literal contract + visual verification</div></div>
+      </div>
+    </section>
+    <footer class="footer"><span>Engineering notes: <strong>docs/dhf-engineering-notes-en.html</strong></span><span><a href="./dhf-engineering-notes-cn.html" hreflang="zh-CN">中文版</a> · Published as a public DHF reference</span></footer>
+    </div>
+</main>
+
+  <script>
+    (function () {
+      var links = Array.prototype.slice.call(document.querySelectorAll('.dhf-toc a'));
+      if (!links.length || !('IntersectionObserver' in window)) return;
+      var pairs = [];
+      links.forEach(function (link) {
+        var el = document.getElementById(link.getAttribute('href').slice(1));
+        if (el) pairs.push({ el: el, link: link });
+      });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          links.forEach(function (l) { l.classList.remove('is-active'); });
+          var match = pairs.filter(function (p) { return p.el === entry.target; })[0];
+          if (match) match.link.classList.add('is-active');
+        });
+      }, { rootMargin: '-14% 0px -74% 0px' });
+      pairs.forEach(function (p) { observer.observe(p.el); });
+    })();
+  </script>
+</body>
+</html>

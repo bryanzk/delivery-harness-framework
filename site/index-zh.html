@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-dhf-palette="warm">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Delivery Harness Framework (DHF) 公共说明入口</title>
+  <meta name="description" content="DHF 让智能体在正确阶段获得正确、最新且获准使用的上下文，并用可核对证据完成交付。">
+  <link rel="canonical" href="https://deliveryharness.com/index-zh.html">
+  <link rel="alternate" hreflang="en" href="https://deliveryharness.com/">
+  <link rel="alternate" hreflang="zh-CN" href="https://deliveryharness.com/index-zh.html">
+  <link rel="alternate" hreflang="x-default" href="https://deliveryharness.com/">
+  <meta property="og:title" content="Delivery Harness Framework (DHF) 公共说明入口">
+  <meta property="og:description" content="DHF 让智能体在正确阶段获得正确、最新且获准使用的上下文，并用可核对证据完成交付。">
+  <meta property="og:url" content="https://deliveryharness.com/index-zh.html">
+  <meta property="og:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <meta property="og:image:alt" content="Delivery Harness Framework — from ambiguous requests to verifiable delivery">
+  <meta property="og:locale" content="zh_CN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Delivery Harness Framework (DHF) 公共说明入口">
+  <meta name="twitter:description" content="DHF 让智能体在正确阶段获得正确、最新且获准使用的上下文，并用可核对证据完成交付。">
+  <meta name="twitter:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650;9..144,760&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-body: 'Atkinson Hyperlegible', Verdana, sans-serif;
+      --font-display: 'Fraunces', Georgia, serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+      --bg: #fbf7ef;
+      --surface: #fffdf8;
+      --surface2: #f2eadf;
+      --border: rgba(67, 46, 31, 0.13);
+      --text: #251d18;
+      --text-dim: #6d5f55;
+      --green: #147a62;
+      --green-dim: rgba(20, 122, 98, 0.11);
+      --amber: #a35d22;
+      --amber-dim: rgba(163, 93, 34, 0.12);
+      --rose: #b9475b;
+      --rose-dim: rgba(185, 71, 91, 0.10);
+      --blue: #2f6f92;
+      --blue-dim: rgba(47, 111, 146, 0.10);
+      --shadow: 0 18px 44px rgba(67, 46, 31, 0.10), 0 2px 10px rgba(67, 46, 31, 0.06);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #15120f;
+        --surface: #211c18;
+        --surface2: #2b251f;
+        --border: rgba(255, 239, 218, 0.13);
+        --text: #f6eee3;
+        --text-dim: #b8aa9a;
+        --green: #5cd0b2;
+        --green-dim: rgba(92, 208, 178, 0.13);
+        --amber: #f3b36b;
+        --amber-dim: rgba(243, 179, 107, 0.13);
+        --rose: #f095a5;
+        --rose-dim: rgba(240, 149, 165, 0.12);
+        --blue: #91c8e6;
+        --blue-dim: rgba(145, 200, 230, 0.12);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: var(--font-body);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 12% 8%, var(--green-dim) 0 18%, transparent 38%),
+        radial-gradient(circle at 90% 18%, var(--amber-dim) 0 18%, transparent 36%),
+        radial-gradient(circle at 48% 100%, var(--rose-dim) 0 22%, transparent 46%),
+        linear-gradient(135deg, transparent 0 28px, var(--border) 29px, transparent 30px);
+      background-size: auto, auto, auto, 42px 42px;
+      padding: 38px;
+      overflow-wrap: break-word;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: grid;
+      gap: 24px;
+    }
+
+    .hero, .card, .strip, .section-block {
+      animation: fadeUp 0.42s ease-out both;
+      animation-delay: calc(var(--i, 0) * 0.05s);
+    }
+
+    .hero {
+      min-height: 430px;
+      display: grid;
+      align-content: center;
+      background: color-mix(in srgb, var(--surface) 88%, var(--green) 12%);
+      border: 1px solid color-mix(in srgb, var(--border) 70%, var(--green) 30%);
+      border-radius: 22px;
+      padding: clamp(28px, 5vw, 58px);
+      box-shadow: var(--shadow);
+    }
+
+    .eyebrow, .label, .meta, .tag {
+      font-family: var(--font-mono);
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow {
+      color: var(--green);
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      max-width: 100%;
+      font-family: var(--font-display);
+      font-size: clamp(38px, 5.9vw, 76px);
+      line-height: 0.94;
+      letter-spacing: 0;
+      white-space: nowrap;
+    }
+
+    .lead {
+      max-width: 820px;
+      margin: 24px 0 0;
+      color: var(--text-dim);
+      font-size: clamp(18px, 2.2vw, 25px);
+      line-height: 1.5;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 28px;
+    }
+
+    .primary-link, .secondary-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 11px 16px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-decoration: none;
+    }
+
+    .primary-link {
+      color: var(--surface);
+      background: var(--green);
+      border: 1px solid var(--green);
+    }
+
+    .secondary-link {
+      color: var(--green);
+      background: color-mix(in srgb, var(--surface) 82%, var(--green) 18%);
+      border: 1px solid color-mix(in srgb, var(--green) 34%, transparent);
+    }
+
+    .repo-callout {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px 18px;
+      margin-top: 26px;
+      padding: 16px 20px;
+      border-radius: 16px;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid color-mix(in srgb, var(--green) 45%, transparent);
+      text-decoration: none;
+      box-shadow: var(--shadow);
+    }
+    .repo-callout:hover { border-color: var(--green); }
+    .repo-callout .dhf-gh-icon { width: 28px; height: 28px; flex: none; }
+    .repo-callout-text { display: grid; gap: 4px; flex: 1 1 260px; min-width: 0; }
+    .repo-callout-text strong { font-size: 16px; }
+    .repo-callout-text span { color: var(--muted, var(--text)); font-size: 13px; overflow-wrap: anywhere; }
+    .repo-callout-cta {
+      display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px;
+      border-radius: 999px; color: var(--surface); background: var(--green);
+      font-family: var(--font-mono); font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+
+    .strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 14px;
+      background: color-mix(in srgb, var(--surface) 76%, transparent);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+
+    .audience-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .audience-path {
+      min-width: 0;
+      padding: 16px 18px;
+      color: inherit;
+      background: color-mix(in srgb, var(--surface) 82%, var(--blue) 18%);
+      border: 1px solid color-mix(in srgb, var(--border) 70%, var(--blue) 30%);
+      border-radius: 14px;
+      text-decoration: none;
+    }
+
+    .audience-path strong { display: block; margin-bottom: 6px; font-size: 17px; }
+    .audience-path span { color: var(--text-dim); font-size: 14px; line-height: 1.45; }
+    .audience-path .path-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+    .audience-path .path-links a { color: var(--green); font-family: var(--font-mono); font-size: 11px; }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 34px;
+      padding: 7px 12px;
+      color: var(--green);
+      background: var(--green-dim);
+      border: 1px solid color-mix(in srgb, var(--green) 24%, transparent);
+      border-radius: 999px;
+      font-size: 11px;
+      text-decoration: none;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .section-block {
+      display: grid;
+      gap: 14px;
+      padding-top: 6px;
+    }
+
+    .section-heading {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      align-items: end;
+      border-top: 1px solid var(--border);
+      padding-top: 20px;
+    }
+
+    .section-heading h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(28px, 3vw, 42px);
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .section-heading p {
+      max-width: 520px;
+      margin: 0;
+      color: var(--text-dim);
+      line-height: 1.5;
+    }
+
+    .card-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .card-row.three {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .sequence {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .chain-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 0; list-style: none; }
+    .chain-grid a { color: inherit; text-decoration: none; }
+
+    .sequence-step {
+      min-width: 0;
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .sequence-step strong {
+      display: block;
+      margin: 8px 0 6px;
+      font-size: 18px;
+    }
+
+    .sequence-step span {
+      color: var(--text-dim);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .card {
+      min-width: 0;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      color: inherit;
+      text-decoration: none;
+      box-shadow: 0 8px 26px rgba(67, 46, 31, 0.07);
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: color-mix(in srgb, var(--green) 42%, var(--border));
+      box-shadow: var(--shadow);
+    }
+
+    .label {
+      color: var(--amber);
+      font-size: 11px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-family: var(--font-display);
+      font-size: 34px;
+      line-height: 1.02;
+    }
+
+    .card p {
+      margin: 0;
+      color: var(--text-dim);
+      line-height: 1.55;
+      font-size: 16px;
+    }
+
+    .meta {
+      margin-top: 22px;
+      color: var(--text-dim);
+      font-size: 11px;
+    }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      color: var(--text-dim);
+      border-top: 1px solid var(--border);
+      padding-top: 18px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 860px) {
+      body { padding: 18px; }
+      .grid, .card-row, .card-row.three, .sequence, .audience-strip { grid-template-columns: 1fr; }
+      .hero { min-height: 0; }
+      h1 { white-space: normal; }
+      .section-heading { align-items: start; flex-direction: column; }
+      .footer { flex-direction: column; }
+    }
+  </style>
+  <link rel="stylesheet" href="./dhf-site-status.css?v=20261127a">
+</head>
+<body>
+  <a class="dhf-skip" href="#dhf-main">跳到正文</a>
+<nav class="dhf-nav" aria-label="站点导航">
+    <a class="dhf-nav-home" href="./index-zh.html">DHF</a>
+    <div class="dhf-nav-links">
+        <a href="./index-zh.html" aria-current="page">首页</a>
+        <a href="./delivery-harness-beginner-guide-cn.html">新手指南</a>
+        <a href="./dhf-memory-map.html">记忆地图</a>
+        <a href="./dhf-context-engineering-cn.html">上下文工程</a>
+        <a href="./project-lifecycle-harness-flow-cn.html">生命周期</a>
+        <a href="./dhf-governance-decision-flow-cn.html">治理判定</a>
+        <a href="./dhf-value-evidence-cn.html">证据</a><a href="./dhf-architecture-status-cn.html">架构状态</a>
+    </div>
+    <a class="dhf-nav-repo" href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener" aria-label="GitHub 上的 DHF 源码仓库" title="GitHub 上的 DHF 源码仓库"><svg class="dhf-gh-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+    <a class="dhf-nav-lang" href="./" lang="en" hreflang="en">English</a>
+  </nav>
+  <main id="dhf-main" class="wrap">
+    <aside class="dhf-status-bar" data-dhf-status="2026-12-03" aria-label="DHF 当前状态">
+      <strong>架构状态 · 2026-12-09</strong>
+      <span>仓库源码、当前运行态、公开站点与独立核心分别判定。</span>
+      <a href="./dhf-architecture-status-cn.html">查看当前状态</a>
+    </aside>
+    <section class="hero" style="--i:0">
+      <div class="eyebrow">Delivery Harness Framework / DHF Public Guide</div>
+      <h1>从模糊请求到可验证交付。</h1>
+      <p class="lead">DHF 让智能体在正确阶段获得正确、最新且获准使用的上下文，并用可核对证据完成交付。</p>
+      <div class="hero-actions" aria-label="主要入口">
+        <a class="primary-link" data-dhf-primary-cta href="./delivery-harness-beginner-guide-cn.html">阅读新手指南</a>
+        <a class="secondary-link" data-dhf-primary-cta href="./dhf-memory-map.html">打开记忆地图</a>
+        <a class="secondary-link" data-dhf-primary-cta href="./dhf-context-engineering-cn.html">理解上下文工程</a>
+        <a class="secondary-link" data-dhf-primary-cta href="./dhf-architecture-status-cn.html">核对当前状态</a>
+      </div>
+      <a class="repo-callout" data-dhf-repo-callout href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener"><svg class="dhf-gh-icon" viewBox="0 0 16 16" width="28" height="28" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span class="repo-callout-text"><strong>开源：GitHub 源码仓库</strong><span>bryanzk/delivery-harness-framework · Apache-2.0 · 规范、Guard 核心，以及 Claude Code / Codex / agy 适配器</span></span><span class="repo-callout-cta">查看仓库 →</span></a>
+    </section>
+
+    <section class="section-block" aria-labelledby="chain-heading" style="--i:1">
+      <div class="section-heading">
+        <div><div class="label">Core Context Supply Chain</div><h2 id="chain-heading">只在工作需要时提供信息</h2></div>
+        <p>先用这条简化链路理解信息如何进入任务；需要查看完整规则和对应关系时，再进入上下文工程。</p>
+      </div>
+      <ol class="sequence chain-grid" data-dhf-chain="simplified" aria-label="Simplified DHF context supply chain">
+        <li class="sequence-step" data-dhf-chain-step><a href="./dhf-context-engineering-cn.html"><strong>Trusted Sources</strong><span>可信来源：从耐久且可归因的事实开始。</span></a></li>
+        <li class="sequence-step" data-dhf-chain-step><a href="./dhf-context-engineering-cn.html"><strong>Session Bearing</strong><span>会话定位：恢复阶段、所有权和下一安全任务。</span></a></li>
+        <li class="sequence-step" data-dhf-chain-step><a href="./dhf-context-engineering-cn.html"><strong>Just-in-time Shaping</strong><span>说明 owner 设定的档位和当前阶段的边界。</span></a></li>
+        <li class="sequence-step" data-dhf-chain-step><a href="./dhf-context-engineering-cn.html"><strong>Permission Decision</strong><span>权限裁定：把阶段、范围和授权转换为允许或阻断。</span></a></li>
+        <li class="sequence-step" data-dhf-chain-step><a href="./dhf-context-engineering-cn.html"><strong>Execution Feedback</strong><span>执行反馈：记录实际发生了什么。</span></a></li>
+        <li class="sequence-step" data-dhf-chain-step><a href="./dhf-context-engineering-cn.html"><strong>Checkpoint / Recovery</strong><span>检查点与恢复：保留可信的重新开始位置。</span></a></li>
+      </ol>
+    </section>
+
+    <section class="section-block" aria-labelledby="learn-heading" style="--i:2">
+      <div class="section-heading">
+        <div><div class="label">Learn the Framework</div><h2 id="learn-heading">用五步理解整个系统</h2></div>
+        <p>从存在理由开始，先记住全局，再理解上下文、生命周期时机和权限。</p>
+      </div>
+      <nav class="sequence" data-dhf-learning-path aria-label="推荐学习顺序">
+        <a class="sequence-step" href="./delivery-harness-beginner-guide-cn.html"><div class="label">01</div><strong>Beginner</strong><span>理解 DHF 为什么存在以及什么是可验证交付。</span></a>
+        <a class="sequence-step" href="./dhf-memory-map.html"><div class="label">02</div><strong>Memory Map</strong><span>用一套运营比喻记住整个框架。</span></a>
+        <a class="sequence-step" href="./dhf-context-engineering-cn.html"><div class="label">03</div><strong>Context Engineering</strong><span>理解哪些信息进入，以及如何保持治理。</span></a>
+        <a class="sequence-step" href="./project-lifecycle-harness-flow-cn.html"><div class="label">04</div><strong>Lifecycle</strong><span>理解信息何时进入交付流程。</span></a>
+        <a class="sequence-step" href="./dhf-governance-decision-flow-cn.html"><div class="label">05</div><strong>Governance</strong><span>理解这些信息允许执行哪些动作。</span></a>
+      </nav>
+    </section>
+
+    <section class="section-block" aria-labelledby="goals-heading" style="--i:3">
+      <div class="section-heading">
+        <div><div class="label">Choose by Goal</div><h2 id="goals-heading">按目标选择最短路径</h2></div>
+        <p>每条路径只包含完成该目标需要的页面。</p>
+      </div>
+      <div class="audience-strip">
+        <div class="audience-path"><strong>我是第一次学习 DHF</strong><span>先理解目的和概念模型。</span><div class="path-links"><a href="./delivery-harness-beginner-guide-cn.html">新手指南</a><a href="./dhf-context-engineering-cn.html">上下文工程</a><a href="./project-lifecycle-harness-flow-cn.html">生命周期</a></div></div>
+        <div class="audience-path"><strong>我正在把 DHF 接入工程工作流</strong><span>跟随生命周期、权限规则和操作责任。</span><div class="path-links"><a href="./project-lifecycle-harness-flow-cn.html">生命周期</a><a href="./dhf-governance-decision-flow-cn.html">治理判定</a><a href="./lifecycle-skill-routing-en.html" hreflang="en">技能路由（英文）</a></div></div>
+        <div class="audience-path"><strong>我正在核对实现状态和证据</strong><span>分开判断源码、运行时、公开页面和生产强制。</span><div class="path-links"><a href="./dhf-architecture-status-cn.html">架构状态</a><a href="./dhf-protect-seven-components-cn.html">PROTECT</a><a href="./dhf-engineering-notes-cn.html">工程笔记</a></div></div>
+      </div>
+    </section>
+
+    <section class="section-block" aria-labelledby="status-resources-heading" style="--i:4">
+      <div class="section-heading">
+        <div><div class="label">Status Boundary</div><h2 id="status-resources-heading">一个证明入口，四种独立状态</h2></div>
+        <p>Architecture Status 统一承载当前日期、一致性证据、发布状态和采用证据；概念页只链接，不复制证明。</p>
+      </div>
+      <div class="card-row">
+        <a class="card" href="./dhf-architecture-status-cn.html"><div><div class="label">独立状态</div><h3>仓库源码</h3><p>受版本控制的实现包含什么。</p></div></a>
+        <a class="card" href="./dhf-architecture-status-cn.html"><div><div class="label">独立状态</div><h3>本机运行时</h3><p>新鲜一致性证据证明什么已激活。</p></div></a>
+        <a class="card" href="./dhf-architecture-status-cn.html"><div><div class="label">独立状态</div><h3>公开文档</h3><p>读者能从站点访问什么。</p></div></a>
+        <a class="card" href="./dhf-architecture-status-cn.html"><div><div class="label">独立状态</div><h3>生产强制</h3><p>生产证据证明什么正在被强制执行。</p></div></a>
+      </div>
+      <nav class="strip" aria-label="工程资源">
+        <a class="tag" href="./dhf-value-evidence-cn.html">价值与证据</a>
+        <a class="tag" href="./lifecycle-skill-routing-en.html" hreflang="en">技能路由（英文）</a>
+        <a class="tag" href="./dhf-workflow-skills-cn.html">工作流 Skills</a>
+        <a class="tag" href="./dhf-protect-seven-components-cn.html">PROTECT</a>
+        <a class="tag" href="./dhf-for-product-and-field-cn.html">产品与交付</a>
+        <a class="tag" href="./dhf-engineering-notes-cn.html">工程笔记</a>
+        <a class="tag" href="./dhf-spec-cn.html">文字规范</a>
+        <a class="tag" href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener">源码仓库（GitHub）</a>
+        <a class="tag" href="https://github.com/bryanzk/delivery-harness-framework/releases/tag/v0.8.0" rel="noopener">发布版本 v0.8.0</a>
+      </nav>
+    </section>
+
+    <footer class="footer">
+      <span>DHF 中文公开指南</span>
+      <span><a href="./" hreflang="en">English</a> · <a href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener">GitHub</a> · 公开 DHF 参考</span>
+    </footer>
+  </main>
+</body>
+</html>

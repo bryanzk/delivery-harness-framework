@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en" data-dhf-palette="cool">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Delivery Harness Framework (DHF) Lifecycle Flow</title>
+  <meta name="description" content="Use this Flow Map after the beginner guide. It shows how delivery-harness-framework reads the governance profile the owner set and routes requirements, implementation, verification evidence, review, release,…">
+  <link rel="canonical" href="https://deliveryharness.com/project-lifecycle-harness-flow-en.html">
+  <link rel="alternate" hreflang="en" href="https://deliveryharness.com/project-lifecycle-harness-flow-en.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://deliveryharness.com/project-lifecycle-harness-flow-cn.html">
+  <link rel="alternate" hreflang="x-default" href="https://deliveryharness.com/project-lifecycle-harness-flow-en.html">
+  <meta property="og:title" content="Delivery Harness Framework (DHF) Lifecycle Flow">
+  <meta property="og:description" content="Use this Flow Map after the beginner guide. It shows how delivery-harness-framework reads the governance profile the owner set and routes requirements, implementation, verification evidence, review, release,…">
+  <meta property="og:url" content="https://deliveryharness.com/project-lifecycle-harness-flow-en.html">
+  <meta property="og:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <meta property="og:image:alt" content="Delivery Harness Framework — from ambiguous requests to verifiable delivery">
+  <meta property="og:locale" content="en_CA">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Delivery Harness Framework (DHF) Lifecycle Flow">
+  <meta name="twitter:description" content="Use this Flow Map after the beginner guide. It shows how delivery-harness-framework reads the governance profile the owner set and routes requirements, implementation, verification evidence, review, release,…">
+  <meta name="twitter:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650;9..144,760&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-body: 'Atkinson Hyperlegible', Verdana, sans-serif;
+      --font-display: 'Fraunces', Georgia, serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+      --bg: #f7faf7;
+      --surface: #ffffff;
+      --surface2: #eef7f1;
+      --border: rgba(22, 45, 37, 0.12);
+      --text: #17241f;
+      --text-dim: #62736b;
+      --green: #0f9b8e;
+      --green-dim: rgba(15, 155, 142, 0.10);
+      --purple: #8a4fff;
+      --purple-dim: rgba(138, 79, 255, 0.10);
+      --amber: #b26a00;
+      --amber-dim: rgba(178, 106, 0, 0.12);
+      --shadow: 0 14px 40px rgba(22, 45, 37, 0.08), 0 2px 8px rgba(22, 45, 37, 0.05);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #101613;
+        --surface: #171f1b;
+        --surface2: #1e2924;
+        --border: rgba(222, 245, 235, 0.12);
+        --text: #e7f4ee;
+        --text-dim: #9db2a8;
+        --green: #35d5c6;
+        --green-dim: rgba(53, 213, 198, 0.12);
+        --purple: #b99cff;
+        --purple-dim: rgba(185, 156, 255, 0.13);
+        --amber: #ffc15a;
+        --amber-dim: rgba(255, 193, 90, 0.12);
+        --shadow: 0 14px 40px rgba(0, 0, 0, 0.22), 0 2px 8px rgba(0, 0, 0, 0.18);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: var(--font-body);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 14% 10%, var(--green-dim) 0 22%, transparent 42%),
+        radial-gradient(circle at 84% 16%, var(--purple-dim) 0 18%, transparent 40%),
+        radial-gradient(circle at 52% 96%, var(--amber-dim) 0 20%, transparent 44%);
+      padding: 36px;
+      overflow-wrap: break-word;
+    }
+
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: grid;
+      gap: 22px;
+    }
+
+    .wrap > * {
+      min-width: 0;
+    }
+
+    .hero, .section {
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero {
+      min-height: 360px;
+      display: grid;
+      align-content: center;
+      padding: clamp(28px, 5vw, 56px);
+    }
+
+    .section {
+      padding: clamp(22px, 3vw, 34px);
+    }
+
+    .eyebrow, .label, .footer, code {
+      font-family: var(--font-mono);
+    }
+
+    .eyebrow, .label {
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    h1, h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      letter-spacing: 0;
+    }
+
+    h1 {
+      max-width: 900px;
+      margin-top: 14px;
+      font-size: clamp(42px, 7vw, 78px);
+      line-height: 0.96;
+    }
+
+    h2 {
+      font-size: clamp(30px, 4vw, 48px);
+      line-height: 1.02;
+    }
+
+    .lead {
+      max-width: 860px;
+      margin: 22px 0 0;
+      color: var(--text-dim);
+      font-size: clamp(18px, 2.1vw, 24px);
+      line-height: 1.55;
+    }
+
+    p, li {
+      color: var(--text-dim);
+      line-height: 1.6;
+    }
+
+    code {
+      color: var(--green);
+      background: var(--green-dim);
+      border: 1px solid color-mix(in srgb, var(--green) 22%, transparent);
+      border-radius: 5px;
+      padding: 1px 5px;
+      font-size: 0.9em;
+    }
+
+    a {
+      color: var(--green);
+      text-decoration: none;
+      border-bottom: 1px solid color-mix(in srgb, var(--green) 34%, transparent);
+    }
+
+    a:hover { border-bottom-color: var(--green); }
+
+    .mermaid-wrap {
+      margin-top: 18px;
+      min-height: 480px;
+      overflow: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .mermaid {
+      min-width: 900px;
+      margin: 0;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .card {
+      min-width: 0;
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .card b {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .links {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .link-card {
+      display: block;
+      min-width: 0;
+      padding: 16px;
+      color: inherit;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      text-decoration: none;
+    }
+
+    .link-card b {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .footer {
+      color: var(--text-dim);
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    @media (max-width: 860px) {
+      body { padding: 18px; }
+      .hero { min-height: 0; }
+      .grid, .links { grid-template-columns: 1fr; }
+    }
+  </style>
+  <link rel="stylesheet" href="./dhf-site-status.css?v=20261127a">
+</head>
+<body>
+  <a class="dhf-skip" href="#dhf-main">Skip to content</a>
+  <nav class="dhf-nav" aria-label="Site navigation">
+    <a class="dhf-nav-home" href="./">DHF</a>
+    <div class="dhf-nav-links">
+        <a href="./">Home</a>
+        <a href="./delivery-harness-beginner-guide-en.html">Beginner</a>
+        <a href="./dhf-memory-map-en.html">Memory Map</a>
+        <a href="./dhf-context-engineering-en.html">Context</a>
+        <a href="./project-lifecycle-harness-flow-en.html" aria-current="page">Lifecycle</a>
+        <a href="./dhf-governance-decision-flow-en.html">Governance</a>
+        <a href="./dhf-value-evidence-en.html">Evidence</a><a href="./dhf-architecture-status-en.html">Status</a>
+    </div>
+    <a class="dhf-nav-repo" href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener" aria-label="DHF source repository on GitHub" title="DHF source repository on GitHub"><svg class="dhf-gh-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+    <a class="dhf-nav-lang" href="./project-lifecycle-harness-flow-cn.html" lang="zh-CN" hreflang="zh-CN">中文</a>
+  </nav>
+  <main id="dhf-main" class="wrap dhf-has-toc">
+  <nav class="dhf-toc" aria-label="On this page">
+    <div class="dhf-toc-title">On this page</div>
+    <a href="#overview">Overview</a>
+    <a href="#flow">Flow map</a>
+    <a href="#routing">Stage and skill routing</a>
+    <a href="#helpers">Runtime helpers</a>
+    <a href="#handoff">Delivery gates</a>
+    <a href="#next">Continue</a>
+  </nav>
+  <div class="dhf-col">
+    <aside class="dhf-status-bar" data-dhf-status="2026-12-03" aria-label="Current DHF status">
+      <strong>Architecture status · 2026-12-09</strong>
+      <span>Source, runtime, publication, and independent-core status are separate.</span>
+      <a href="./dhf-architecture-status-en.html">Open current status</a>
+    </aside>
+    <section class="hero" id="overview">
+      <div class="eyebrow">Delivery Harness Framework / DHF Lifecycle Flow</div>
+      <h1>DHF Lifecycle Flow from intake to handoff.</h1>
+      <p class="lead">Use this Flow Map after the beginner guide. It shows how <code>delivery-harness-framework</code> reads the governance profile the owner set and routes requirements, implementation, verification evidence, review, release, and conditional recovery or handoff.</p>
+    </section>
+
+    <section class="section" id="flow">
+      <div class="label">Lifecycle Flow</div>
+      <h2 id="flow">Flow Map</h2>
+      <p>Recover / Env / Checkpoint are conditional nodes. Only <code>governed</code> work with a matching escalation signal runs <code>harness_recover.py</code>, <code>codex-task status</code> (Claude Code: <code>dhf-task status</code>), or <code>harness_checkpoint.py</code>; <code>light</code> does not require those helpers.</p>
+      <div class="mermaid-wrap">
+        <pre class="mermaid">
+flowchart TD
+  Start(["User request enters DHF"])
+  ProfileDecision{"Does the owner's profile require governed recovery?"}
+  Recover["Governed matching signal only<br/>harness_recover.py"]
+  Env["Governed matching signal only<br/>codex-task status"]
+  Clear{"Are goal, scope,<br/>and acceptance clear?"}
+  Req["Requirements<br/>planner / req-to-dev<br/>CONTEXT / ADR"]
+  ReqValidate["Validate requirements artifact<br/>harness_requirements.py"]
+  Specialist{"Does this request need<br/>specialist judgment?"}
+  Product["Product judgment<br/>plan CEO review / office hours"]
+  Plan["Planning<br/>vertical slice / AFK / HITL"]
+  Prototype["Prototype learning / deep module review"]
+  Security["Security or privacy boundary<br/>CSO / security reviewer"]
+  Multi{"Multiple agents?"}
+  Team["Validate agent team<br/>durable brief when needed"]
+  Dev["Implementation<br/>TDD / ATDD / scoped workers"]
+  Verify["Verification evidence<br/>command, exit_code,<br/>key_output, timestamp"]
+  EvidenceReport["Evidence report<br/>harness_report.py"]
+  Visible{"User-visible or<br/>browser-related?"}
+  Browser["Browser QA<br/>chrome-devtools-browser or playwright"]
+  Ready{"Ready to deliver?"}
+  Review["QA / security / review<br/>chrome-devtools-browser / security-reviewer / code-review"]
+  Ship["Ship / deploy / canary<br/>pr"]
+  Docs["Docs release<br/>doc-updater"]
+  Handoff["Governed matching signal only<br/>harness_checkpoint.py append"]
+  Done(["DHF output<br/>route, evidence, next safe task"])
+  Danger["Blocked<br/>credentials, authority, destructive risk, or leakage"]
+
+  Start --> ProfileDecision
+  ProfileDecision -- "governed matching signal" --> Recover --> Env --> Clear
+  ProfileDecision -- "light/standard skip Recover / Env" --> Clear
+  Clear -- "No" --> Req --> ReqValidate --> Specialist
+  Clear -- "Yes" --> Specialist
+  Specialist -- "Product" --> Product --> Multi
+  Specialist -- "Engineering or design" --> Plan --> Prototype --> Multi
+  Specialist -- "Security" --> Security --> Multi
+  Specialist -- "No specialist" --> Multi
+  Multi -- "Yes" --> Team --> Dev
+  Multi -- "No" --> Dev
+  Dev --> Verify --> EvidenceReport --> Visible
+  Visible -- "Yes" --> Browser --> Ready
+  Visible -- "No" --> Ready
+  Ready -- "Review" --> Review --> Handoff
+  Ready -- "Ship or deploy" --> Ship --> Docs --> Handoff
+  Ready -- "Handoff only" --> Handoff
+  Handoff --> Done
+  Env -. "Unavailable or missing" .-> Danger
+  Security -. "High risk" .-> Danger
+  Ship -. "No authority" .-> Danger
+  Danger --> Handoff
+
+  classDef runtime fill:#e9f7f5,stroke:#0f9b8e,color:#17241f;
+  classDef decision fill:#f0eaff,stroke:#8a4fff,color:#17241f;
+  classDef build fill:#fbf0dc,stroke:#b26a00,color:#17241f;
+  classDef verify fill:#eaf6f0,stroke:#12805c,color:#17241f;
+  classDef ship fill:#faeaf1,stroke:#d13574,color:#17241f;
+
+  class Recover,Env,ReqValidate,Team,EvidenceReport,Handoff runtime;
+  class ProfileDecision,Clear,Specialist,Multi,Visible,Ready decision;
+  class Req,Plan,Prototype,Dev build;
+  class Verify,Review,Docs,Browser verify;
+  class Ship ship;
+        </pre>
+      </div>
+    </section>
+
+    <section class="section" id="routing">
+      <div class="label">Stage and skill routing</div>
+      <h2>Route each request to one lifecycle owner.</h2>
+      <p>This summary comes from the canonical Lifecycle Stage Map. The dedicated <a href="./project-lifecycle-harness-flow-skills-en-status-style.html">Skill Routing Diagram</a> remains the detailed visual view.</p>
+      <div class="grid">
+        <div class="card"><h3>Research and requirements</h3><span>Unknown state routes through durable-source recovery; unclear goals, scope, acceptance, or domain language route to requirements.</span></div>
+        <div class="card"><h3>Planning and development</h3><span>Architecture and multi-step work produce a plan and vertical slices before bounded implementation begins.</span></div>
+        <div class="card"><h3>Validation and review</h3><span>Implemented work produces fresh evidence, then receives QA, security, and diff review appropriate to its risks.</span></div>
+        <div class="card"><h3>Ship and handoff</h3><span>Only requested release actions enter ship; resumable state is appended when a governed handoff signal requires it.</span></div>
+      </div>
+    </section>
+
+    <section class="section" id="helpers">
+      <div class="label">Runtime helper summary</div>
+      <h2>Helpers execute bounded lifecycle duties.</h2>
+      <div class="grid">
+        <div class="card"><h3>Recover and inspect</h3><span><code>harness_recover.py</code> restores position; <code>codex-task status</code> (Codex) or <code>dhf-task status</code> (Claude Code) shows the owner's profile and phase.</span></div>
+        <div class="card"><h3>Validate and report</h3><span>Requirements, evidence, team plans, and final environment checks use deterministic validators and fresh receipts.</span></div>
+        <div class="card"><h3>Checkpoint conditionally</h3><span><code>harness_checkpoint.py</code> appends durable state only for a matching handoff or governed escalation signal.</span></div>
+        <div class="card"><h3>Keep authority separate</h3><span>A helper can recover facts or record evidence; helper availability never grants permission to mutate or deploy.</span></div>
+      </div>
+    </section>
+
+    <section class="section" id="handoff">
+      <div class="label">How to read it</div>
+      <h2>Use the map as a delivery gate, not a poster.</h2>
+      <div class="grid">
+        <div class="card"><h3>1. Recover when escalated</h3><span>Run full recovery only for a matching governed signal; otherwise read the narrowest task sources.</span></div>
+        <div class="card"><h3>2. Lock scope</h3><span>If acceptance is unclear, route to requirements before planning.</span></div>
+        <div class="card"><b>3. Build in slices</b><span>Development starts only after the lifecycle stage and owner are clear.</span></div>
+        <div class="card"><b>4. Prove; hand off when escalated</b><span>Verification is required for artifact claims; checkpoint handoff remains signal-conditional.</span></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="label">Next</div>
+      <h3 id="next">Continue the English path</h3>
+      <div class="links" data-dhf-path-links>
+        <a class="link-card" href="./dhf-context-engineering-en.html"><b>Context Engineering</b><span>See how lifecycle state becomes permission and evidence.</span></a>
+        <a class="link-card" href="./dhf-governance-decision-flow-en.html"><b>Governance</b><span>See what must be true before a tool call can run.</span></a>
+        <a class="link-card" href="./delivery-harness-beginner-guide-en.html"><b>Beginner</b><span>Review the plain-English DHF model.</span></a>
+        <a class="link-card" href="./project-lifecycle-harness-flow-skills-en-status-style.html"><b>Skill Routing Map</b><span>See which skill or helper owns each stage.</span></a>
+        <a class="link-card" href="./dhf-spec-en.html"><b>Written Spec</b><span>Read the DHF specification: functions, gates, and evidence rules.</span></a>
+        <a class="link-card" href="./lifecycle-skill-routing-en.html"><b>Skill Routing Reference</b><span>Optional reference: which skill fits each stage. Not a contract.</span></a>
+        <a class="link-card" href="./"><b>English Index</b><span>Return to the public guide entry.</span></a>
+      </div>
+    </section>
+
+    <footer class="footer">Published as a public DHF reference. File: <code>docs/project-lifecycle-harness-flow-en.html</code>.</footer>
+    </div>
+</main>
+
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'base',
+      look: 'classic',
+      flowchart: { curve: 'basis', padding: 24, htmlLabels: true, nodeSpacing: 52, rankSpacing: 64 },
+      themeVariables: {
+        fontFamily: 'Atkinson Hyperlegible, Verdana, sans-serif',
+        primaryColor: '#ffffff',
+        primaryTextColor: '#17241f',
+        primaryBorderColor: '#0f9b8e',
+        lineColor: '#62736b',
+        secondaryColor: '#eef7f1',
+        tertiaryColor: '#f0eaff',
+        noteBkgColor: '#ffffff',
+        noteTextColor: '#17241f',
+        fontSize: '18px'
+      }
+    });
+  </script>
+
+  <script>
+    (function () {
+      var links = Array.prototype.slice.call(document.querySelectorAll('.dhf-toc a'));
+      if (!links.length || !('IntersectionObserver' in window)) return;
+      var pairs = [];
+      links.forEach(function (link) {
+        var el = document.getElementById(link.getAttribute('href').slice(1));
+        if (el) pairs.push({ el: el, link: link });
+      });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          links.forEach(function (l) { l.classList.remove('is-active'); });
+          var match = pairs.filter(function (p) { return p.el === entry.target; })[0];
+          if (match) match.link.classList.add('is-active');
+        });
+      }, { rootMargin: '-14% 0px -74% 0px' });
+      pairs.forEach(function (p) { observer.observe(p.el); });
+    })();
+  </script>
+</body>
+</html>

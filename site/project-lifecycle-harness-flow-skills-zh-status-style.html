@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-dhf-palette="cool">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MyCodexEnv Delivery Harness Framework (DHF) 技能路由 - 运行时状态风格</title>
+  <meta name="description" content="MyCodexEnv 使用 delivery-harness-framework 作为 Delivery Harness Framework (DHF) 的入口。DHF 先读 owner 设定的治理 profile，再把任务路由到仓库专用 harness、专项 skill、本地开发与验证技能，或确定性的运行时辅助脚本；只有 governed escalation 才恢复完整运行时事实或探测 Codex…">
+  <link rel="canonical" href="https://deliveryharness.com/project-lifecycle-harness-flow-skills-zh-status-style.html">
+  <link rel="alternate" hreflang="en" href="https://deliveryharness.com/project-lifecycle-harness-flow-skills-en-status-style.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://deliveryharness.com/project-lifecycle-harness-flow-skills-zh-status-style.html">
+  <link rel="alternate" hreflang="x-default" href="https://deliveryharness.com/project-lifecycle-harness-flow-skills-en-status-style.html">
+  <meta property="og:title" content="MyCodexEnv Delivery Harness Framework (DHF) 技能路由 - 运行时状态风格">
+  <meta property="og:description" content="MyCodexEnv 使用 delivery-harness-framework 作为 Delivery Harness Framework (DHF) 的入口。DHF 先读 owner 设定的治理 profile，再把任务路由到仓库专用 harness、专项 skill、本地开发与验证技能，或确定性的运行时辅助脚本；只有 governed escalation 才恢复完整运行时事实或探测 Codex…">
+  <meta property="og:url" content="https://deliveryharness.com/project-lifecycle-harness-flow-skills-zh-status-style.html">
+  <meta property="og:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <meta property="og:image:alt" content="Delivery Harness Framework — from ambiguous requests to verifiable delivery">
+  <meta property="og:locale" content="zh_CN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="MyCodexEnv Delivery Harness Framework (DHF) 技能路由 - 运行时状态风格">
+  <meta name="twitter:description" content="MyCodexEnv 使用 delivery-harness-framework 作为 Delivery Harness Framework (DHF) 的入口。DHF 先读 owner 设定的治理 profile，再把任务路由到仓库专用 harness、专项 skill、本地开发与验证技能，或确定性的运行时辅助脚本；只有 governed escalation 才恢复完整运行时事实或探测 Codex…">
+  <meta name="twitter:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fraunces:opsz,wght@9..144,600;9..144,750&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-body: 'Atkinson Hyperlegible', Verdana, sans-serif;
+      --font-display: 'Fraunces', Georgia, serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+      --bg: #f7faf7;
+      --surface: #ffffff;
+      --surface2: #eef7f1;
+      --border: rgba(22, 45, 37, 0.10);
+      --border-strong: rgba(22, 45, 37, 0.18);
+      --text: #17241f;
+      --text-dim: #62736b;
+      --recover: #0f9b8e;
+      --recover-dim: rgba(15, 155, 142, 0.10);
+      --decide: #8a4fff;
+      --decide-dim: rgba(138, 79, 255, 0.10);
+      --build: #b26a00;
+      --build-dim: rgba(178, 106, 0, 0.12);
+      --verify: #12805c;
+      --verify-dim: rgba(18, 128, 92, 0.11);
+      --ship: #d13574;
+      --ship-dim: rgba(209, 53, 116, 0.09);
+      --shadow: 0 14px 40px rgba(22, 45, 37, 0.08), 0 2px 8px rgba(22, 45, 37, 0.05);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #101613;
+        --surface: #171f1b;
+        --surface2: #1e2924;
+        --border: rgba(222, 245, 235, 0.10);
+        --border-strong: rgba(222, 245, 235, 0.18);
+        --text: #e7f4ee;
+        --text-dim: #9db2a8;
+        --recover: #35d5c6;
+        --recover-dim: rgba(53, 213, 198, 0.12);
+        --decide: #b99cff;
+        --decide-dim: rgba(185, 156, 255, 0.13);
+        --build: #ffc15a;
+        --build-dim: rgba(255, 193, 90, 0.12);
+        --verify: #54d69d;
+        --verify-dim: rgba(84, 214, 157, 0.12);
+        --ship: #ff7aae;
+        --ship-dim: rgba(255, 122, 174, 0.12);
+        --shadow: 0 14px 40px rgba(0, 0, 0, 0.22), 0 2px 8px rgba(0, 0, 0, 0.18);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: var(--font-body);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 14% 10%, var(--recover-dim) 0 22%, transparent 42%),
+        radial-gradient(circle at 84% 16%, var(--decide-dim) 0 18%, transparent 40%),
+        radial-gradient(circle at 48% 94%, var(--ship-dim) 0 20%, transparent 44%),
+        linear-gradient(135deg, transparent 0 24px, var(--border) 25px, transparent 26px);
+      background-size: auto, auto, auto, 34px 34px;
+      overflow-wrap: break-word;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-delay: 0ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .mermaid-wrap .mermaid { transition: none; }
+    }
+
+    .wrap {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 188px minmax(0, 1fr);
+      gap: 0 34px;
+      padding: 34px 38px 58px;
+    }
+    .main { min-width: 0; }
+    .toc {
+      position: sticky;
+      top: 24px;
+      align-self: start;
+      max-height: calc(100dvh - 48px);
+      overflow-y: auto;
+      padding: 12px 0;
+    }
+    .toc-title {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+    }
+    .toc a {
+      display: block;
+      text-decoration: none;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.35;
+      padding: 6px 8px;
+      margin-bottom: 2px;
+      border-left: 2px solid transparent;
+      border-radius: 6px;
+    }
+    .toc a:hover,
+    .toc a.active {
+      color: var(--text);
+      background: var(--surface2);
+      border-left-color: var(--recover);
+    }
+
+    .hero {
+      background: color-mix(in srgb, var(--surface) 88%, var(--recover) 12%);
+      border: 1px solid color-mix(in srgb, var(--border-strong) 72%, var(--recover) 28%);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+      animation: fadeUp 0.42s ease-out both;
+    }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: var(--recover);
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(34px, 5.4vw, 68px);
+      line-height: 0.95;
+      letter-spacing: 0;
+    }
+    .lead {
+      max-width: 980px;
+      margin: 0;
+      color: var(--text-dim);
+      font-size: 17px;
+      line-height: 1.65;
+    }
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      color: var(--recover);
+      background: var(--recover-dim);
+      border: 1px solid color-mix(in srgb, var(--recover) 22%, transparent);
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+    a {
+      color: var(--recover);
+      text-decoration: none;
+      border-bottom: 1px solid color-mix(in srgb, var(--recover) 34%, transparent);
+    }
+    a:hover { border-bottom-color: var(--recover); }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+    }
+    .kpi {
+      background: color-mix(in srgb, var(--surface) 76%, transparent);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .kpi strong {
+      display: block;
+      font-size: 30px;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .kpi span {
+      font-family: var(--font-mono);
+      color: var(--text-dim);
+      font-size: 11px;
+    }
+
+    .section {
+      margin-top: 28px;
+      animation: fadeUp 0.45s ease-out both;
+    }
+    .section h2 {
+      margin: 0 0 8px;
+      font-family: var(--font-display);
+      font-size: clamp(24px, 3vw, 38px);
+      letter-spacing: 0;
+    }
+    .section-note {
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      margin-bottom: 14px;
+    }
+
+    .mermaid-wrap {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 44px 34px 34px;
+      overflow: auto;
+      box-shadow: var(--shadow);
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+    .mermaid-wrap .mermaid {
+      display: flex;
+      justify-content: center;
+      transition: transform 0.2s ease;
+      transform-origin: top center;
+      min-width: 1180px;
+    }
+    .mermaid svg {
+      max-width: none !important;
+    }
+    .zoom-controls {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      display: flex;
+      gap: 2px;
+      z-index: 10;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px;
+    }
+    .zoom-controls button {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    .zoom-controls button:hover {
+      background: var(--surface2);
+      color: var(--text);
+    }
+    .mermaid-wrap.is-zoomed { cursor: grab; }
+    .mermaid-wrap.is-panning { cursor: grabbing; user-select: none; }
+    .mermaid .nodeLabel {
+      font-family: var(--font-body) !important;
+      font-size: 22px !important;
+      line-height: 1.22 !important;
+    }
+    .mermaid .edgeLabel {
+      font-family: var(--font-mono) !important;
+      font-size: 16px !important;
+    }
+    .mermaid .labelBkg {
+      fill: var(--surface2) !important;
+      fill-opacity: 0.92 !important;
+    }
+    .brand-watermark {
+      position: absolute;
+      right: 16px;
+      bottom: 10px;
+      z-index: 12;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--recover);
+      opacity: 0.48;
+      pointer-events: none;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .card {
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card b {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 18px;
+    }
+    .card small {
+      display: block;
+      color: var(--text-dim);
+      line-height: 1.55;
+    }
+    .accent-recover { border-top: 3px solid var(--recover); }
+    .accent-decide { border-top: 3px solid var(--decide); }
+    .accent-build { border-top: 3px solid var(--build); }
+    .accent-verify { border-top: 3px solid var(--verify); }
+    .accent-ship { border-top: 3px solid var(--ship); }
+
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+    }
+    table {
+      width: 100%;
+      min-width: 980px;
+      border-collapse: collapse;
+    }
+    th, td {
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+      line-height: 1.5;
+      font-size: 14px;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: var(--surface2);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:nth-child(even) td { background: color-mix(in srgb, var(--surface2) 38%, transparent); }
+    .phase { font-weight: 700; white-space: nowrap; }
+    .badge {
+      display: inline-block;
+      margin: 0 4px 4px 0;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+    }
+    .primary { color: var(--recover); background: var(--recover-dim); border-color: color-mix(in srgb, var(--recover) 25%, transparent); }
+    .decision { color: var(--decide); background: var(--decide-dim); border-color: color-mix(in srgb, var(--decide) 25%, transparent); }
+    .build { color: var(--build); background: var(--build-dim); border-color: color-mix(in srgb, var(--build) 25%, transparent); }
+    .verify { color: var(--verify); background: var(--verify-dim); border-color: color-mix(in srgb, var(--verify) 25%, transparent); }
+    .ship { color: var(--ship); background: var(--ship-dim); border-color: color-mix(in srgb, var(--ship) 25%, transparent); }
+
+    .callout {
+      background: color-mix(in srgb, var(--surface) 82%, var(--build) 18%);
+      border: 1px solid color-mix(in srgb, var(--border-strong) 70%, var(--build) 30%);
+      border-radius: 14px;
+      padding: 18px;
+      line-height: 1.6;
+    }
+    .callout b { color: var(--build); }
+
+    .link-groups {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .link-group {
+      display: grid;
+      gap: 8px;
+      align-content: start;
+    }
+
+    .link-group ul {
+      display: grid;
+      gap: 7px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .link-group a {
+      color: inherit;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+
+    @media (max-width: 1100px) {
+      .wrap { grid-template-columns: 1fr; padding: 0 20px 42px; }
+      .toc {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        gap: 4px;
+        overflow-x: auto;
+        max-height: none;
+        background: var(--bg);
+        border-bottom: 1px solid var(--border);
+        margin: 0 -20px;
+        padding: 10px 20px;
+      }
+      .toc-title { display: none; }
+      .toc a {
+        white-space: nowrap;
+        flex-shrink: 0;
+        border-left: none;
+        border-bottom: 2px solid transparent;
+      }
+      .toc a.active { border-left: none; border-bottom-color: var(--recover); }
+      .main { padding-top: 20px; }
+      .kpis, .grid { grid-template-columns: 1fr 1fr; }
+      .link-groups { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .toc { margin: 0 -16px; padding: 10px 16px; }
+      .kpis, .grid { grid-template-columns: 1fr; }
+      .hero { padding: 22px; }
+      h1 { font-size: 38px; }
+    }
+  </style>
+  <link rel="stylesheet" href="./dhf-site-status.css?v=20261127a">
+</head>
+<body>
+  <a class="dhf-skip" href="#dhf-main">跳到正文</a>
+<nav class="dhf-nav" aria-label="站点导航">
+    <a class="dhf-nav-home" href="./index-zh.html">DHF</a>
+    <div class="dhf-nav-links">
+        <a href="./index-zh.html">首页</a>
+        <a href="./delivery-harness-beginner-guide-cn.html">新手指南</a>
+        <a href="./dhf-memory-map.html">记忆地图</a>
+        <a href="./dhf-context-engineering-cn.html">上下文工程</a>
+        <a href="./project-lifecycle-harness-flow-cn.html">生命周期</a>
+        <a href="./dhf-governance-decision-flow-cn.html">治理判定</a>
+        <a href="./dhf-value-evidence-cn.html">证据</a><a href="./dhf-architecture-status-cn.html">架构状态</a>
+    </div>
+    <a class="dhf-nav-repo" href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener" aria-label="GitHub 上的 DHF 源码仓库" title="GitHub 上的 DHF 源码仓库"><svg class="dhf-gh-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+    <a class="dhf-nav-lang" href="./project-lifecycle-harness-flow-skills-en-status-style.html" lang="en" hreflang="en">English</a>
+  </nav>
+  <div class="wrap">
+    <nav class="toc" id="toc">
+      <div class="toc-title">目录</div>
+      <a href="#overview">概览</a>
+      <a href="#flow">流程图</a>
+      <a href="#skills">Skill Routing Map</a>
+      <a href="#rules">路由规则</a>
+      <a href="#handoff">交接资产</a>
+    </nav>
+
+    <main id="dhf-main" class="main">
+      <aside class="dhf-status-bar" data-dhf-status="2026-12-03" aria-label="DHF 当前状态">
+        <strong>架构状态 · 2026-12-09</strong>
+        <span>仓库源码、当前运行态、公开站点与独立核心分别判定。</span>
+        <a href="./dhf-architecture-status-cn.html">查看当前状态</a>
+      </aside>
+      <section class="hero" id="overview">
+        <div class="eyebrow">Delivery Harness Framework / 当前 Skill Routing Map</div>
+        <h1>DHF 当前 Skill Routing Map。</h1>
+        <p class="lead">
+          MyCodexEnv 使用 <code>delivery-harness-framework</code> 作为 Delivery Harness Framework (DHF) 的入口。DHF 先读 owner 设定的治理 profile，再把任务路由到仓库专用 harness、专项 skill、本地开发与验证技能，或确定性的运行时辅助脚本；只有 governed escalation 才恢复完整运行时事实或探测 Codex 环境。最新路由还覆盖 domain docs / ADR、vertical slices、feedback loop、throwaway prototype 和 durable agent brief。
+        </p>
+        <div class="kpis">
+          <div class="kpi"><strong>8</strong><span>标准生命周期阶段</span></div>
+          <div class="kpi"><strong>9+</strong><span>辅助 / 验证 / brief 入口</span></div>
+          <div class="kpi"><strong>3</strong><span>通用、仓库专用、专项 skill 角色</span></div>
+          <div class="kpi"><strong>4</strong><span>完成证据字段</span></div>
+        </div>
+      </section>
+
+      <section class="section" id="flow">
+        <h2>当前流程</h2>
+        <div class="section-note">纵向 Mermaid 流程图中的 Recover / Env / Checkpoint 是条件节点：只有 <code>governed</code> 且命中 matching escalation signal 时执行；<code>light</code> 不要求 <code>harness_recover.py</code>、<code>codex-task status</code> 或 <code>harness_checkpoint.py</code>。</div>
+        <div class="mermaid-wrap" data-zoom="1">
+          <div class="zoom-controls">
+            <button type="button" data-action="in">+</button>
+            <button type="button" data-action="out">-</button>
+            <button type="button" data-action="reset">0</button>
+          </div>
+          <div class="brand-watermark">DHF</div>
+          <pre class="mermaid">
+flowchart TD
+  Start(["用户任务进入<br/>DHF"])
+  AGENTS["读取 AGENTS.md<br/>README 和 docs/repo-index.md"]
+  ProfileDecision{"owner 设定的 profile 是否需要 governed 恢复"}
+  Recover["governed matching signal 才运行<br/>harness_recover.py --json"]
+  Env["governed matching signal 才运行<br/>codex-task status"]
+  NeedsReq{"目标、范围和<br/>验收标准是否清晰？"}
+  Req["锁定需求<br/>planner / req-to-dev<br/>CONTEXT / ADR"]
+  ReqVal["harness_requirements.py validate PATH"]
+  Classify{"分类生命周期阶段<br/>和风险边界"}
+  Repo{"是否存在仓库专用 harness？"}
+  RepoSkill["交给项目适配器<br/>业务路径、命令、冒烟矩阵"]
+  Product["产品 / 范围判断<br/>grilling"]
+  Plan["工程 / 设计规划<br/>vertical slices / AFK / HITL"]
+  Proto["原型学习 / 深模块<br/>throwaway prototype / deep module"]
+  Dev["实现<br/>tdd-guide / atdd-guide / scoped workers"]
+  Team{"是否使用并行 agents？"}
+  TeamVal["harness_agent_team.py validate PLAN.json<br/>optional durable brief"]
+  Val["验证与证据<br/>feedback loop / principle-prove-it-works / harness_report.py"]
+  QA["QA / 安全 / Review<br/>chrome-devtools-browser / security-reviewer / code-review"]
+  Ship["发布 / 部署<br/>pr"]
+  Docs["文档发布<br/>doc-updater"]
+  Handoff["governed matching signal 才交接<br/>harness_checkpoint.py append"]
+  Done(["DHF 输出<br/>技能路由、验证证据、下一个安全任务"])
+
+  Start --> AGENTS --> ProfileDecision
+  ProfileDecision -- "governed matching signal" --> Recover --> Env --> NeedsReq
+  ProfileDecision -- "light/standard skip Recover / Env" --> NeedsReq
+  NeedsReq -- "否" --> Req --> ReqVal --> Classify
+  NeedsReq -- "是" --> Classify
+  Classify --> Repo
+  Repo -- "是" --> RepoSkill --> Dev
+  Repo -- "否，偏产品" --> Product --> Plan
+  Repo -- "否，偏工程/设计" --> Plan --> Proto
+  Repo -- "否，可直接实现" --> Dev
+  Proto --> Team
+  Dev --> Team
+  Team -- "是" --> TeamVal --> Val
+  Team -- "否" --> Val
+  Classify -- "验证" --> Val
+  Classify -- "QA/安全/Review" --> QA --> Val
+  Classify -- "发布/部署" --> Ship --> Val
+  Val --> Docs --> Handoff --> Done
+
+  classDef runtime fill:#e9f7f5,stroke:#0f9b8e,color:#17241f;
+  classDef decision fill:#f0eaff,stroke:#8a4fff,color:#17241f;
+  classDef build fill:#fbf0dc,stroke:#b26a00,color:#17241f;
+  classDef verify fill:#eaf6f0,stroke:#12805c,color:#17241f;
+  classDef ship fill:#faeaf1,stroke:#d13574,color:#17241f;
+
+  class AGENTS,Recover,Env,ReqVal,TeamVal,Handoff runtime;
+  class NeedsReq,Classify,Team decision;
+  class Req,Plan,Proto,Dev,RepoSkill,Product build;
+  class Val,QA,Docs verify;
+  class Ship ship;
+          </pre>
+        </div>
+      </section>
+
+      <section class="section" id="skills">
+        <h2>Skill Routing Map</h2>
+        <div class="section-note">辅助脚本提供客观运行时事实；技能负责认知层工作流路由</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>流程步骤</th>
+                <th>主技能</th>
+                <th>辅助命令</th>
+                <th>何时路由到这里</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="phase">开始 / 恢复</td>
+                <td><span class="badge primary">delivery-harness-framework</span></td>
+                <td><code>scripts/harness_recover.py --json</code><br><code>codex-task status</code></td>
+                <td>仅限 <code>governed</code> 且命中 recovery、handoff、ownership、private-data、remote、destructive，或 profile 记录读不出的 escalation signal；<code>light</code> 不运行这些辅助脚本。</td>
+              </tr>
+              <tr>
+                <td class="phase">需求</td>
+                <td><span class="badge decision">planner</span><span class="badge decision">req-to-dev</span><span class="badge decision">task-flow-orchestrator</span></td>
+                <td><code>codex/skills/delivery-harness-framework/templates/harness-requirements.md</code><br><code>scripts/harness_requirements.py validate PATH</code><br><code>CONTEXT.md</code> / <code>CONTEXT-MAP.md</code> / ADR</td>
+                <td>目标、范围、受众、约束、领域词汇、成功标准或验收测试尚未锁定。</td>
+              </tr>
+              <tr>
+                <td class="phase">产品 / 业务判断</td>
+                <td><span class="badge decision">grilling</span></td>
+                <td>存在需求产物时运行 <code>scripts/harness_requirements.py validate PATH</code></td>
+                <td>需要澄清用户价值、范围、演示边界、优先级或业务取舍时。</td>
+              </tr>
+              <tr>
+                <td class="phase">工程 / 设计规划</td>
+                <td><span class="badge decision">planner</span><span class="badge decision">critique</span></td>
+                <td>提出并行工作时运行 <code>scripts/harness_agent_team.py validate PLAN.json</code><br>需要 worker 合同时使用 <code>codex/skills/delivery-harness-framework/templates/harness-agent-brief.md</code></td>
+                <td>需要决定架构、API、数据流、迁移、视觉结构、vertical slice、<code>AFK</code>/<code>HITL</code> 或多 agent 写入归属时；重复提问偏好才进入 plan-tune。</td>
+              </tr>
+              <tr>
+                <td class="phase">开发</td>
+                <td><span class="badge build">tdd-guide</span><span class="badge build">atdd-guide</span><span class="badge build">scoped worker agents</span></td>
+                <td><code>scripts/harness_agent_team.py validate PLAN.json</code><br><code>git status --short --branch</code></td>
+                <td>验收标准已清晰，且生命周期策略允许有范围的仓库写入；worker brief 可校验 current/desired behavior、key interfaces 和 acceptance criteria。</td>
+              </tr>
+              <tr>
+                <td class="phase">验证 / 证据</td>
+                <td><span class="badge verify">principle-prove-it-works</span><span class="badge verify">harness_report.py</span></td>
+                <td><code>python3 test_runner.py</code><br><code>git diff --check</code><br><code>scripts/verify_codex_env.sh ...</code></td>
+                <td>声明完成之前、代码 / 配置 / 文档变更之后，或 debug 任务需要先建立 runnable feedback loop 时。</td>
+              </tr>
+              <tr>
+                <td class="phase">QA / Review / 安全</td>
+                <td><span class="badge verify">chrome-devtools-browser</span><span class="badge verify">playwright</span><span class="badge verify">code-review</span><span class="badge verify">security-reviewer</span></td>
+                <td>对运行时敏感任务使用 <code>git diff</code>、<code>scripts/harness_env_probe.py --json</code></td>
+                <td>存在 diff、行为对用户可见、涉及安全 / 隐私边界，或任务接近交接 / 发布时。</td>
+              </tr>
+              <tr>
+                <td class="phase">发布 / 部署 / 金丝雀</td>
+                <td><span class="badge ship">pr</span></td>
+                <td><code>scripts/verify_codex_env.sh ...</code><br><code>scripts/harness_checkpoint.py append</code></td>
+                <td>用户明确要求 commit、PR、merge、release、deploy 或生产验证时。</td>
+              </tr>
+              <tr>
+                <td class="phase">文档 / 交接</td>
+                <td><span class="badge ship">doc-updater</span><span class="badge ship">delivery-harness-framework</span></td>
+                <td><code>scripts/harness_checkpoint.py append</code><br><code>scripts/harness_report.py --json</code></td>
+                <td>文档需要反映已交付行为，或会话必须持久化下一个安全任务状态时。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section" id="rules">
+        <h2>路由规则</h2>
+        <div class="grid">
+          <div class="card accent-recover">
+            <b>1. 运行时事实优先于记忆</b>
+            <small>先读 owner 设定的 profile；仅在 governed matching escalation signal 要求时运行恢复和环境探测。聊天历史与 subconscious 输出只是线索，不是唯一事实来源。</small>
+          </div>
+          <div class="card accent-decide">
+            <b>2. 规划前必须通过需求门禁</b>
+            <small>如果范围、验收标准或领域词汇不稳定，先创建或验证需求产物，并读取 <code>CONTEXT.md</code> / ADR。</small>
+          </div>
+          <div class="card accent-build">
+            <b>3. 没有验证器，不允许并行写入</b>
+            <small>任何 worker 团队都必须通过 <code>harness_agent_team.py validate</code>，证明写入集合不重叠，且不抢写 <code>docs/harness-state.md</code>；该全局 checkpoint 由 integrator 验证后追加，单线主 agent 任务不受此 worker 规则限制。</small>
+          </div>
+          <div class="card accent-verify">
+            <b>4. 完成声明必须有新鲜证据</b>
+            <small>声明完成前，记录 <code>command</code>、<code>exit_code</code>、<code>key_output</code> 和 <code>timestamp</code>；debug 修复前先证明反馈回路存在。</small>
+          </div>
+          <div class="card accent-ship">
+            <b>5. 交接是运行时事件</b>
+            <small>仅在 governed matching escalation signal 要求时，使用 <code>harness_checkpoint.py append</code> 记录命令、退出码、关键输出、时间戳和下一个安全任务；普通 validated slice 不自动 checkpoint。</small>
+          </div>
+          <div class="card accent-recover">
+            <b>6. 仓库不能强行定义全局沙箱真相</b>
+            <small>环境探测可以报告可观察到的沙箱和审批设置，但不能假装知道隐藏的 Desktop 线程状态。</small>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="handoff">
+        <h2>相关链接</h2>
+        <div class="callout">
+          <div class="link-groups">
+            <div class="link-group">
+              <b>中文文档</b>
+              <ul>
+                <li><a href="./index-zh.html"><code>docs/index.html</code></a></li>
+                <li><a href="./delivery-harness-beginner-guide-cn.html"><code>docs/delivery-harness-beginner-guide-cn.html</code></a></li>
+                <li><a href="./project-lifecycle-harness-flow-cn.html"><code>docs/project-lifecycle-harness-flow-cn.html</code></a></li>
+                <li><a href="./project-lifecycle-harness-flow-skills-zh-status-style.html"><code>docs/project-lifecycle-harness-flow-skills-zh-status-style.html</code></a></li>
+              </ul>
+            </div>
+            <div class="link-group">
+              <b>英文文档</b>
+              <ul>
+                <li><a href="./" class="dhf-xlang" hreflang="en" data-lang="EN"><code>docs/index-en.html</code></a></li>
+                <li><a href="./delivery-harness-beginner-guide-en.html" class="dhf-xlang" hreflang="en" data-lang="EN"><code>docs/delivery-harness-beginner-guide-en.html</code></a></li>
+                <li><a href="./project-lifecycle-harness-flow-en.html" class="dhf-xlang" hreflang="en" data-lang="EN"><code>docs/project-lifecycle-harness-flow-en.html</code></a></li>
+                <li><a href="./project-lifecycle-harness-flow-skills-en-status-style.html" class="dhf-xlang" hreflang="en" data-lang="EN"><code>docs/project-lifecycle-harness-flow-skills-en-status-style.html</code></a></li>
+              </ul>
+            </div>
+            <div class="link-group">
+              <b>Runtime 参考</b>
+              <ul>
+                <li><a href="./lifecycle-skill-routing-en.html" class="dhf-xlang" hreflang="en" data-lang="EN"><code>docs/LIFECYCLE_SKILL_ROUTING.md</code></a></li>
+                <li><a href="https://github.com/bryanzk/MyCodexEnv/blob/68d06d3e6247df808eadbab21d1195346b2fc9fc/docs/HARNESS_RUNTIME.md"><code>docs/HARNESS_RUNTIME.md</code></a></li>
+                <li><a href="https://github.com/bryanzk/MyCodexEnv/blob/68d06d3e6247df808eadbab21d1195346b2fc9fc/docs/AGENT_HARNESS_STATUS.md"><code>docs/AGENT_HARNESS_STATUS.md</code></a></li>
+                <li><a href="https://github.com/bryanzk/MyCodexEnv/blob/68d06d3e6247df808eadbab21d1195346b2fc9fc/docs/CODEX_ENV_REPRODUCTION.md"><code>docs/CODEX_ENV_REPRODUCTION.md</code></a></li>
+                <li><a href="https://github.com/bryanzk/MyCodexEnv/blob/68d06d3e6247df808eadbab21d1195346b2fc9fc/docs/repo-index.md"><code>docs/repo-index.md</code></a></li>
+              </ul>
+            </div>
+          </div>
+          <p class="section-note">Published as a public DHF reference. 图中的 DHF 水印标识这是公开参考资产。</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'base',
+      look: 'classic',
+      flowchart: { curve: 'basis', padding: 26, htmlLabels: true, nodeSpacing: 62, rankSpacing: 86 },
+      themeVariables: {
+        fontFamily: 'Atkinson Hyperlegible, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Verdana, sans-serif',
+        primaryColor: '#ffffff',
+        primaryTextColor: '#17241f',
+        primaryBorderColor: '#0f9b8e',
+        lineColor: '#62736b',
+        secondaryColor: '#eef7f1',
+        tertiaryColor: '#f0eaff',
+        noteBkgColor: '#ffffff',
+        noteTextColor: '#17241f',
+        fontSize: '18px'
+      }
+    });
+
+    function setupZoom(wrap) {
+      const diagram = wrap.querySelector('.mermaid');
+      const buttons = wrap.querySelectorAll('[data-action]');
+      let zoom = 1;
+      let isPanning = false;
+      let startX = 0;
+      let startY = 0;
+      let scrollLeft = 0;
+      let scrollTop = 0;
+
+      function applyZoom() {
+        diagram.style.transform = `scale(${zoom})`;
+        wrap.classList.toggle('is-zoomed', zoom > 1);
+      }
+
+      buttons.forEach(button => {
+        button.addEventListener('click', () => {
+          const action = button.getAttribute('data-action');
+          if (action === 'in') zoom = Math.min(2.4, zoom + 0.15);
+          if (action === 'out') zoom = Math.max(0.7, zoom - 0.15);
+          if (action === 'reset') zoom = 1;
+          applyZoom();
+        });
+      });
+
+      wrap.addEventListener('wheel', event => {
+        if (!event.ctrlKey && !event.metaKey) return;
+        event.preventDefault();
+        zoom = event.deltaY < 0 ? Math.min(2.4, zoom + 0.08) : Math.max(0.7, zoom - 0.08);
+        applyZoom();
+      }, { passive: false });
+
+      wrap.addEventListener('mousedown', event => {
+        if (zoom <= 1) return;
+        isPanning = true;
+        wrap.classList.add('is-panning');
+        startX = event.pageX - wrap.offsetLeft;
+        startY = event.pageY - wrap.offsetTop;
+        scrollLeft = wrap.scrollLeft;
+        scrollTop = wrap.scrollTop;
+      });
+      window.addEventListener('mouseup', () => {
+        isPanning = false;
+        wrap.classList.remove('is-panning');
+      });
+      wrap.addEventListener('mousemove', event => {
+        if (!isPanning) return;
+        event.preventDefault();
+        const x = event.pageX - wrap.offsetLeft;
+        const y = event.pageY - wrap.offsetTop;
+        wrap.scrollLeft = scrollLeft - (x - startX);
+        wrap.scrollTop = scrollTop - (y - startY);
+      });
+    }
+
+    document.querySelectorAll('.mermaid-wrap').forEach(setupZoom);
+
+    const toc = document.getElementById('toc');
+    const links = toc.querySelectorAll('a');
+    const sections = [];
+    links.forEach(link => {
+      const id = link.getAttribute('href').slice(1);
+      const el = document.getElementById(id);
+      if (el) sections.push({ el, link });
+    });
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        links.forEach(link => link.classList.remove('active'));
+        const match = sections.find(section => section.el === entry.target);
+        if (match) {
+          match.link.classList.add('active');
+          if (window.innerWidth <= 1100) {
+            match.link.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+          }
+        }
+      });
+    }, { rootMargin: '-12% 0px -76% 0px' });
+    sections.forEach(section => observer.observe(section.el));
+  </script>
+</body>
+</html>

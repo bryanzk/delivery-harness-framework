@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DHF 真实案例：三种证据表达</title>
+  <meta name="description" content="十个来自过去两个月 Codex 会话的真实案例。每个案例先补齐上下文，再用 Why–What–How、Story、5W2H 三种结构解释；表达方式可以切换，事实、结果和证据边界保持不变。">
+  <link rel="canonical" href="https://deliveryharness.com/dhf-examples-three-lenses.html">
+  <link rel="alternate" hreflang="en" href="https://deliveryharness.com/dhf-examples-three-lenses-en.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://deliveryharness.com/dhf-examples-three-lenses.html">
+  <link rel="alternate" hreflang="x-default" href="https://deliveryharness.com/dhf-examples-three-lenses-en.html">
+  <meta property="og:title" content="DHF 真实案例：三种证据表达">
+  <meta property="og:description" content="十个来自过去两个月 Codex 会话的真实案例。每个案例先补齐上下文，再用 Why–What–How、Story、5W2H 三种结构解释；表达方式可以切换，事实、结果和证据边界保持不变。">
+  <meta property="og:url" content="https://deliveryharness.com/dhf-examples-three-lenses.html">
+  <meta property="og:image" content="https://deliveryharness.com/dhf-social-card.png">
+  <meta property="og:image:alt" content="Delivery Harness Framework — from ambiguous requests to verifiable delivery">
+  <meta property="og:locale" content="zh_CN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="DHF 真实案例：三种证据表达">
+  <meta name="twitter:description" content="十个来自过去两个月 Codex 会话的真实案例。每个案例先补齐上下文，再用 Why–What–How、Story、5W2H 三种结构解释；表达方式可以切换，事实、结果和证据边界保持不变。">
+  <meta name="twitter:image" content="https://deliveryharness.com/dhf-social-card.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --font-body: "Noto Serif SC", "Songti SC", serif;
+    --font-mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+    --bg: #f3ede2;
+    --paper: #fffdf7;
+    --paper-2: #f8f1e6;
+    --ink: #27231f;
+    --ink-soft: #756b60;
+    --line: rgba(65, 52, 39, .13);
+    --line-strong: rgba(65, 52, 39, .24);
+    --brick: #9b3d2d;
+    --brick-dim: rgba(155, 61, 45, .10);
+    --forest: #356859;
+    --forest-dim: rgba(53, 104, 89, .10);
+    --ochre: #a56a16;
+    --ochre-dim: rgba(165, 106, 22, .11);
+    --indigo: #4c557b;
+    --indigo-dim: rgba(76, 85, 123, .10);
+    --plum: #7c4865;
+    --plum-dim: rgba(124, 72, 101, .10);
+    --shadow: 0 18px 45px rgba(73, 53, 33, .08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #191714;
+      --paper: #23201c;
+      --paper-2: #2a2621;
+      --ink: #f1e9dc;
+      --ink-soft: #b7aa99;
+      --line: rgba(255,255,255,.08);
+      --line-strong: rgba(255,255,255,.17);
+      --brick: #ee8f79;
+      --brick-dim: rgba(238, 143, 121, .12);
+      --forest: #8bc7b2;
+      --forest-dim: rgba(139, 199, 178, .12);
+      --ochre: #e4b567;
+      --ochre-dim: rgba(228, 181, 103, .12);
+      --indigo: #aab4e6;
+      --indigo-dim: rgba(170, 180, 230, .12);
+      --plum: #dda6c4;
+      --plum-dim: rgba(221, 166, 196, .12);
+      --shadow: 0 18px 45px rgba(0,0,0,.22);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(circle at 12% 4%, var(--brick-dim), transparent 34%),
+      radial-gradient(circle at 86% 18%, var(--forest-dim), transparent 31%),
+      repeating-linear-gradient(0deg, transparent, transparent 31px, var(--line) 32px);
+    font-family: var(--font-body);
+    line-height: 1.72;
+    overflow-wrap: anywhere;
+    padding: 30px 34px 70px;
+  }
+  a { color: inherit; }
+  code, .mono { font-family: var(--font-mono); }
+  .wrap {
+    max-width: 1540px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr);
+    gap: 0 40px;
+  }
+  .main { min-width: 0; }
+  .toc {
+    position: sticky;
+    top: 24px;
+    align-self: start;
+    grid-row: 1 / -1;
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+    padding: 14px 0;
+  }
+  .toc-title {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 10px;
+    margin-bottom: 8px;
+  }
+  .toc a {
+    display: block;
+    text-decoration: none;
+    color: var(--ink-soft);
+    font-size: 11px;
+    line-height: 1.35;
+    padding: 6px 9px;
+    border-left: 2px solid transparent;
+    border-radius: 0 6px 6px 0;
+    transition: .18s ease;
+  }
+  .toc a:hover { color: var(--ink); background: var(--paper-2); }
+  .toc a.active { color: var(--brick); border-left-color: var(--brick); background: var(--brick-dim); }
+  .hero {
+    background: color-mix(in srgb, var(--paper) 94%, var(--brick) 6%);
+    border: 1px solid color-mix(in srgb, var(--line) 45%, var(--brick) 55%);
+    border-radius: 22px 22px 8px 8px;
+    box-shadow: var(--shadow);
+    padding: clamp(28px, 5vw, 64px);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::after {
+    content: "10 × 3";
+    position: absolute;
+    right: 28px;
+    bottom: -24px;
+    color: var(--brick-dim);
+    font: 900 clamp(70px, 12vw, 150px)/1 var(--font-body);
+    letter-spacing: -8px;
+    pointer-events: none;
+  }
+  .eyebrow, .case-no, .lens-label, .meta-label, .route, .status, .filter button {
+    font-family: var(--font-mono);
+  }
+  .eyebrow {
+    color: var(--brick);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: clamp(38px, 6vw, 76px);
+    line-height: 1.05;
+    letter-spacing: -.055em;
+    margin: 0 0 20px;
+    max-width: 950px;
+  }
+  .hero p { max-width: 820px; color: var(--ink-soft); font-size: 16px; margin: 0; }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 30px;
+    max-width: 920px;
+  }
+  .kpi {
+    background: color-mix(in srgb, var(--paper) 72%, transparent);
+    border: 1px solid var(--line);
+    padding: 14px 16px;
+    border-radius: 10px;
+    backdrop-filter: blur(8px);
+  }
+  .kpi strong { display: block; font: 700 28px/1.1 var(--font-mono); color: var(--brick); }
+  .kpi span { display: block; color: var(--ink-soft); font-size: 11px; margin-top: 5px; }
+  .section-head {
+    margin: 62px 0 22px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line-strong);
+    scroll-margin-top: 24px;
+  }
+  .section-head .num { color: var(--brick); font: 600 11px var(--font-mono); letter-spacing: 1.5px; }
+  .section-head h2 { margin: 5px 0 0; font-size: clamp(26px, 4vw, 40px); line-height: 1.2; letter-spacing: -.035em; }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: 1.2fr .8fr;
+    gap: 16px;
+  }
+  .paper-card {
+    min-width: 0;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 22px;
+  }
+  .paper-card--recessed { background: var(--paper-2); box-shadow: inset 0 1px 3px rgba(0,0,0,.04); }
+  .trust-card { grid-column: 1 / -1; border-left: 5px solid var(--forest); }
+  .trust-card strong { color: var(--forest); }
+  .paper-card h3 { margin: 0 0 10px; font-size: 18px; }
+  .paper-card p { margin: 0; color: var(--ink-soft); font-size: 13px; }
+  .reading-order { list-style: none; padding: 0; margin: 14px 0 0; }
+  .reading-order li { position: relative; padding: 8px 0 8px 34px; border-top: 1px solid var(--line); font-size: 13px; }
+  .reading-order li::before { content: attr(data-n); position: absolute; left: 0; top: 8px; color: var(--forest); font: 600 11px var(--font-mono); }
+  .filter {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+    margin: 20px 0 4px;
+  }
+  .filter button {
+    border: 1px solid var(--line-strong);
+    background: var(--paper);
+    color: var(--ink-soft);
+    padding: 8px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 10px;
+    transition: .18s ease;
+  }
+  .filter button:hover, .filter button.active { color: var(--paper); background: var(--brick); border-color: var(--brick); }
+  .table-wrap { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { background: var(--paper-2); color: var(--ink-soft); font: 600 10px var(--font-mono); letter-spacing: .8px; text-transform: uppercase; text-align: left; padding: 12px 14px; border-bottom: 2px solid var(--line-strong); white-space: nowrap; }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tbody tr:nth-child(even) { background: color-mix(in srgb, var(--paper) 95%, var(--forest) 5%); }
+  tbody tr:hover { background: var(--ochre-dim); }
+  tbody tr:last-child td { border-bottom: none; }
+  .case {
+    min-width: 0;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--case-color, var(--brick));
+    border-radius: 7px 7px 16px 16px;
+    box-shadow: 0 8px 30px rgba(73,53,33,.045);
+    padding: clamp(20px, 3vw, 34px);
+    scroll-margin-top: 24px;
+    animation: fadeUp .45s ease-out both;
+  }
+  .case[data-tone="forest"] { --case-color: var(--forest); }
+  .case[data-tone="ochre"] { --case-color: var(--ochre); }
+  .case[data-tone="indigo"] { --case-color: var(--indigo); }
+  .case[data-tone="plum"] { --case-color: var(--plum); }
+  .case-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; align-items: start; }
+  .case-no { color: var(--case-color); font-size: 10px; letter-spacing: 1.6px; text-transform: uppercase; }
+  .case h2 { margin: 4px 0 8px; font-size: clamp(25px, 3vw, 38px); line-height: 1.18; letter-spacing: -.035em; }
+  .case-sub { color: var(--ink-soft); font-size: 13px; max-width: 850px; }
+  .outcome {
+    max-width: 260px;
+    background: color-mix(in srgb, var(--paper) 86%, var(--case-color) 14%);
+    border: 1px solid color-mix(in srgb, var(--line) 45%, var(--case-color) 55%);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 12px;
+  }
+  .outcome strong { color: var(--case-color); display: block; font: 600 10px var(--font-mono); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .meta {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin: 20px 0;
+  }
+  .meta-item { background: var(--paper-2); border: 1px solid var(--line); padding: 10px 12px; border-radius: 8px; min-width: 0; }
+  .meta-label { display: block; color: var(--ink-soft); font-size: 9px; text-transform: uppercase; letter-spacing: 1px; }
+  .meta-value { display: block; font-size: 12px; margin-top: 3px; }
+  .route {
+    padding: 11px 14px;
+    background: color-mix(in srgb, var(--paper) 90%, var(--case-color) 10%);
+    color: var(--case-color);
+    border-radius: 8px;
+    font-size: 11px;
+    line-height: 1.6;
+    margin-bottom: 18px;
+  }
+  .lenses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+  .lens {
+    min-width: 0;
+    background: var(--paper-2);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 18px;
+    transition: transform .18s ease, box-shadow .18s ease, opacity .18s ease;
+  }
+  .lens:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(73,53,33,.08); }
+  .lens.hidden { display: none; }
+  .lens-label { font-size: 10px; color: var(--case-color); text-transform: uppercase; letter-spacing: 1.4px; margin-bottom: 10px; }
+  .lens h3 { font-size: 17px; margin: 0 0 10px; }
+  .lens p { margin: 0 0 10px; font-size: 12.5px; color: var(--ink-soft); }
+  .lens p:last-child { margin-bottom: 0; }
+  .lens strong { color: var(--ink); }
+  .story { border-left: 3px solid var(--case-color); }
+  .story p { font-size: 13px; color: var(--ink); }
+  .five-grid { display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; font-size: 11.5px; }
+  .five-grid dt { color: var(--case-color); font-family: var(--font-mono); font-weight: 600; }
+  .five-grid dd { margin: 0; color: var(--ink-soft); }
+  .evidence { margin-top: 16px; border-top: 1px dashed var(--line-strong); padding-top: 12px; color: var(--ink-soft); font: 10px/1.65 var(--font-mono); }
+  .caveat {
+    background: color-mix(in srgb, var(--paper) 90%, var(--ochre) 10%);
+    border: 1px solid color-mix(in srgb, var(--line) 40%, var(--ochre) 60%);
+    border-left: 5px solid var(--ochre);
+    border-radius: 10px;
+    padding: 22px;
+  }
+  .caveat h3 { margin: 0 0 8px; }
+  .caveat p { color: var(--ink-soft); margin: 0; font-size: 13px; }
+  .related-page {
+    display: flex;
+    justify-content: space-between;
+    gap: 18px;
+    align-items: center;
+    margin-top: 16px;
+    padding: 16px 18px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--paper);
+  }
+  .related-page span { color: var(--ink-soft); font-size: 14px; }
+  .related-links { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  .related-page a { color: var(--forest); font: 600 12px var(--font-mono); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  .footer { margin-top: 46px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--ink-soft); font: 10px/1.7 var(--font-mono); }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+  @media (max-width: 1080px) {
+    .wrap { grid-template-columns: 1fr; }
+    body { padding-top: 0; }
+    .toc { position: sticky; top: 0; z-index: 50; grid-row: auto; display: flex; gap: 4px; align-items: center; overflow-x: auto; max-height: none; background: var(--bg); border-bottom: 1px solid var(--line); margin: 0 -34px; padding: 10px 34px; }
+    .toc-title { display: none; }
+    .toc a { white-space: nowrap; flex-shrink: 0; border-left: none; border-bottom: 2px solid transparent; border-radius: 5px 5px 0 0; }
+    .toc a.active { border-left: none; border-bottom-color: var(--brick); }
+    .main { padding-top: 22px; }
+  }
+  @media (max-width: 800px) {
+    body { padding-left: 18px; padding-right: 18px; }
+    .toc { margin: 0; padding-left: 18px; padding-right: 18px; }
+    .kpis, .meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .summary-grid, .lenses { grid-template-columns: 1fr; }
+    .case-head { grid-template-columns: 1fr; }
+    .outcome { max-width: none; }
+    .related-page { align-items: flex-start; flex-direction: column; }
+    .hero::after { opacity: .45; }
+  }
+</style>
+<link rel="stylesheet" href="./dhf-evidence-memory.css?v=20260819a">
+<link rel="stylesheet" href="./dhf-site-status.css?v=20260817a">
+</head>
+<body data-dhf-status="2026-12-03"><nav class="dhf-nav" aria-label="站点导航"><a class="dhf-nav-home" href="./index-zh.html">DHF</a><div class="dhf-nav-links"><a href="./index-zh.html">首页</a><a href="./delivery-harness-beginner-guide-cn.html">新手指南</a>
+        <a href="./dhf-memory-map.html">记忆地图</a><a href="./dhf-context-engineering-cn.html">上下文工程</a><a href="./project-lifecycle-harness-flow-cn.html">生命周期</a><a href="./dhf-governance-decision-flow-cn.html">治理判定</a><a href="./dhf-value-evidence-cn.html">证据</a><a href="./dhf-architecture-status-cn.html">架构状态</a></div><a class="dhf-nav-repo" href="https://github.com/bryanzk/delivery-harness-framework" rel="noopener" aria-label="GitHub 上的 DHF 源码仓库" title="GitHub 上的 DHF 源码仓库"><svg class="dhf-gh-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a><a class="dhf-nav-lang" href="./dhf-examples-three-lenses-en.html" lang="en" hreflang="en">English</a></nav>
+<div class="wrap">
+  <nav class="toc" id="toc" aria-label="案例目录">
+    <div class="toc-title">Evidence casebook</div>
+    <a href="#overview">总览</a>
+    <a href="#lenses">三种表达</a>
+    <a href="#coverage">流程覆盖</a>
+    <a href="#case1">01 恢复治理</a>
+    <a href="#case2">02 直接实现</a>
+    <a href="#case3">03 需求成形</a>
+    <a href="#case4">04 产品判断</a>
+    <a href="#case5">05 原型学习</a>
+    <a href="#case6">06 项目适配器</a>
+    <a href="#case7">07 并行评审</a>
+    <a href="#case8">08 只读验证</a>
+    <a href="#case9">09 QA 与文档</a>
+    <a href="#case10">10 发布路径</a>
+    <a href="#caveat">图示边界</a>
+  </nav>
+
+  <main class="main" data-dhf-evidence-language="cn"><aside class="dhf-memory-cue" data-dhf-memory-cue data-dhf-memory-nav aria-label="DHF 记忆词汇导航"><strong>DHF 记忆词汇：</strong><a class="dhf-memory-term" data-dhf-memory-term="CAP" data-dhf-memory-emphasis href="https://bryanzk.github.io/MyCodexEnv/case-evolution.html" title="CAP：业务不能失守的关注点">CAP</a><a class="dhf-memory-term" data-dhf-memory-term="BRIDGE" href="https://bryanzk.github.io/MyCodexEnv/case-evolution.html" title="BRIDGE：六阶段能力演进">BRIDGE</a><a class="dhf-memory-term" data-dhf-memory-term="SAFE" href="./dhf-case-safe-mapping.html" title="SAFE：每次状态变化的控制内核">SAFE</a><a class="dhf-memory-term" data-dhf-memory-term="TRUST" data-dhf-memory-emphasis href="./dhf-data-business-value-explainer.html" title="TRUST：控制创造的客户价值">TRUST</a><a class="dhf-memory-term" data-dhf-memory-term="RECOVER" href="https://bryanzk.github.io/MyCodexEnv/case-controlled-recovery.html" title="RECOVER：失败后的受控恢复">RECOVER</a><a class="dhf-memory-term" data-dhf-memory-term="PROTECT" href="./dhf-protect-seven-components-cn.html" title="PROTECT：七个受保护 runtime 组件">PROTECT</a><a class="dhf-memory-lens" data-dhf-memory-lens="CARE" href="./dhf-best-care-recover.html">CARE · 行动视角</a></aside>
+    <nav aria-label="证据与语言导航" style="display:flex;flex-wrap:wrap;gap:10px;margin:0 0 22px"><a href="./dhf-value-evidence-cn.html" style="color:inherit">← DHF 价值与证据</a><a href="./dhf-examples-three-lenses-en.html" lang="en" hreflang="en" style="color:inherit">English</a></nav>
+    <header class="hero" id="overview">
+      <div class="eyebrow">Delivery Harness Framework · Evidence Casebook</div>
+      <h1>同一个案例，三种讲法。</h1>
+      <p>十个来自过去两个月 Codex 会话的真实案例。每个案例先补齐上下文，再用 Why–What–How、Story、5W2H 三种结构解释；表达方式可以切换，事实、结果和证据边界保持不变。</p>
+      <div class="kpis">
+        <div class="kpi"><strong>10</strong><span>真实会话案例</span></div>
+        <div class="kpi"><strong>3</strong><span>每例三种讲法</span></div>
+        <div class="kpi"><strong>14</strong><span>DHF 分支/节点覆盖</span></div>
+        <div class="kpi"><strong>2 mo</strong><span>2026-06-14 → 08-14</span></div>
+      </div>
+    </header>
+
+    <aside class="related-page" aria-label="DHF 页面阅读路径">
+      <span>DHF × 货代报价项目 关联阅读</span>
+      <div class="related-links"><a href="./dhf-best-care-recover.html">助记总览</a><a href="https://bryanzk.github.io/MyCodexEnv/case-evolution.html">六阶段演进</a><a href="./dhf-data-business-value-explainer.html#overview">业务价值</a><a href="https://bryanzk.github.io/MyCodexEnv/case-controlled-recovery.html">受控恢复</a><a href="https://bryanzk.github.io/MyCodexEnv/case-incident-memory-map.html">事故记忆图</a><a href="./dhf-case-safe-mapping.html">SAFE 映射</a></div>
+    </aside>
+
+    <div class="section-head" id="lenses">
+      <div class="num">00 — HOW TO USE</div>
+      <h2>如何选择表达结构</h2>
+    </div>
+    <div class="summary-grid">
+      <article class="paper-card">
+        <h3>先给判断，再给证据</h3>
+        <p>先用 Why–What–How 给出判断；需要理解冲突、决策或失败时切换到 Story；需要完整项目细节时再展开 5W2H。</p>
+        <ol class="reading-order">
+          <li data-n="01">30–45 秒：Why–What–How，快速说明价值与方法。</li>
+          <li data-n="02">60–90 秒：故事，呈现冲突、判断、行动和结果。</li>
+          <li data-n="03">深挖环节：5W2H，交代参与者、时间、成本与边界。</li>
+        </ol>
+      </article>
+      <article class="paper-card paper-card--recessed">
+        <h3>镜头筛选</h3>
+        <p>按钮会同时筛选十个案例的解释卡，便于按一种结构连续阅读和比较。</p>
+        <div class="filter" role="group" aria-label="解释方法筛选">
+          <button class="active" data-filter="all">全部</button>
+          <button data-filter="why">Why–What–How</button>
+          <button data-filter="story">故事</button>
+          <button data-filter="5w2h">5W2H</button>
+        </div>
+      </article>
+      <article class="paper-card trust-card">
+        <h3>TRUST 先回答“为什么值得做”</h3>
+        <p><strong>T — Trust &amp; quality</strong> 质量与客户信任；<strong>R — Risk control</strong> 风险与授权控制；<strong>U — Unit productivity</strong> 运营效率与交付速度；<strong>S — Service continuity</strong> 韧性与业务连续性；<strong>T — Traceability at scale</strong> 审计、治理与规模化。三种讲法解释案例如何发生，TRUST 则帮助你先说清它创造了什么业务价值。</p>
+      </article>
+    </div>
+
+    <div class="section-head" id="coverage">
+      <div class="num">BRANCH COVERAGE</div>
+      <h2>十个案例如何覆盖 DHF 流程</h2>
+    </div>
+    <div class="table-wrap">
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>案例</th><th>入口判断</th><th>主路由</th><th>团队</th><th>结尾边界</th></tr></thead>
+          <tbody>
+            <tr><td>01 Worktree 治理</td><td>Governed recovery</td><td>直接实现</td><td>单 agent</td><td>Checkpoint / handoff</td></tr>
+            <tr><td>02 Upwork CV</td><td>Skip recovery</td><td>直接实现</td><td>单 agent</td><td>验证后结束</td></tr>
+            <tr><td>03 DHF 做减法</td><td>需求不清晰</td><td>Requirements → Plan</td><td>委员会</td><td>Merge / handoff</td></tr>
+            <tr><td>04 商业定位</td><td>需求清晰</td><td>产品 / 范围判断</td><td>单 agent</td><td>只读建议</td></tr>
+            <tr><td>05 ONEART</td><td>需求清晰</td><td>设计 → Prototype → Dev</td><td>单 agent</td><td>生产前 handoff</td></tr>
+            <tr><td>06 货代报价</td><td>Governed recovery</td><td>Repo adapter → Dev</td><td>单 integrator</td><td>冲突时 fail closed</td></tr>
+            <tr><td>07 委员会评审</td><td>Review</td><td>并行 agents → Val</td><td>多 agent</td><td>门禁未过即 incomplete</td></tr>
+            <tr><td>08 SimonSays</td><td>Validation</td><td>只读数据验证</td><td>单 agent</td><td>报告后结束</td></tr>
+            <tr><td>09 公共文档</td><td>QA / Docs</td><td>Browser QA → Val</td><td>单 agent</td><td>未 push</td></tr>
+            <tr><td>10 Startup4Chinese</td><td>Ship</td><td>发布 → 发布后验证</td><td>单 agent</td><td>Repo push ≠ 社交发布</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <section class="case" id="case1" data-tone="brick">
+      <div class="case-head">
+        <div><div class="case-no">Case 01 · 2026-08-02 · MyCodexEnv</div><h2>高风险 Git / worktree 治理</h2><div class="case-sub">三个 worktree、多个 stash、用户未提交改动和 runtime 漂移同时存在。任务不是“把 Git 弄干净”，而是在不丢任何用户资产的前提下恢复一个可继续工作的状态。</div></div>
+        <div class="outcome"><strong>Outcome</strong>工作树治理完成；runtime 对齐因授权边界被交接到下一任务。</div>
+      </div>
+      <div class="meta"><div class="meta-item"><span class="meta-label">风险</span><span class="meta-value">数据丢失 / 错误 rebase</span></div><div class="meta-item"><span class="meta-label">所有权</span><span class="meta-value">既有改动全部 user_owned</span></div><div class="meta-item"><span class="meta-label">Lane</span><span class="meta-value">local_dev</span></div><div class="meta-item"><span class="meta-label">状态</span><span class="meta-value">Partial by design</span></div></div>
+      <div class="route">governed → Recover → Env → 需求清晰 → 直接实现 → 单 agent → Val → Handoff</div>
+      <div class="lenses">
+        <article class="lens" data-lens="why"><div class="lens-label">Why–What–How</div><h3>先恢复事实，再移动状态</h3><p><strong>Why：</strong>聊天记录可能过时，任何一次 reset、rebase 或 stash 误判都可能覆盖用户工作。</p><p><strong>What：</strong>恢复 phase、worktree、branch、stash、dirty ownership 和 next safe task。</p><p><strong>How：</strong>读取 durable state；给每份改动建立固定 hash 恢复锚点；只做 fast-forward/rebase；用 apply 恢复；验证后在 runtime 写入前停下。</p></article>
+        <article class="lens story" data-lens="story"><div class="lens-label">Story</div><h3>“最危险的不是冲突，是自信地整理现场”</h3><p>接手时，主工作树、功能 worktree 和 detached worktree 都有不同来源的修改。与其把它们当噪声清理，我先把每一处都视为用户资产。建立恢复分支和固定 stash hash 后，我才移动 main 和功能分支。最后发现下一步要碰 runtime，于是没有借着前面成功的 Git 操作扩大权限，而是留下可执行 handoff。</p></article>
+        <article class="lens" data-lens="5w2h"><div class="lens-label">5W2H</div><h3>治理切片</h3><dl class="five-grid"><dt>Who</dt><dd>单一 integrator；用户拥有既有改动</dd><dt>What</dt><dd>保护、更新、rebase、恢复多 worktree</dd><dt>When</dt><dd>2026-08-02，跨会话接手</dd><dt>Where</dt><dd>MyCodexEnv 本地 checkout + linked worktrees</dd><dt>Why</dt><dd>消除漂移而不丢资产</dd><dt>How</dt><dd>recover/env → 固定锚点 → ff/rebase → apply → verify</dd><dt>How much</dt><dd>零未授权 runtime 写入；一个后续 handoff</dd></dl></article>
+      </div>
+      <div class="evidence">Evidence: worktree governance completed; targeted runtime parity intentionally handed off before copying.</div>
+    </section>
+
+    <section class="case" id="case2" data-tone="forest">
+      <div class="case-head">
+        <div><div class="case-no">Case 02 · 2026-08-09 · Job Application</div><h2>Upwork Agentic Engineer CV</h2><div class="case-sub">目标、源文件和交付物都很明确：不覆盖原 CV，生成新的 Markdown 与两页 PDF，并用视觉和结构检查证明可用。</div></div>
+        <div class="outcome"><strong>Outcome</strong><span class="mono">FINAL_PASS pages=2</span>；原底稿哈希未变。</div>
+      </div>
+      <div class="meta"><div class="meta-item"><span class="meta-label">Profile</span><span class="meta-value">Light / standard</span></div><div class="meta-item"><span class="meta-label">交付物</span><span class="meta-value">Markdown + 2-page PDF</span></div><div class="meta-item"><span class="meta-label">团队</span><span class="meta-value">单 agent</span></div><div class="meta-item"><span class="meta-label">状态</span><span class="meta-value">Verified</span></div></div>
+      <div class="route">skip Recover / Env → 需求清晰 → 可直接实现 → 单 agent → PDF / visual validation → Done</div>
+      <div class="lenses">
+        <article class="lens" data-lens="why"><div class="lens-label">Why–What–How</div><h3>轻任务也要有明确证据</h3><p><strong>Why：</strong>简历的失败不是程序崩溃，而是两页失衡、残留旧公司信息或视觉不可读。</p><p><strong>What：</strong>把原 CV 转成 Agentic Engineer 定位的新版本。</p><p><strong>How：</strong>先做内容重构；渲染 PDF；逐页视觉检查；两次调整分页与重复信息；最后检查页数、链接、页脚、残留和文件完整性。</p></article>
+        <article class="lens story" data-lens="story"><div class="lens-label">Story</div><h3>第一次“两页”并不等于完成</h3><p>首版虽然是两页，但第一页留白太大、第二页太密。移动分页后，第二版又出现项目符号挤连。我没有继续缩小字体，而是删掉重复的指标和 MCP 描述。第三版既满足两页，也保持可读，最后才报告完成。</p></article>
+        <article class="lens" data-lens="5w2h"><div class="lens-label">5W2H</div><h3>交付型任务</h3><dl class="five-grid"><dt>Who</dt><dd>求职者与 Upwork 招聘方</dd><dt>What</dt><dd>Agentic Engineer 专用简历</dd><dt>When</dt><dd>2026-08-09</dd><dt>Where</dt><dd>独立 Job Application 输出目录</dd><dt>Why</dt><dd>突出 agents、MCP、HITL 与验证能力</dd><dt>How</dt><dd>内容重写 → PDF → 两轮视觉修正 → 结构检查</dd><dt>How much</dt><dd>2 页、4 个链接、零旧公司残留</dd></dl></article>
+      </div>
+      <div class="evidence">Evidence: FINAL_PASS pages=2 links=4 required_terms=8 residue=none footers=2 metadata=pass.</div>
+    </section>
+
+    <section class="case" id="case3" data-tone="indigo">
+      <div class="case-head">
+        <div><div class="case-no">Case 03 · 2026-07-12—13 · MyCodexEnv</div><h2>“DHF 如何做减法”</h2><div class="case-sub">初始问题只有方向，没有可实施边界。先把它变成 requirements、implementation contract 和 plan，再让委员会挑战方案。</div></div>
+        <div class="outcome"><strong>Outcome</strong>PR #11 合并；最终 repo gate <span class="mono">85/85</span>。</div>
+      </div>
+      <div class="meta"><div class="meta-item"><span class="meta-label">起点</span><span class="meta-value">模糊产品/工程问题</span></div><div class="meta-item"><span class="meta-label">策略</span><span class="meta-value">Thin core + progressive governance</span></div><div class="meta-item"><span class="meta-label">评审</span><span class="meta-value">Committee + blind review</span></div><div class="meta-item"><span class="meta-label">状态</span><span class="meta-value">Merged</span></div></div>
+      <div class="route">需求不清晰 → Requirements lock / validate → 工程规划 → 并行评审 → Dev → Val → Merge / Handoff</div>
+      <div class="lenses">
+        <article class="lens" data-lens="why"><div class="lens-label">Why–What–How</div><h3>做减法前，先定义不能删什么</h3><p><strong>Why：</strong>直接删流程容易把安全边界、恢复能力和验证证据一起删掉。</p><p><strong>What：</strong>把 DHF 拆成薄核心、标准能力和按风险启用的 governed 能力。</p><p><strong>How：</strong>先写可审查 contract 与 plan；定义 profile、升级信号和验收；委员会复核；再实施、测试和合并。</p></article>
+        <article class="lens story" data-lens="story"><div class="lens-label">Story</div><h3>从一句“做减法”到可合并的制度</h3><p>问题看似是删代码，真正难点是决定哪些控制必须始终存在。我先锁定结果标准，把“所有任务都跑完整仪式”改为“风险触发治理”。委员会继续寻找被过度简化的边界，修订后才进入实施。结果不是少写几个脚本，而是让轻任务更轻、危险任务仍然可恢复。</p></article>
+        <article class="lens" data-lens="5w2h"><div class="lens-label">5W2H</div><h3>需求到合并</h3><dl class="five-grid"><dt>Who</dt><dd>主 agent、评审委员会、blind reviewer</dd><dt>What</dt><dd>DHF 简化 contract、plan 与实现</dd><dt>When</dt><dd>2026-07-12—13</dd><dt>Where</dt><dd>MyCodexEnv + 隔离 worktree</dd><dt>Why</dt><dd>降低日常摩擦，不降低交付可靠性</dd><dt>How</dt><dd>Req → Plan → Committee → Implement → Gate → PR</dd><dt>How much</dt><dd>PR #11；85/85 最终门禁</dd></dl></article>
+      </div>
+      <div class="evidence">Evidence: separate contract/plan artifacts; committee readiness; PR #11; final test_runner 85/85.</div>
+    </section>
+
+    <section class="case" id="case4" data-tone="ochre">
+      <div class="case-head">
+        <div><div class="case-no">Case 04 · 2026-08-09—10 · MyCodexEnv</div><h2>商业定位与 Proof Center</h2><div class="case-sub">任务明确要求只读：不是修改网站，而是决定谁是首要客户、卖什么服务、用什么证据建立信任。</div></div>
+        <div class="outcome"><strong>Outcome</strong>收敛为一个 ICP、一项 30 天服务、一个价值主张；暂不新建 portfolio。</div>
+      </div>
+      <div class="meta"><div class="meta-item"><span class="meta-label">Mode</span><span class="meta-value">Read-only audit</span></div><div class="meta-item"><span class="meta-label">ICP</span><span class="meta-value">内部 AI / platform 负责人</span></div><div class="meta-item"><span class="meta-label">Service</span><span class="meta-value">30-day Reliability Sprint</span></div><div class="meta-item"><span class="meta-label">状态</span><span class="meta-value">Decision complete</span></div></div>
+      <div class="route">需求清晰 → 产品 / 范围判断 → 证据矩阵 → 优先级建议 → Done（无实现授权）</div>
+      <div class="lenses">
+        <article class="lens" data-lens="why"><div class="lens-label">Why–What–How</div><h3>缺口不是网站，而是买方理解</h3><p><strong>Why：</strong>能力很多，但客户不知道该为什么问题购买。</p><p><strong>What：</strong>选择一个 ICP、一项产品化服务和一句客户价值主张。</p><p><strong>How：</strong>审阅源码、runtime、公开页面和案例授权；分开事实、推断与假设；按商业影响、信任提升和成本排序。</p></article>
+        <article class="lens story" data-lens="story"><div class="lens-label">Story</div><h3>我拒绝用“再建一个网站”掩盖证据问题</h3><p>最初很容易得出“需要 portfolio”的结论。但审计发现，真正问题是现有页面对买方、服务和证明链表达不一致。于是我把建议反过来：先让 MyCodexEnv 成为旗舰 proof center，等有 2–3 个获准公开的案例后，再考虑独立站。</p></article>
+        <article class="lens" data-lens="5w2h"><div class="lens-label">5W2H</div><h3>产品边界</h3><dl class="five-grid"><dt>Who</dt><dd>内部 AI/platform engineering 负责人</dd><dt>What</dt><dd>Agentic Engineering Reliability Sprint</dd><dt>When</dt><dd>2026-08-09—10</dd><dt>Where</dt><dd>MyCodexEnv 公开证明面</dd><dt>Why</dt><dd>把技术能力翻译成可购买结果</dd><dt>How</dt><dd>证据审计 + 单一定位 + 状态边界</dd><dt>How much</dt><dd>30 天；一个现有 workflow；不默认生产部署</dd></dl></article>
+      </div>
+      <div class="evidence">Boundary: recommendations were not implementation, publication, customer adoption, or commercial validation.</div>
+    </section>
+
+    <section class="case" id="case5" data-tone="plum">
+      <div class="case-head">
+        <div><div class="case-no">Case 05 · 2026-07-21—22 · ONEART</div><h2>匿名、私密的作品回应原型</h2><div class="case-sub">艺术网站希望让读者回应作品，但短回应不采集邮箱，也不公开展示。任务要求先做本地原型，未经授权不得部署生产。</div></div>
+        <div class="outcome"><strong>Outcome</strong>721 个作品页接入；5 项测试与 1786 个 HTML 检查通过；生产未部署。</div>
+      </div>
+      <div class="meta"><div class="meta-item"><span class="meta-label">产品目标</span><span class="meta-value">低摩擦私人回应</span></div><div class="meta-item"><span class="meta-label">隐私</span><span class="meta-value">不收邮箱 / 原始 IP</span></div><div class="meta-item"><span class="meta-label">技术</span><span class="meta-value">Pages Function + D1</span></div><div class="meta-item"><span class="meta-label">状态</span><span class="meta-value">Local verified</span></div></div>
+      <div class="route">设计规划 → 本地 Prototype → 单 agent → Dev → Browser / static Val → 生产前 Handoff</div>
+      <div class="lenses">
+        <article class="lens" data-lens="why"><div class="lens-label">Why–What–How</div><h3>先验证互动是否值得存在</h3><p><strong>Why：</strong>增加联系入口可能带来隐私、垃圾信息和维护成本。</p><p><strong>What：</strong>提供匿名短回应；需要深入沟通时再转入专用邮箱。</p><p><strong>How：</strong>先完成 user context 和视觉方案；本地原型验证；实现 D1、来源校验、蜜罐与限流；桌面和静态全站验证；生产前停止。</p></article>
+        <article class="lens story" data-lens="story"><div class="lens-label">Story</div><h3>一个“留言框”背后是数据最小化</h3><p>表面需求只是增加回应入口，但如果默认收邮箱和 IP，就改变了网站的信任关系。我把短回应与深度沟通拆开：短回应保持匿名；只有用户明确需要回复，才进入邮箱渠道。原型跑通后仍没有直接部署，因为远程 D1、secret 和正式邮箱都需要新的授权与核实。</p></article>
+        <article class="lens" data-lens="5w2h"><div class="lens-label">5W2H</div><h3>原型学习</h3><dl class="five-grid"><dt>Who</dt><dd>艺术读者、站点维护者</dd><dt>What</dt><dd>匿名作品回应流程</dd><dt>When</dt><dd>2026-07-21—22</dd><dt>Where</dt><dd>ONEART 静态站 + 本地 D1</dd><dt>Why</dt><dd>建立私密互动，不扩大数据收集</dd><dt>How</dt><dd>设计 → 原型 → Function/D1 → QA → handoff</dd><dt>How much</dt><dd>721 页面；5 tests；1786 HTML；0 production deploy</dd></dl></article>
+      </div>
+      <div class="evidence">Boundary: placeholder D1 ID and unconfigured remote secret made production deployment unsafe.</div>
+    </section>
+
+    <section class="case" id="case6" data-tone="forest">
+      <div class="case-head">
+        <div><div class="case-no">Case 06 · 2026-08-11—12 · 货代报价项目</div><h2>Level 2 项目适配器与回滚</h2><div class="case-sub">该项目有专用 lifecycle harness、客户数据边界和 Level 2 默认拒绝策略。通用 DHF 只负责路由，项目 adapter 决定业务命令、授权和 readback。</div></div>
+        <div class="outcome"><strong>Outcome</strong>Phase 0 完成；在线文档结构不一致被恢复并独立回读；后续阶段未伪称完成。</div>
+      </div>
+      <div class="meta"><div class="meta-item"><span class="meta-label">Adapter</span><span class="meta-value">项目 lifecycle harness</span></div><div class="meta-item"><span class="meta-label">策略</span><span class="meta-value">Level 2 default deny</span></div><div class="meta-item"><span class="meta-label">外部系统</span><span class="meta-value">Google Docs / Drive</span></div><div class="meta-item"><span class="meta-label">状态</span><span class="meta-value">Mixed / fail-closed</span></div></div>
+      <div class="route">Governed → Repo adapter → Phase gate → Dev → Readback → mismatch 时 rollback → Val</div>
+      <div class="lenses">
+        <article class="lens" data-lens="why"><div class="lens-label">Why–What–How</div><h3>通用流程不能替代业务授权</h3><p><strong>Why：</strong>外部文档写入可能接触客户数据，也可能在最终断言前已经发生部分变更。</p><p><strong>What：</strong>让项目 adapter 持有 action registry、lane grant、业务 readback 和 rollback 规则。</p><p><strong>How：</strong>先 recovery；receipt 与 State Log 冲突时停止；owner 裁定后继续；文档结构回读不一致时保留失败 receipt、恢复旧 revision，再独立读取确认。</p></article>
+        <article class="lens story" data-lens="story"><div class="lens-label">Story</div><h3>失败不是“没写进去”，而是“已经写了一半”</h3><p>Phase 0 首先发现历史 receipt 与 State Log 不一致，我没有选择其中一个继续，而是等待 owner 裁定。后续 Google Docs writer 返回结构不匹配；这时盲目重试可能重复破坏文档。我保留失败证据，恢复之前 revision，再用独立 readback 验证。系统从“调用成功”转向“结果可证明”。</p></article>
+        <article class="lens" data-lens="5w2h"><div class="lens-label">5W2H</div><h3>项目专用治理</h3><dl class="five-grid"><dt>Who</dt><dd>Owner、项目 adapter、operator</dd><dt>What</dt><dd>Level 2 分阶段实施与在线文档恢复</dd><dt>When</dt><dd>2026-08-11—12</dd><dt>Where</dt><dd>项目仓库 + Google Docs/Drive</dd><dt>Why</dt><dd>防止未授权和不可证明的外部副作用</dd><dt>How</dt><dd>grant → receipt → readback → rollback → independent readback</dd><dt>How much</dt><dd>Phase 0 green；后续阶段保持未完成</dd></dl></article>
+      </div>
+      <div class="evidence">Key rule: recovery evidence is not permission; a successful local policy edit does not authorize a connector retry.</div>
+    </section>
+
+    <section class="case" id="case7" data-tone="indigo">
+      <div class="case-head">
+        <div><div class="case-no">Case 07 · 2026-08-06 · MyCodexEnv</div><h2>委员会评审：10/10 仍然不通过</h2><div class="case-sub">高风险 runtime 计划使用专家委员会、revision worker 和独立 blind reviewer。目标不是获得漂亮平均分，而是让新版本经受独立复核。</div></div>
+        <div class="outcome"><strong>Outcome</strong>迭代委员会 10/10；blind final 7/10；达到轮次上限，状态保持 incomplete。</div>
+      </div>
+      <div class="meta"><div class="meta-item"><span class="meta-label">团队</span><span class="meta-value">Committee + worker + blind</span></div><div class="meta-item"><span class="meta-label">轮次</span><span class="meta-value">5 / 5</span></div><div class="meta-item"><span class="meta-label">写入</span><span class="meta-value">无 repo 改动</span></div><div class="meta-item"><span class="meta-label">状态</span><span class="meta-value">Incomplete</span></div></div>
+      <div class="route">Review → 并行 agents → 修订循环 → 独立 blind Val → 门禁失败 → 不宣称 Done</div>
+      <div class="lenses">
+        <article class="lens" data-lens="why"><div class="lens-label">Why–What–How</div><h3>让评分绑定 artifact，而不是团队信心</h3><p><strong>Why：</strong>同一批评审者容易对自己参与修订的版本产生确认偏差。</p><p><strong>What：</strong>冻结 rubric、evidence、unknowns 和 append-only finding ledger。</p><p><strong>How：</strong>委员会提出 finding；worker 修订；委员会 closure；独立 reviewer 盲审；超过 max rounds 就停，不补算平均分。</p></article>
+        <article class="lens story" data-lens="story"><div class="lens-label">Story</div><h3>最能证明治理的，是拒绝一个看似漂亮的通过</h3><p>第五轮时，迭代委员会已经给出 10/10，所有 ledger finding 也已关闭。但 blind reviewer 审的是修订前版本，只给 7/10；新版本没有剩余轮次再做 blind final。因此我没有把 10 和 7 平均成“足够好”，而是把任务标为 incomplete，并明确只需增加一轮独立复核。</p></article>
+        <article class="lens" data-lens="5w2h"><div class="lens-label">5W2H</div><h3>证据型评审</h3><dl class="five-grid"><dt>Who</dt><dd>专家委员会、revision worker、blind reviewer</dd><dt>What</dt><dd>runtime 计划只读评审</dd><dt>When</dt><dd>2026-08-06</dd><dt>Where</dt><dd>MyCodexEnv planning surface</dd><dt>Why</dt><dd>抵抗自评偏差和范围漂移</dd><dt>How</dt><dd>frozen rubric + ledger + max rounds + blind final</dd><dt>How much</dt><dd>5 轮；10/10 iterative；7/10 blind；0 文件修改</dd></dl></article>
+      </div>
+      <div class="evidence">Governance result: no calibrated pass without a fresh blind review of the current artifact.</div>
+    </section>
+
+    <section class="case" id="case8" data-tone="ochre">
+      <div class="case-head">
+        <div><div class="case-no">Case 08 · 2026-08-14 · SimonSays</div><h2>只读访问分析：231 请求不等于访客</h2><div class="case-sub">自动化要求分析真实用户访问，但 Cloudflare RUM 数据断档。HTTP Traffic 仍有数据，却主要包含探测和安全噪声。</div></div>
+        <div class="outcome"><strong>Outcome</strong>报告数据断档；不把 231 原始请求解释成真人访问；零 Cloudflare / repo 修改。</div>
+      </div>
+      <div class="meta"><div class="meta-item"><span class="meta-label">Mode</span><span class="meta-value">Report-only</span></div><div class="meta-item"><span class="meta-label">Window</span><span class="meta-value">2026-08-13 Toronto</span></div><div class="meta-item"><span class="meta-label">RUM</span><span class="meta-value">No records after 08-01</span></div><div class="meta-item"><span class="meta-label">HTTP</span><span class="meta-value">231 raw requests</span></div></div>
+      <div class="route">Classify=Validation → 只读查询 → 证据分层 → 数据缺口报告 → Done（无 checkpoint）</div>
+      <div class="lenses">
+        <article class="lens" data-lens="why"><div class="lens-label">Why–What–How</div><h3>指标定义比查询成功更重要</h3><p><strong>Why：</strong>原始 HTTP requests 混合真人、机器人、缓存和探测，不能作为访问人数。</p><p><strong>What：</strong>以 bot-filtered RUM 为访客主指标，HTTP 只作安全噪声上下文。</p><p><strong>How：</strong>固定 Toronto 时间窗；查 RUM；发现断档后停止访客推断；单独比较 HTTP、504 和 challenge；报告 exact gap。</p></article>
+        <article class="lens story" data-lens="story"><div class="lens-label">Story</div><h3>数据存在，但答案不存在</h3><p>查询拿到了 231 个请求，看起来足以生成日报。但 RUM 最后记录停在 8 月 1 日，这意味着真正的访客测量链断了。与其填一个看似完整的趋势，我明确写下“无法判断，不是零访问”，并把 HTTP 数据降级为噪声和安全上下文。</p></article>
+        <article class="lens" data-lens="5w2h"><div class="lens-label">5W2H</div><h3>验证型分析</h3><dl class="five-grid"><dt>Who</dt><dd>站点运营者</dd><dt>What</dt><dd>每日访客与安全噪声简报</dd><dt>When</dt><dd>2026-08-13 完整 Toronto 日</dd><dt>Where</dt><dd>Cloudflare RUM + HTTP GraphQL</dd><dt>Why</dt><dd>避免把攻击/探测误判为增长</dd><dt>How</dt><dd>RUM 主指标；HTTP 辅助；缺口显式化</dd><dt>How much</dt><dd>231 requests；8 次 504；2 次 challenge；访客数 unavailable</dd></dl></article>
+      </div>
+      <div class="evidence">Key distinction: unavailable RUM cannot be reported as zero, and HTTP “visits” cannot be promoted to human visitors.</div>
+    </section>
+
+    <section class="case" id="case9" data-tone="plum">
+      <div class="case-head">
+        <div><div class="case-no">Case 09 · 2026-08-03 · MyCodexEnv</div><h2>DHF 公共状态文档与浏览器 QA</h2><div class="case-sub">公开页面需要统一说明四种不同状态：源码已实现、runtime 是否同步、公开文档是否发布、独立 DHF core 是否存在。</div></div>
+        <div class="outcome"><strong>Outcome</strong>14/14 页面桌面与移动端通过；本地文档可发布，但未 commit/push。</div>
+      </div>
+      <div class="meta"><div class="meta-item"><span class="meta-label">页面</span><span class="meta-value">14 HTML targets</span></div><div class="meta-item"><span class="meta-label">Viewport</span><span class="meta-value">Desktop + 375px</span></div><div class="meta-item"><span class="meta-label">Full suite</span><span class="meta-value">99 pass / 2 baseline fail</span></div><div class="meta-item"><span class="meta-label">状态</span><span class="meta-value">Local only</span></div></div>
+      <div class="route">QA / Docs → 页面实现 → focused gate → Browser QA → full-suite boundary → 未发布</div>
+      <div class="lenses">
+        <article class="lens" data-lens="why"><div class="lens-label">Why–What–How</div><h3>公开页面必须说明“哪一层完成了”</h3><p><strong>Why：</strong>公开页面 HTTP 200 不证明当前机器 runtime 已同步，更不证明生产 enforcement。</p><p><strong>What：</strong>统一双语状态横幅、架构状态页和移动端布局。</p><p><strong>How：</strong>建立状态词汇；更新 12 个既有页面并新增 2 个状态页；focused tests；桌面/375px 浏览器 QA；完整门禁保留基线失败。</p></article>
+        <article class="lens story" data-lens="story"><div class="lens-label">Story</div><h3>修好文档，同时拒绝把文档当 runtime</h3><p>页面对 DHF 能力的描述彼此不一致，我先统一“source、runtime、public docs、independent core”四层状态。浏览器检查又发现英文 lifecycle 页在 375px 横向溢出，于是修复并重测。尽管页面 14/14 通过，完整测试仍有两个基线失败，所以最终只说“本地文档具备发布条件”。</p></article>
+        <article class="lens" data-lens="5w2h"><div class="lens-label">5W2H</div><h3>文档 QA</h3><dl class="five-grid"><dt>Who</dt><dd>公开读者、工程团队、潜在买方</dd><dt>What</dt><dd>DHF 双语状态与架构页面</dd><dt>When</dt><dd>2026-08-03</dd><dt>Where</dt><dd>MyCodexEnv docs / GitHub Pages source</dd><dt>Why</dt><dd>避免状态层级误导</dd><dt>How</dt><dd>状态词汇 → HTML/CSS → focused test → browser QA</dd><dt>How much</dt><dd>14/14 页面；desktop/mobile overflow=0；0 push</dd></dl></article>
+      </div>
+      <div class="evidence">Boundary: local documentation alignment did not establish runtime parity or public deployment.</div>
+    </section>
+
+    <section class="case" id="case10" data-tone="brick">
+      <div class="case-head">
+        <div><div class="case-no">Case 10 · 2026-08-02 · Startup4Chinese</div><h2>朋友圈交付合同的发布路径</h2><div class="case-sub">目标不是简单“生成一张图”，而是强制区分当前活动已核实、图片已生成、图片已视觉检查、图片是否真的用于朋友圈。</div></div>
+        <div class="outcome"><strong>Outcome</strong>validator 212 checks；commit <span class="mono">bf1c1c5</span> 已 push；社交平台实际发布仍未观察。</div>
+      </div>
+      <div class="meta"><div class="meta-item"><span class="meta-label">Scope</span><span class="meta-value">Project-local skill</span></div><div class="meta-item"><span class="meta-label">Asset</span><span class="meta-value">1080×1350 PNG</span></div><div class="meta-item"><span class="meta-label">Git</span><span class="meta-value">main = origin/main</span></div><div class="meta-item"><span class="meta-label">状态</span><span class="meta-value">Repo shipped</span></div></div>
+      <div class="route">Classify=Ship → 当前事件核实 → Contract / asset Val → Commit / Push → Remote readback → Done</div>
+      <div class="lenses">
+        <article class="lens" data-lens="why"><div class="lens-label">Why–What–How</div><h3>发布状态必须分层</h3><p><strong>Why：</strong>旧活动图片、错误 URL 或“已生成=已发布”的状态混淆会造成公开传播错误。</p><p><strong>What：</strong>强化 current-event Moments contract，要求 generated、checked、used 三个独立 receipt。</p><p><strong>How：</strong>核对 #96 标题、日期、地点和三条报名 URL；检查单张 1080×1350 图片；运行 validator；commit/push；比较本地与远端 SHA。</p></article>
+        <article class="lens story" data-lens="story"><div class="lens-label">Story</div><h3>Push 成功后，我仍然说“没有观察到朋友圈发布”</h3><p>skill 合同、图片和当前活动链接都通过验证，代码也推到了 main。最容易犯的错误是把这一步写成“活动已发布”。但 GitHub push 只证明项目源码已发布；它不证明用户已把图片发到微信。因此最终状态明确分成 repo shipped 与 social usage not observed。</p></article>
+        <article class="lens" data-lens="5w2h"><div class="lens-label">5W2H</div><h3>发布后验证</h3><dl class="five-grid"><dt>Who</dt><dd>活动运营者、内容 skill、最终发布者</dd><dt>What</dt><dd>#96 朋友圈文本/图片交付合同</dd><dt>When</dt><dd>2026-08-02</dd><dt>Where</dt><dd>Startup4Chinese-artifacts GitHub repo</dd><dt>Why</dt><dd>阻止旧活动证据和发布状态混淆</dd><dt>How</dt><dd>current event readback → asset QA → validator → push → SHA compare</dd><dt>How much</dt><dd>212 checks；1 张图；commit bf1c1c5；0 observed WeChat publish</dd></dl></article>
+      </div>
+      <div class="evidence">Key distinction: skill_source_implemented, asset_checked, repo_pushed, and social_post_observed are separate claims.</div>
+    </section>
+
+    <div class="section-head" id="caveat">
+      <div class="num">MODEL CAVEAT</div>
+      <h2>流程图中少画了两条条件边</h2>
+    </div>
+    <aside class="caveat">
+      <h3><span class="mono">Val → Docs → Handoff → Done</span> 不是每个任务的固定仪式</h3>
+      <p>真实会话显示：light/standard 的验证型任务可以从 Val 直接结束；只有需要更新交付文档时才进入 Docs；只有 governed matching signal 命中 resume、handoff、ownership、remote、destructive 等条件时才写 checkpoint。这说明图示表达的是治理语义，而不是机械固定流程。</p>
+    </aside>
+
+    <footer class="footer">
+      SOURCE WINDOW · Local Codex history · 2026-06-14 to 2026-08-14<br>
+      PURPOSE · Evidence explanation, not current runtime or production proof · Generated 2026-08-14
+    </footer>
+  </main>
+</div>
+<script>
+  (function () {
+    const filterButtons = document.querySelectorAll('[data-filter]');
+    const lenses = document.querySelectorAll('[data-lens]');
+    filterButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const selected = button.dataset.filter;
+        filterButtons.forEach((item) => item.classList.toggle('active', item === button));
+        lenses.forEach((lens) => lens.classList.toggle('hidden', selected !== 'all' && lens.dataset.lens !== selected));
+      });
+    });
+
+    const toc = document.getElementById('toc');
+    const links = toc.querySelectorAll('a');
+    const sections = [];
+    links.forEach((link) => {
+      const element = document.getElementById(link.getAttribute('href').slice(1));
+      if (element) sections.push({ element, link });
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        if (element) {
+          element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          history.replaceState(null, '', link.getAttribute('href'));
+        }
+      });
+    });
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        links.forEach((link) => link.classList.remove('active'));
+        const match = sections.find((item) => item.element === entry.target);
+        if (match) {
+          match.link.classList.add('active');
+          if (window.innerWidth <= 1080) match.link.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        }
+      });
+    }, { rootMargin: '-10% 0px -78% 0px' });
+    sections.forEach((item) => observer.observe(item.element));
+  })();
+</script>
+</body>
+</html>
